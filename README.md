@@ -14,6 +14,22 @@ git clone https://github.com/julsales/logbook-ml.git ml-experiments
 go run ./cmd/logbook-ml            # lista os comandos
 ```
 
+### Instalação
+
+```bash
+cd ml-experiments
+./install.sh     # instala o Ollama, baixa os modelos para model/ e o dataset do ENEM para data/
+./serve.sh       # sobe o Ollama na porta padrão usando model/ollama (deixe rodando)
+```
+
+O `install.sh` pode rodar de novo sem problema: o que já foi baixado é pulado. Ele instala o Ollama se faltar, baixa `qwen3:4b`, `qwen3:1.7b` e `nomic-embed-text` para `model/ollama` (e não para a pasta padrão do Ollama), e baixa os modelos preditivos ENEM e socrático para `model/` quando estiverem publicados. Se a máquina já tiver esses modelos na pasta padrão do Ollama, ele copia em vez de baixar de novo. Para trocar a lista de modelos: `MODELS="qwen3:1.7b nomic-embed-text" ./install.sh`.
+
+Os comandos do `logbook-ml` sempre usam o Ollama em `127.0.0.1:11434`. O `serve.sh` sobe esse Ollama com os modelos de `model/ollama`; se o serviço do Ollama do sistema já estiver nessa porta, pare-o antes (`sudo systemctl stop ollama`) ou simplesmente use o do sistema com os modelos baixados lá.
+
+O dataset fica em `data/enem`, então a importação do RF01 é `go run ./cmd/logbook-ml enem-import -dir ml-experiments/data/enem`.
+
+### Depois de cada passo
+
 Depois de rodar um passo, faça commit do que ele gerou aqui dentro (`cd ml-experiments && git add ... && git commit`). Anote no commit o hash do Logbook usado, para que o resultado seja reproduzível.
 
 ## Estrutura
@@ -36,6 +52,7 @@ Os arquivos da raiz têm os nomes que os comandos já escrevem por padrão.
 | `bench.json` | `bench` | Benchmark na máquina mínima |
 | `plan-b/` | `planb-pack` | Notas do plano B da demo |
 | `evals/` | à mão | Resultados congelados de cada rodada, lidos pelo dashboard |
+| `data/`, `model/` | `install.sh` | Dataset do ENEM e modelos baixados (fora do git) |
 | `dashboard/` | — | Dashboard dos resultados (em definição) |
 | `training/socratic/` | — | Pipeline de treino do modelo socrático (RF09) |
 
@@ -50,8 +67,7 @@ Toda avaliação compara **com e sem** o modelo auxiliar correspondente (modelo 
 Veja o `.gitignore`. Em resumo:
 
 - `workspace.sqlite3` e `files/`: workspace de experimento, local e recriável.
-- `enem/`: dataset bruto do ENEM, baixado de novo com `scripts/fetch-enem-dataset.py`.
-- `enem-model.json.gz` e pesos do modelo socrático: vão como release.
+- `data/` e `model/`: downloads do `install.sh` (dataset do ENEM, modelos do Ollama e modelos preditivos). Os modelos são publicados como release; aqui só ficam baixados.
 - `rag-eval/`, `rag-annotation/`, `rag-run-*/`: os pacotes de evidência do RAG carregam trechos de notas reais e, pela spec do RAG, ficam só na máquina local. Só o relatório agregado entra.
 
 ## Avisos

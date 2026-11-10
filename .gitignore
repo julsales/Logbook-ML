@@ -3,7 +3,10 @@ workspace.sqlite3
 workspace.sqlite3-*
 files/
 
-# Dataset bruto do ENEM (maritaca-ai/enem): baixe de novo com scripts/fetch-enem-dataset.py do Logbook.
+# Downloads do install.sh: dataset do ENEM (data/) e modelos (model/).
+data/
+model/
+# Dataset bruto no caminho padrão antigo do Logbook.
 enem/
 
 # Modelos treinados vão como arquivo de release, não no git.
