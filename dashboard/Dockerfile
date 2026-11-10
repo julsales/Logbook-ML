@@ -4,6 +4,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY metrics.py app.py ./
+COPY .streamlit ./.streamlit
+COPY sample ./sample
 
 # O repositório inteiro é montado em /data (só leitura) pelo docker-compose.
 ENV DATA_ROOT=/data

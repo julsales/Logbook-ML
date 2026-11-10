@@ -300,3 +300,37 @@ def build(root: Path) -> Board:
     for section in SECTIONS:
         section(b)
     return b.board
+
+
+REPORT_FILES = {
+    "rag": "rag-report.json", "derive": "derive-report.json", "agreement": "label-agreement.json",
+    "validity": "validity-report.json", "enem": "enem-eval.json", "socratic": "socratic-eval.json",
+    "plausibility": "socratic-plausibility.json", "bench": "bench.json",
+}
+
+# Arquivos em formato de planilha que o dashboard mostra na aba "Planilhas".
+TABLE_FILES = [
+    "labelled.jsonl", "labeling/sheet-a.csv", "labeling/sheet-b.csv", "labeling/disagreements.csv",
+    "labeling/socratic-plausibility.csv", "socratic-blind.csv", "derived.jsonl", "base-questions.jsonl",
+    "features.jsonl",
+]
+
+
+def load_reports(root: Path) -> dict[str, Any]:
+    """Os relatórios crus, para os gráficos. Ausente = None."""
+    errors: list[str] = []
+    out = {key: _load_json(Path(root) / name, errors) for key, name in REPORT_FILES.items()}
+    out["labelled"] = _load_jsonl(Path(root) / "labelled.jsonl", errors)
+    out["blind"] = blind_scores(_load_csv(Path(root) / "socratic-blind.csv", errors),
+                                _load_csv(Path(root) / "socratic-blind-key.csv", errors))
+    return out
+
+
+def load_table(root: Path, rel: str) -> Optional[list[dict]]:
+    errors: list[str] = []
+    path = Path(root) / rel
+    return _load_jsonl(path, errors) if rel.endswith(".jsonl") else _load_csv(path, errors)
+
+
+def has_any_report(root: Path) -> bool:
+    return any((Path(root) / name).is_file() for name in [*REPORT_FILES.values(), "labelled.jsonl"])

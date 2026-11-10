@@ -1,0 +1,34 @@
+{
+  "ranAt": "2026-11-10T00:00:00Z",
+  "model": "qwen3:1.7b",
+  "machine": {
+    "os": "linux",
+    "arch": "amd64",
+    "cpus": 4,
+    "ramGB": 8,
+    "vramGB": 0
+  },
+  "derive": {
+    "model": "qwen3:1.7b",
+    "split": "dev",
+    "generations": 300,
+    "formatValid": 269,
+    "formatRate": 0.8972006778596836,
+    "diverseTriples": 234,
+    "diversityRate": 0.869631844148475,
+    "medianSeconds": 24.6,
+    "p90Seconds": 33.0,
+    "meetsFormat": false,
+    "meetsDiversity": false,
+    "meetsLatency": true,
+    "synthetic": true
+  },
+  "tutor": {
+    "replies": 10,
+    "errors": 0,
+    "medianSeconds": 7.9,
+    "p90Seconds": 11.2,
+    "targetSeconds": 10,
+    "meetsLatency": true
+  }
+}

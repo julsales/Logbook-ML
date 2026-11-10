@@ -1,0 +1,135 @@
+{
+  "devExamples": 600,
+  "testExamples": 144,
+  "folds": 5,
+  "selected": "logistic",
+  "synthetic": true,
+  "results": [
+    {
+      "family": "prior",
+      "baseline": true,
+      "params": "",
+      "threshold": 0.5,
+      "cvF1Mean": 0.0,
+      "cvF1Std": 0.0,
+      "cv": {
+        "n": 600,
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "prAuc": 0.38,
+        "brier": 0.24
+      },
+      "test": {
+        "n": 144,
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "prAuc": 0.36,
+        "brier": 0.23
+      }
+    },
+    {
+      "family": "similarity-rule",
+      "baseline": true,
+      "params": "cut=0.61",
+      "threshold": 0.61,
+      "cvF1Mean": 0.52,
+      "cvF1Std": 0.05,
+      "cv": {
+        "n": 600,
+        "f1": 0.52,
+        "precision": 0.44,
+        "recall": 0.66,
+        "prAuc": 0.49,
+        "brier": 0.22
+      },
+      "test": {
+        "n": 144,
+        "f1": 0.5,
+        "precision": 0.41,
+        "recall": 0.64,
+        "prAuc": 0.47,
+        "brier": 0.22
+      }
+    },
+    {
+      "family": "logistic",
+      "baseline": false,
+      "params": "C=1",
+      "threshold": 0.41,
+      "cvF1Mean": 0.68,
+      "cvF1Std": 0.04,
+      "cv": {
+        "n": 600,
+        "f1": 0.68,
+        "precision": 0.58,
+        "recall": 0.83,
+        "prAuc": 0.71,
+        "brier": 0.17
+      },
+      "test": {
+        "n": 144,
+        "f1": 0.66,
+        "precision": 0.55,
+        "recall": 0.82,
+        "prAuc": 0.69,
+        "brier": 0.18
+      },
+      "beatsBaselines": true,
+      "meetsRecall": true
+    },
+    {
+      "family": "knn",
+      "baseline": false,
+      "params": "k=15",
+      "threshold": 0.38,
+      "cvF1Mean": 0.63,
+      "cvF1Std": 0.06,
+      "cv": {
+        "n": 600,
+        "f1": 0.63,
+        "precision": 0.52,
+        "recall": 0.81,
+        "prAuc": 0.64,
+        "brier": 0.19
+      },
+      "test": {
+        "n": 144,
+        "f1": 0.61,
+        "precision": 0.5,
+        "recall": 0.8,
+        "prAuc": 0.62,
+        "brier": 0.19
+      },
+      "beatsBaselines": true,
+      "meetsRecall": true
+    },
+    {
+      "family": "tree",
+      "baseline": false,
+      "params": "depth=4",
+      "threshold": 0.35,
+      "cvF1Mean": 0.6,
+      "cvF1Std": 0.07,
+      "cv": {
+        "n": 600,
+        "f1": 0.6,
+        "precision": 0.49,
+        "recall": 0.8,
+        "prAuc": 0.58,
+        "brier": 0.21
+      },
+      "test": {
+        "n": 144,
+        "f1": 0.57,
+        "precision": 0.46,
+        "recall": 0.76,
+        "prAuc": 0.55,
+        "brier": 0.21
+      },
+      "beatsBaselines": true,
+      "meetsRecall": false
+    }
+  ]
+}

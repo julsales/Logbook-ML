@@ -1,0 +1,22 @@
+{
+  "corpus_kind": "synthetic",
+  "chat_model": "qwen3:1.7b",
+  "embedding_model": "nomic-embed-text",
+  "enem": {
+    "queries": 40,
+    "hit_at_8": 0.85,
+    "mrr": 0.58
+  },
+  "general_chat": {
+    "queries": 20,
+    "hit_at_8": 0.8,
+    "mrr": 0.47
+  },
+  "human": {
+    "answers": 20,
+    "faithfulness_both_raters": 0.85,
+    "citation_precision": 0.78,
+    "mean_relevance": 4.2
+  },
+  "targets_met": false
+}

@@ -91,7 +91,7 @@ cd dashboard
 docker compose up --build        # abre em http://localhost:8501
 ```
 
-Mostra cada métrica prometida em `specs/features/ml-track.md` com a meta e a situação (atingiu, não atingiu, informativo ou sem dados), e de qual arquivo veio. Ele lê os relatórios da raiz (última execução) ou de uma rodada congelada em `evals/`. Métrica sem relatório aparece como "sem dados". Dois comandos só imprimem o resultado, então salve com `-json`:
+Mostra, em gráficos por área e em planilhas, cada métrica prometida em `specs/features/ml-track.md`, com a meta e a situação (atingiu, não atingiu, informativo ou sem dados). Enquanto não houver resultados, dá para ver o formato com os dados fictícios de `dashboard/sample/`, sempre marcados como EXEMPLO. Ele lê os relatórios da raiz (última execução) ou de uma rodada congelada em `evals/`. Métrica sem relatório aparece como "sem dados". Dois comandos só imprimem o resultado, então salve com `-json`:
 
 ```bash
 go run ./cmd/logbook-ml derive-report -json > ml-experiments/derive-report.json

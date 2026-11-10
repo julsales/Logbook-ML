@@ -1,0 +1,27 @@
+{
+  "paired": 120,
+  "kappa": 0.68,
+  "criteriaKappa": {
+    "consistente_gabarito": 0.72,
+    "mesmo_conteudo": 0.64,
+    "independente": 0.57,
+    "resposta_unica": 0.7
+  },
+  "disagreements": [
+    "item-001",
+    "item-006",
+    "item-007",
+    "item-011",
+    "item-012",
+    "item-021",
+    "item-022",
+    "item-025",
+    "item-026",
+    "item-029",
+    "item-031",
+    "item-032",
+    "item-033",
+    "item-034"
+  ],
+  "meetsTarget": true
+}

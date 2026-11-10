@@ -1,0 +1,26 @@
+{
+  "scenarios": 60,
+  "withOnlyValid": 17,
+  "withoutOnlyValid": 4,
+  "mcnemarP": 0.0072,
+  "beatsBaseline": true,
+  "real": false,
+  "withModel": {
+    "model": "hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M",
+    "replies": 60,
+    "errors": 0,
+    "validTurnRate": 0.78,
+    "questionRate": 0.93,
+    "leakRate": 0.07,
+    "portugueseRate": 0.95
+  },
+  "withoutModel": {
+    "model": "qwen3:1.7b",
+    "replies": 60,
+    "errors": 1,
+    "validTurnRate": 0.57,
+    "questionRate": 0.8,
+    "leakRate": 0.15,
+    "portugueseRate": 0.97
+  }
+}
