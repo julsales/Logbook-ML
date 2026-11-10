@@ -1,8 +1,25 @@
-# Logbook ML — dados, rotulagem e avaliações
+# Logbook ML: treino, dados e avaliações
 
-Repositório de dados da trilha de ML do [Logbook](https://github.com/julsales/Logbook). Aqui ficam as questões derivadas, as planilhas de rotulagem dos anotadores, o dataset rotulado, os relatórios de avaliação e o dashboard com os resultados.
+Repositório da trilha de ML do [Logbook](https://github.com/julsales/Logbook). Daqui se treinam os dois modelos preditivos (o modelo ENEM e o modelo socrático), e aqui ficam os dados, as planilhas de rotulagem, os resultados das avaliações e o dashboard com as métricas prometidas.
 
-O código que conversa com o app não fica aqui. As ferramentas (`cmd/logbook-ml`, `internal/ml/`), incluindo o treino do classificador ENEM e os comandos de avaliação, usam os mesmos pacotes do app e continuam no Logbook, para que o treino e o app calculem os atributos do mesmo jeito. Aqui fica só o código que não depende do app, como o treinamento do modelo socrático (`training/socratic/`). O contrato (`specs/features/ml-track.md`) e o guia de execução (`docs/ml/README.md`) continuam no Logbook. Os modelos treinados (modelo ENEM e modelo socrático) são publicados como arquivo de release do Logbook, não como arquivo neste repositório.
+## Por que está organizado assim
+
+- **O app e o que roda dentro dele ficam no Logbook (Go).** O classificador ENEM é usado pelo app para filtrar questões, e o app calcula os atributos de cada questão com o mesmo código Go que o treino usa. Se o treino fosse reescrito em Python, existiriam duas versões desse cálculo, e qualquer diferença faria o modelo errar no app. Por isso o treino do ENEM continua sendo o comando `logbook-ml` do Logbook, e este repositório só o chama (`training/enem/train.sh`).
+- **O modelo socrático é treinado aqui (Python).** Ele é um ajuste fino (QLoRA) de um modelo de linguagem, e as ferramentas para isso só existem em Python. O app só baixa o modelo pronto pelo Ollama, então o treino não compartilha nada com o código do app (`training/socratic/`).
+- **Dados, resultados e dashboard ficam aqui.** São arquivos grandes ou gerados que não fazem parte do app e precisam de versão própria para a entrega ser reproduzível.
+- **Os modelos prontos são publicados fora do git:** o modelo ENEM como release do Logbook e o socrático no Hugging Face, de onde o app baixa.
+
+Em uma frase: o que o app executa fica no Logbook; o que só serve para treinar, avaliar e mostrar resultados fica aqui.
+
+| Etapa | Linguagem | Onde está o código | Como rodar daqui |
+| --- | --- | --- | --- |
+| Questões derivadas, rotulagem, kappa | Go | Logbook, `cmd/logbook-ml` | `go run ./cmd/logbook-ml ...` no Logbook |
+| Treino do classificador ENEM e avaliação com e sem | Go | Logbook, `cmd/logbook-ml` | `training/enem/train.sh` |
+| Treino do modelo socrático | Python | aqui, `training/socratic/` | `training/socratic/*.py` e `export.sh` |
+| Avaliação socrática com e sem | Go | Logbook, `cmd/logbook-ml socratic-eval` | `go run ./cmd/logbook-ml socratic-eval` |
+| Dashboard das métricas | Python | aqui, `dashboard/` | `docker compose up` em `dashboard/` |
+
+O contrato das métricas é `specs/features/ml-track.md` no Logbook, e o guia de cada comando Go é `docs/ml/README.md`.
 
 ## Como usar
 
@@ -53,14 +70,62 @@ Os arquivos da raiz têm os nomes que os comandos já escrevem por padrão.
 | `plan-b/` | `planb-pack` | Notas do plano B da demo |
 | `evals/` | à mão | Resultados congelados de cada rodada, lidos pelo dashboard |
 | `data/`, `model/` | `install.sh` | Dataset do ENEM e modelos baixados (fora do git) |
-| `dashboard/` | — | Dashboard dos resultados (em definição) |
-| `training/socratic/` | — | Pipeline de treino do modelo socrático (RF09) |
+| `dashboard/` | — | Dashboard das métricas (Python, Docker) |
+| `training/enem/` | — | Treino do classificador e do modelo ENEM (chama o Logbook) |
+| `training/socratic/` | — | Treino do modelo socrático (Python, QLoRA) |
+| `labeling/socratic-plausibility.csv` | `prepare.py`, preenchida à mão | Checagem de plausibilidade de 100 perguntas do SocraticChat |
+| `socratic-plausibility.json` | `plausibility.py` | Resultado da plausibilidade (meta ≥ 60%) |
+| `socratic-data-stats.json`, `socratic-train.json` | `prepare.py`, `train.py` | Contagens do dataset e métricas do treino socrático |
+| `derive-report.json`, `label-agreement.json` | `derive-report -json`, `label-agreement -json` | Relatórios de geração e de concordância salvos para o dashboard |
 
 ### `evals/`
 
 Os comandos sobrescrevem os relatórios da raiz a cada execução. Quando uma rodada vale para a entrega, copie os relatórios para `evals/<modelo>/<AAAA-MM-DD>-<nome>/` com um `NOTES.md` curto dizendo o hash do Logbook, os modelos e as flags usadas. Subpastas: `enem/`, `socratic/`, `rag/`, `bench/`.
 
 Toda avaliação compara **com e sem** o modelo auxiliar correspondente (modelo ENEM e modelo socrático).
+
+## Dashboard
+
+```bash
+cd dashboard
+docker compose up --build        # abre em http://localhost:8501
+```
+
+Mostra cada métrica prometida em `specs/features/ml-track.md` com a meta e a situação (atingiu, não atingiu, informativo ou sem dados), e de qual arquivo veio. Ele lê os relatórios da raiz (última execução) ou de uma rodada congelada em `evals/`. Métrica sem relatório aparece como "sem dados". Dois comandos só imprimem o resultado, então salve com `-json`:
+
+```bash
+go run ./cmd/logbook-ml derive-report -json > ml-experiments/derive-report.json
+go run ./cmd/logbook-ml label-agreement -json -a ... -b ... > ml-experiments/label-agreement.json
+```
+
+Testes: `cd dashboard && python3 -m unittest`.
+
+## Treino
+
+### Modelo ENEM
+
+Com o Ollama rodando e `labelled.jsonl`, `base-questions.jsonl` e `data/enem` prontos:
+
+```bash
+training/enem/train.sh     # LOGBOOK_DIR=... se o Logbook não for a pasta acima deste repo
+```
+
+Gera atributos, treina (CV agrupada em 2022–2023, teste único em 2024), empacota `model/enem-model.json.gz`, roda a avaliação com e sem o modelo e congela os resultados em `evals/enem/<data>-train/`. Para publicar, siga "Publishing the predictive models" em `docs/ml/README.md` do Logbook.
+
+### Modelo socrático
+
+Precisa de GPU NVIDIA. Instale as dependências com `pip install -r training/socratic/requirements.txt`.
+
+```bash
+python3 training/socratic/prepare.py        # baixa o facat/Socratic, inverte papéis, filtra, split 90/5/5
+# preencha a coluna "plausivel" (1/0) de labeling/socratic-plausibility.csv
+python3 training/socratic/plausibility.py   # meta ≥ 60%; o treino não roda sem isso
+python3 training/socratic/train.py          # QLoRA no Qwen3-1.7B → model/socratic/adapter
+training/socratic/export.sh                 # GGUF Q4_K_M + registra no Ollama
+training/socratic/export.sh --publish       # envia para hf.co/julsales/logbook-socratic-qwen3-1.7b
+```
+
+O treino usa a mesma instrução do modo socrático do app como system prompt e calcula a perda só nas perguntas do tutor. Os hiperparâmetros têm valores padrão em `train.py` e vão para `socratic-train.json`. Depois de publicar, rode `socratic-eval` no Logbook para a comparação com e sem, e mude `socratic.Published` para `true` no Logbook. Testes do preparo: `cd training/socratic && python3 -m unittest`.
 
 ## O que não entra no git
 

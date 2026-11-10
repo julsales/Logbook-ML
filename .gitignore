@@ -1,13 +1,13 @@
 # Workspace de experimento: recriado pelo logbook-ml, pesado e local.
 workspace.sqlite3
 workspace.sqlite3-*
-files/
+/files/
 
 # Downloads do install.sh: dataset do ENEM (data/) e modelos (model/).
-data/
-model/
+/data/
+/model/
 # Dataset bruto no caminho padrão antigo do Logbook.
-enem/
+/enem/
 
 # Modelos treinados vão como arquivo de release, não no git.
 enem-model.json.gz
@@ -17,11 +17,16 @@ adapters/
 
 # Pacotes de evidência do RAG têm trechos das notas e respostas reais.
 # A spec (specs/technical/rag-evaluation.md) manda manter local; só o relatório agregado entra.
-rag-eval/
-rag-annotation/
-rag-run-*/
+/rag-eval/
+/rag-annotation/
+/rag-run-*/
 
 # Ruído
 .DS_Store
 Thumbs.db
 *.tmp
+
+# Python
+__pycache__/
+*.pyc
+.venv/

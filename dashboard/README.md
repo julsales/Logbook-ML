@@ -1,10 +1,7 @@
 # Dashboard
 
-Lugar reservado para o dashboard dos resultados de ML. O conteúdo ainda está em definição.
+`docker compose up --build` e abra http://localhost:8501. O repositório inteiro é montado só para leitura em `/data`.
 
-A ideia inicial é uma página estática que lê os relatórios de `../evals/` e mostra:
+Sem Docker: `pip install -r requirements.txt && DATA_ROOT=.. streamlit run app.py`.
 
-- concordância entre anotadores (kappa de `questao_valida` e de cada critério);
-- métricas do classificador `questao_valida` (F1, precisão, recall, PR-AUC, Brier) contra os baselines;
-- comparação com e sem o modelo ENEM, e com e sem o modelo socrático;
-- benchmark de latência na máquina mínima.
+`metrics.py` lê os relatórios e define meta e situação de cada métrica (sem dependências, testado em `test_metrics.py`); `app.py` só desenha. Ao mudar o formato de um relatório no Logbook, ajuste `metrics.py` e os testes.
