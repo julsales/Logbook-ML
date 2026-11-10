@@ -1,0 +1,24 @@
+# Workspace de experimento: recriado pelo logbook-ml, pesado e local.
+workspace.sqlite3
+workspace.sqlite3-*
+files/
+
+# Dataset bruto do ENEM (maritaca-ai/enem): baixe de novo com scripts/fetch-enem-dataset.py do Logbook.
+enem/
+
+# Modelos treinados vão como arquivo de release, não no git.
+enem-model.json.gz
+*.gguf
+*.safetensors
+adapters/
+
+# Pacotes de evidência do RAG têm trechos das notas e respostas reais.
+# A spec (specs/technical/rag-evaluation.md) manda manter local; só o relatório agregado entra.
+rag-eval/
+rag-annotation/
+rag-run-*/
+
+# Ruído
+.DS_Store
+Thumbs.db
+*.tmp
