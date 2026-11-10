@@ -19,7 +19,7 @@ Em uma frase: o que o app executa fica no Logbook; o que só serve para treinar,
 | Avaliação socrática com e sem | Go | Logbook, `cmd/logbook-ml socratic-eval` | `go run ./cmd/logbook-ml socratic-eval` |
 | Dashboard das métricas | Python | aqui, `dashboard/` | `docker compose up` em `dashboard/` |
 
-O contrato das métricas é `specs/features/ml-track.md` no Logbook, e o guia de cada comando Go é `docs/ml/README.md`.
+O contrato das métricas (`specs/features/ml-track.md`) e a proposta (`docs/proposal/`) continuam no Logbook, porque o app é implementado contra eles. A documentação técnica da trilha de ML fica aqui em `docs/`: o guia de cada comando (`docs/README.md`), o plano (`docs/plan.md`), o RAG (`docs/rag/`), o ensaio da SR2 e as decisões (`docs/memory.md`).
 
 ## Como usar
 
@@ -73,6 +73,8 @@ Os arquivos da raiz têm os nomes que os comandos já escrevem por padrão.
 | `dashboard/` | — | Dashboard das métricas (Python, Docker) |
 | `training/enem/` | — | Treino do classificador e do modelo ENEM (chama o Logbook) |
 | `training/socratic/` | — | Treino do modelo socrático (Python, QLoRA) |
+| `docs/` | — | Documentação técnica da trilha de ML (movida do Logbook) |
+| `rag/*.template.jsonl` | à mão | Consultas candidatas do RAG, padrão do `rag-eval` |
 | `labeling/socratic-plausibility.csv` | `prepare.py`, preenchida à mão | Checagem de plausibilidade de 100 perguntas do SocraticChat |
 | `socratic-plausibility.json` | `plausibility.py` | Resultado da plausibilidade (meta ≥ 60%) |
 | `socratic-data-stats.json`, `socratic-train.json` | `prepare.py`, `train.py` | Contagens do dataset e métricas do treino socrático |
@@ -110,7 +112,7 @@ Com o Ollama rodando e `labelled.jsonl`, `base-questions.jsonl` e `data/enem` pr
 training/enem/train.sh     # LOGBOOK_DIR=... se o Logbook não for a pasta acima deste repo
 ```
 
-Gera atributos, treina (CV agrupada em 2022–2023, teste único em 2024), empacota `model/enem-model.json.gz`, roda a avaliação com e sem o modelo e congela os resultados em `evals/enem/<data>-train/`. Para publicar, siga "Publishing the predictive models" em `docs/ml/README.md` do Logbook.
+Gera atributos, treina (CV agrupada em 2022–2023, teste único em 2024), empacota `model/enem-model.json.gz`, roda a avaliação com e sem o modelo e congela os resultados em `evals/enem/<data>-train/`. Para publicar, siga "Publishing the predictive models" em `docs/README.md`.
 
 ### Modelo socrático
 
