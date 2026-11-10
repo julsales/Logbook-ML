@@ -2,7 +2,7 @@
 
 Repositório de dados da trilha de ML do [Logbook](https://github.com/julsales/Logbook). Aqui ficam as questões derivadas, as planilhas de rotulagem dos anotadores, o dataset rotulado, os relatórios de avaliação e o dashboard com os resultados.
 
-O código não fica aqui. As ferramentas (`cmd/logbook-ml`, `internal/ml/`), o contrato (`specs/features/ml-track.md`) e o guia de execução (`docs/ml/README.md`) continuam no Logbook. Os modelos treinados (modelo ENEM e modelo socrático) são publicados como arquivo de release do Logbook, não como arquivo neste repositório.
+O código que conversa com o app não fica aqui. As ferramentas (`cmd/logbook-ml`, `internal/ml/`), incluindo o treino do classificador ENEM e os comandos de avaliação, usam os mesmos pacotes do app e continuam no Logbook, para que o treino e o app calculem os atributos do mesmo jeito. Aqui fica só o código que não depende do app, como o treinamento do modelo socrático (`training/socratic/`). O contrato (`specs/features/ml-track.md`) e o guia de execução (`docs/ml/README.md`) continuam no Logbook. Os modelos treinados (modelo ENEM e modelo socrático) são publicados como arquivo de release do Logbook, não como arquivo neste repositório.
 
 ## Como usar
 
@@ -37,6 +37,7 @@ Os arquivos da raiz têm os nomes que os comandos já escrevem por padrão.
 | `plan-b/` | `planb-pack` | Notas do plano B da demo |
 | `evals/` | à mão | Resultados congelados de cada rodada, lidos pelo dashboard |
 | `dashboard/` | — | Dashboard dos resultados (em definição) |
+| `training/socratic/` | — | Pipeline de treino do modelo socrático (RF09) |
 
 ### `evals/`
 
