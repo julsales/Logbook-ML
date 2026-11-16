@@ -1,0 +1,92 @@
+# Trilha de ML do Logbook com um comando:
+#
+#   docker compose up --build          # MLflow (http://127.0.0.1:5000) e dashboard (http://127.0.0.1:8501)
+#   docker compose run --rm treino     # treina o modelo ENEM (sobe o Ollama e baixa o nomic-embed-text)
+#   docker compose run --rm testes     # testes do logbook-ml, do MLflow, do socrático e do dashboard
+#   docker compose --profile gpu run --rm treino-socratico   # treina o modelo socrático (GPU NVIDIA)
+#
+# O repositório é montado no mesmo caminho absoluto dentro dos contêineres
+# (${PWD}). Assim os caminhos de artefato que o MLflow grava em mlruns/mlflow.db
+# valem tanto no Docker quanto fora dele (src/mlflow/ui.sh).
+name: logbook-ml
+
+x-repo: &repo
+  image: logbook-ml-treino
+  # Roda com o seu usuário, para os arquivos em data/ e mlruns/ não ficarem do root.
+  # Se o seu id não for 1000: UID=$(id -u) GID=$(id -g) docker compose ...
+  user: "${UID:-1000}:${GID:-1000}"
+  working_dir: ${PWD}
+  environment:
+    HOME: /tmp
+  volumes:
+    - .:${PWD}
+
+services:
+  mlflow:
+    <<: *repo
+    build:
+      context: .
+      dockerfile: src/Dockerfile
+    command: >-
+      sh -c "mkdir -p mlruns/artifacts &&
+      mlflow server --backend-store-uri sqlite:///${PWD}/mlruns/mlflow.db
+      --default-artifact-root file://${PWD}/mlruns/artifacts
+      --host 0.0.0.0 --port 5000"
+    ports:
+      - "127.0.0.1:5000:5000"
+
+  dashboard:
+    build: app
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      # Os relatórios que os comandos de ML escrevem, só leitura.
+      - ./data:/data:ro
+
+  # Ollama só para o treino: os modelos ficam em data/model/ollama (os mesmos do
+  # install.sh/serve.sh) e a porta não é publicada, para não brigar com um Ollama
+  # que já rode na máquina. O treino usa a rede deste contêiner (127.0.0.1:11434,
+  # o único endereço que o código do app aceita).
+  ollama:
+    image: ollama/ollama:0.40.16
+    profiles: [treino]
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434
+    volumes:
+      - ./data/model/ollama:/root/.ollama/models
+
+  treino:
+    <<: *repo
+    profiles: [treino]
+    network_mode: service:ollama
+    depends_on:
+      - ollama
+    command: sh -c "python3 src/ollama_pull.py nomic-embed-text && src/enem/train.sh"
+
+  testes:
+    <<: *repo
+    profiles: [testes]
+    command: sh -c "src/testes.sh"
+
+  treino-socratico:
+    image: logbook-ml-socratico
+    build:
+      context: .
+      dockerfile: src/socratic/Dockerfile
+    profiles: [gpu]
+    working_dir: ${PWD}
+    volumes:
+      - .:${PWD}
+    environment:
+      HF_HOME: ${PWD}/data/model/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: >-
+      sh -c "python3 src/socratic/prepare.py &&
+      python3 src/socratic/plausibility.py &&
+      python3 src/socratic/train.py"

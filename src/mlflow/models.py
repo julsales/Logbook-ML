@@ -1,0 +1,117 @@
+"""Os dois modelos da trilha como modelos pyfunc do MLflow.
+
+- EnemValidityModel: o classificador questao_valida exportado por
+  `logbook-ml classify-train` (validity-model.json). A conta de P(inválida)
+  é a mesma do app (internal/ml/validity), e test_models.py confere contra
+  previsões geradas pelo próprio código Go (testdata/parity.json).
+  Entrada: uma coluna por atributo (FEATURE_NAMES) ou uma coluna "features".
+  Saída: p_invalida e invalida.
+
+- SocraticModel: o modelo socrático publicado, servido pelo Ollama local.
+  Entrada: colunas "enunciado" (a nota ou questão) e "aluno" (a fala do aluno).
+  Saída: a pergunta do tutor.
+"""
+
+import json
+import math
+
+try:
+    from mlflow.pyfunc import PythonModel
+except ImportError:  # os testes da conta não precisam do MLflow
+    PythonModel = object
+
+FEATURE_NAMES = [
+    "cos_question_stem", "cos_answer_correct", "cos_answer_best_wrong", "margin_correct_minus_wrong",
+    "cos_pair_base", "cos_question_answer", "log_question_words", "log_answer_words",
+]
+
+# Mesma instrução do modo socrático do app (stylePrefixSocratic) e do treino.
+SOCRATIC_SYSTEM = "Ask one Socratic question at a time based on the note document. Do not lecture."
+SOCRATIC_TAG = "hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M"
+
+
+def _scale(scaler, x):
+    return [(v - m) / s for v, m, s in zip(x, scaler["mean"], scaler["scale"])]
+
+
+def _sigmoid(z):
+    if z >= 0:
+        return 1 / (1 + math.exp(-z))
+    e = math.exp(z)
+    return e / (1 + e)
+
+
+class ValidityClassifier:
+    """Porte direto de validity.Classifier.Invalid."""
+
+    def __init__(self, data):
+        self.data = data
+        self.threshold = data["threshold"]
+
+    @classmethod
+    def load(cls, path):
+        with open(path, encoding="utf-8") as f:
+            return cls(json.load(f))
+
+    def proba(self, x):
+        d = self.data
+        if d.get("logistic"):
+            m = d["logistic"]
+            z = _scale(m["scaler"], x)
+            return _sigmoid(m["bias"] + sum(w * v for w, v in zip(m["weights"], z)))
+        if d.get("knn"):
+            m = d["knn"]
+            z = _scale(m["scaler"], x)
+            dist = sorted((sum((p - v) ** 2 for p, v in zip(point, z)), i, m["labels"][i])
+                          for i, point in enumerate(m["points"]))
+            k = min(m["k"], len(dist))
+            return sum(1 for _, _, inv in dist[:k] if inv) / k
+        if d.get("tree"):
+            node = d["tree"]["root"]
+            while node is not None and node.get("left") is not None:
+                node = node["left"] if x[node.get("feature", 0)] <= node.get("threshold", 0) else node["right"]
+            return node.get("proba", 0) if node else 0
+        raise ValueError("validity-model.json sem logistic, knn ou tree")
+
+    def invalid(self, x):
+        p = self.proba(x)
+        return p >= self.threshold, p
+
+
+def _rows(model_input):
+    if hasattr(model_input, "columns"):
+        if "features" in model_input.columns:
+            return [list(v) for v in model_input["features"]]
+        return model_input[FEATURE_NAMES].astype(float).values.tolist()
+    return [list(v) for v in model_input]
+
+
+class EnemValidityModel(PythonModel):
+    def load_context(self, context):
+        self.classifier = ValidityClassifier.load(context.artifacts["classificador"])
+
+    def predict(self, context, model_input, params=None):
+        import pandas as pd
+
+        out = [self.classifier.invalid(x) for x in _rows(model_input)]
+        return pd.DataFrame({"p_invalida": [p for _, p in out], "invalida": [i for i, _ in out]})
+
+
+class SocraticModel(PythonModel):
+    def load_context(self, context):
+        self.tag = (context.model_config or {}).get("ollama_tag", SOCRATIC_TAG)
+        self.url = (context.model_config or {}).get("ollama_url", "http://127.0.0.1:11434")
+
+    def predict(self, context, model_input, params=None):
+        import urllib.request
+
+        replies = []
+        for _, row in model_input.iterrows():
+            body = {"model": self.tag, "stream": False, "messages": [
+                {"role": "system", "content": SOCRATIC_SYSTEM + "\n\n" + str(row["enunciado"])},
+                {"role": "user", "content": str(row["aluno"])}]}
+            req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                replies.append(json.loads(resp.read())["message"]["content"])
+        return replies

@@ -1,0 +1,5 @@
+mlflow==2.22.1
+sqlalchemy<2.1  # o MLflow 2.22 não roda com o SQLAlchemy 2.1
+pandas
+jupyter
+matplotlib

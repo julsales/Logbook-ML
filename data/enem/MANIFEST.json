@@ -1,0 +1,180 @@
+{
+  "sources": [
+    "maritaca-ai/enem",
+    "rlimazzz/enem-2025-d1-multimodal",
+    "rlimazzz/enem-2025-d2-multimodal",
+    "eduagarcia/enem_challenge"
+  ],
+  "editions": {
+    "2009": {
+      "records": 115,
+      "text_only": 115,
+      "by_area": {
+        "natureza": 26,
+        "humanas": 37,
+        "linguagens": 31,
+        "matematica": 21
+      },
+      "by_source": {
+        "eduagarcia/enem_challenge": 115
+      }
+    },
+    "2010": {
+      "records": 117,
+      "text_only": 117,
+      "by_area": {
+        "humanas": 44,
+        "natureza": 27,
+        "linguagens": 32,
+        "matematica": 14
+      },
+      "by_source": {
+        "eduagarcia/enem_challenge": 117
+      }
+    },
+    "2011": {
+      "records": 117,
+      "text_only": 116,
+      "by_area": {
+        "humanas": 39,
+        "natureza": 26,
+        "linguagens": 30,
+        "matematica": 21
+      },
+      "by_source": {
+        "eduagarcia/enem_challenge": 117
+      }
+    },
+    "2012": {
+      "records": 116,
+      "text_only": 115,
+      "by_area": {
+        "humanas": 37,
+        "natureza": 29,
+        "linguagens": 30,
+        "matematica": 19
+      },
+      "by_source": {
+        "eduagarcia/enem_challenge": 116
+      }
+    },
+    "2013": {
+      "records": 108,
+      "text_only": 104,
+      "by_area": {
+        "humanas": 34,
+        "natureza": 26,
+        "linguagens": 29,
+        "matematica": 15
+      },
+      "by_source": {
+        "eduagarcia/enem_challenge": 108
+      }
+    },
+    "2014": {
+      "records": 109,
+      "text_only": 109,
+      "by_area": {
+        "humanas": 35,
+        "natureza": 19,
+        "linguagens": 33,
+        "matematica": 22
+      },
+      "by_source": {
+        "eduagarcia/enem_challenge": 109
+      }
+    },
+    "2015": {
+      "records": 119,
+      "text_only": 119,
+      "by_area": {
+        "humanas": 38,
+        "natureza": 24,
+        "linguagens": 32,
+        "matematica": 25
+      },
+      "by_source": {
+        "eduagarcia/enem_challenge": 119
+      }
+    },
+    "2016": {
+      "records": 244,
+      "text_only": 241,
+      "by_area": {
+        "humanas": 72,
+        "natureza": 60,
+        "linguagens": 67,
+        "matematica": 42
+      },
+      "by_source": {
+        "eduagarcia/enem_challenge": 244
+      }
+    },
+    "2017": {
+      "records": 116,
+      "text_only": 115,
+      "by_area": {
+        "linguagens": 31,
+        "humanas": 41,
+        "natureza": 24,
+        "matematica": 19
+      },
+      "by_source": {
+        "eduagarcia/enem_challenge": 116
+      }
+    },
+    "2022": {
+      "records": 179,
+      "text_only": 135,
+      "by_area": {
+        "linguagens": 36,
+        "humanas": 37,
+        "natureza": 30,
+        "matematica": 32
+      },
+      "by_source": {
+        "maritaca-ai/enem": 179
+      }
+    },
+    "2023": {
+      "records": 179,
+      "text_only": 135,
+      "by_area": {
+        "linguagens": 39,
+        "humanas": 39,
+        "natureza": 32,
+        "matematica": 25
+      },
+      "by_source": {
+        "maritaca-ai/enem": 179
+      }
+    },
+    "2024": {
+      "records": 179,
+      "text_only": 123,
+      "by_area": {
+        "linguagens": 37,
+        "humanas": 42,
+        "natureza": 17,
+        "matematica": 27
+      },
+      "by_source": {
+        "maritaca-ai/enem": 179
+      }
+    },
+    "2025": {
+      "records": 178,
+      "text_only": 118,
+      "by_area": {
+        "linguagens": 37,
+        "humanas": 40,
+        "natureza": 21,
+        "matematica": 20
+      },
+      "by_source": {
+        "rlimazzz/enem-2025-d1-multimodal": 95,
+        "rlimazzz/enem-2025-d2-multimodal": 83
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Trilha de ML — planejamento das tarefas restantes
 
-Plano das tarefas de Machine Learning da revisão SR1 ([`docs/proposal/Logbook_Revisao_SR1.pdf`](https://github.com/julsales/Logbook/blob/main/docs/proposal/Logbook_Revisao_SR1.pdf), contrato em [`specs/features/ml-track.md`](https://github.com/julsales/Logbook/blob/main/specs/features/ml-track.md), ambos no PR #112). O status vivo de cada tarefa fica nas issues (Linear ↔ GitHub); este arquivo descreve **o que cada uma deve ser** e em que ordem.
+Plano das tarefas de Machine Learning da revisão SR1 ([`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf), contrato em [`specs/features/ml-track.md`](../../specs/features/ml-track.md), ambos no PR #112). O status vivo de cada tarefa fica nas issues (Linear ↔ GitHub); este arquivo descreve **o que cada uma deve ser** e em que ordem.
 
 ## Estado do código em 2026-11-08
 
@@ -55,7 +55,7 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 ```
 
 - Limiar: o `Threshold` do classificador exportado pelo RF04; não há limiar por chamada.
-- Textos e embeddings: `validity.PairFeatures`, já compartilhado pelo treino (`buildExamples` em `cmd/logbook-ml/classify.go`) e pelo filtro no #115, usa `ai.EmbedModel` em um lote por chamada.
+- Textos e embeddings: `validity.PairFeatures`, já compartilhado pelo treino (`buildExamples` em `src/logbook-ml/classify.go`) e pelo filtro no #115, usa `ai.EmbedModel` em um lote por chamada.
 - Falhas: sem classificador ou com o embedding indisponível, todos os pares saem `Unfiltered` com `err == nil`, para nunca bloquear o quiz. Só o cancelamento do contexto devolve erro (`ctx.Err()`).
 - Uso no RF05: `Approved` e `Unfiltered` podem ir para o quiz e para a proposta de flashcards; `Rejected` nunca. O RF05 declara a interface no próprio pacote (`Check(...)`) e usa um fake até o RF06 entrar.
 - Persistência: a migração do RF05 cria em cada questão derivada `p_invalid REAL NULL`, `filter_decision TEXT NOT NULL CHECK (filter_decision IN ('approved','rejected','unfiltered'))` e `filter_model TEXT NULL`. O RF06 não cria tabela.
@@ -112,4 +112,4 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 
 ## Fora do escopo
 
-Simulador, bootstrap dataset, estimativa de domínio, Smart Review com modelo próprio, adaptação automática do quiz, Airflow, MQTT, API local e dashboard técnico. A trilha de Interfaces Ubíquas (Seção 9 do PDF) não faz parte deste plano.
+Simulador, estimativa de domínio, Smart Review com modelo próprio, adaptação automática do quiz, sistema embarcado e MQTT. Bootstrap dataset, Airflow, API de inferência, Docker Compose único e dashboard técnico entraram no escopo em 2026-11-11, pela especificação da disciplina ([`requisitos.md`](requisitos.md)). A trilha de Interfaces Ubíquas (Seção 9 do PDF) não faz parte deste plano.
