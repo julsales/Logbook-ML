@@ -36,11 +36,12 @@ O treino do ENEM precisa de `data/features.jsonl`, os atributos das questões ro
 | Treino do modelo socrático | Python | `src/socratic/` | É um ajuste fino (QLoRA) de um modelo de linguagem, e as ferramentas para isso (PyTorch, Transformers, PEFT) só existem em Python. |
 | Registro, versões e deploy dos modelos (MLflow) | Python | `src/mlflow/`, `notebooks/` | O MLflow lê os relatórios JSON do treino e os resultados que o Logbook exporta. |
 | Dashboard das métricas | Python | `app/` | Gráficos e planilhas com Streamlit e Plotly. |
-| Inferência dos modelos, download, telas do app, geração de questões, atributos do classificador, empacotamento do modelo ENEM e avaliação do RAG, do chat e do modo socrático | Go + TypeScript | no Logbook (`internal/ml/`, `cmd/logbook-ml/`) | É o app. A linha de comando `cmd/logbook-ml` usa o código do app e grava os resultados em `data/` daqui. |
+| Avaliação do modelo socrático com e sem (RF10): o modelo ajustado contra o `qwen3:1.7b`, os dois chamados direto no Ollama | Python | `src/socratic/avaliacao.py` | Mede o modelo, não o app, então entra no MLflow e no relatório junto com o treino. Usa a mesma mensagem que o modo socrático do app manda. |
+| Inferência dos modelos, download, telas do app, geração de questões, atributos do classificador, empacotamento do modelo ENEM e avaliação do RAG e do chat do app | Go + TypeScript | no Logbook (`internal/ml/`, `cmd/logbook-ml/`) | É o app. A linha de comando `cmd/logbook-ml` usa o código do app e grava os resultados em `data/` daqui. |
 
 **Do treino para o app.** O treino exporta o classificador como JSON (`data/validity-model.json`). No Logbook, `go run ./cmd/logbook-ml enem-model-pack` junta esse arquivo às questões do ENEM no modelo que o aluno baixa (`enem-model.json.gz`), e o app roda a inferência em Go. O Logbook testa que o Go dá o mesmo P(inválida) que o scikit-learn, com um arquivo gerado por `src/enem/paridade.py`.
 
-**Dados que vêm do Logbook.** Os passos que usam o código do app rodam no Logbook e escrevem aqui em `data/` (variável `LOGBOOK_ML_DATA`, por padrão `../Logbook-ML/data`): questões derivadas (`derive-*`), planilhas e kappa da rotulagem (`label-*`), atributos (`classify-features` → `data/features.jsonl`) e as avaliações do app (`rag-eval`, `socratic-eval`, `bench`). Este repositório só importa esses arquivos para o treino, o MLflow, o dashboard e o relatório. O guia de cada passo está em [`docs/README.md`](docs/README.md).
+**Dados que vêm do Logbook.** Os passos que usam o código do app rodam no Logbook e escrevem aqui em `data/` (variável `LOGBOOK_ML_DATA`, por padrão `../Logbook-ML/data`): questões derivadas (`derive-*`), planilhas e kappa da rotulagem (`label-*`), atributos (`classify-features` → `data/features.jsonl`) e as avaliações do app (`rag-eval`, `bench`). Este repositório só importa esses arquivos para o treino, o MLflow, o dashboard e o relatório. O guia de cada passo está em [`docs/README.md`](docs/README.md).
 
 A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requisitos.md)):
 
@@ -115,7 +116,17 @@ src/socratic/export.sh                 # GGUF Q4_K_M + registra no Ollama
 src/socratic/export.sh --publish       # envia para hf.co/julsales/logbook-socratic-qwen3-1.7b
 ```
 
-O treino usa a mesma instrução do modo socrático do app como system prompt e calcula a perda só nas perguntas do tutor. Os hiperparâmetros padrão estão em `train.py` e vão para `data/socratic-train.json`. Depois de publicar, rode no Logbook `go run ./cmd/logbook-ml socratic-eval` para a comparação com e sem, e mude `socratic.Published` para `true` (`internal/ml/socratic`). A proposta fala em 4.214 conversas "após os filtros" sem dizer quais; os filtros usados estão em `socratic_data.py` e a contagem real sai em `data/socratic-data-stats.json`.
+O treino usa a mesma instrução do modo socrático do app como system prompt e calcula a perda só nas perguntas do tutor. Os hiperparâmetros padrão estão em `train.py` e vão para `data/socratic-train.json`. Depois de publicar, rode a comparação com e sem (abaixo) e mude `socratic.Published` para `true` (`internal/ml/socratic`). A proposta fala em 4.214 conversas "após os filtros" sem dizer quais; os filtros usados estão em `socratic_data.py` e a contagem real sai em `data/socratic-data-stats.json`.
+
+**Avaliação com e sem (RF10).** Com o Ollama rodando e os dois modelos baixados (`ollama pull hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M` e `ollama pull qwen3:1.7b`):
+
+```bash
+python3 src/socratic/avaliacao.py                                    # 60 cenários do ENEM 2024, estratificados por área
+python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv
+# ou as duas coisas: docker compose run --rm avaliacao-socratica
+```
+
+Só usa a biblioteca padrão do Python. Escreve `data/socratic-eval.json` (taxas de turno válido, pergunta, vazamento e português de cada lado, pares discordantes e McNemar exato), a planilha cega `data/socratic-blind.csv` para a nota pedagógica de 1 a 5 e a chave `data/socratic-blind-key.csv`.
 
 Testes: `cd src/socratic && python3 -m unittest`.
 
@@ -145,7 +156,7 @@ O banco fica em `mlruns/mlflow.db` e os artefatos em `mlruns/artifacts`, os dois
 - `src/enem/train.sh` registra os relatórios, o classificador e o modelo.
 - O `train.py` do socrático registra as curvas de perda, o adaptador e o modelo.
 
-As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os tipos são `derive`, `labels`, `enem-eval`, `socratic-eval`, `rag` e `bench`; fora `enem-eval`, que sai do treino, são os resultados que o Logbook grava em `data/`. Em cada rodada, números viram métricas, textos viram parâmetros e o JSON vai como artefato. A rodada leva também o commit deste repositório e a marca de dado real ou sintético.
+As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os tipos são `derive`, `labels`, `enem-eval`, `socratic-eval`, `rag` e `bench`. `enem-eval` sai do treino e `socratic-eval` de `src/socratic/avaliacao.py`; os outros são os resultados que o Logbook grava em `data/`. Em cada rodada, números viram métricas, textos viram parâmetros e o JSON vai como artefato. A rodada leva também o commit deste repositório e a marca de dado real ou sintético.
 
 **Modelos.** Os dois modelos são registrados como pyfunc (`src/mlflow/models.py`):
 

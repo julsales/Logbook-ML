@@ -281,7 +281,7 @@ def tab_socratic() -> None:
             show(fig_base(fig, f"Turnos do tutor em {rep.get('scenarios', 60)} cenários do ENEM 2024", pct=True))
             st.caption("Vazar a resposta: quanto menor, melhor. Os outros: quanto maior, melhor.")
         else:
-            empty("socratic-eval.json (socratic-eval)")
+            empty("socratic-eval.json (src/socratic/avaliacao.py)")
     with c2:
         if rep:
             p = rep.get("mcnemarP")

@@ -4,6 +4,7 @@
 #   docker compose run --rm treino     # treina o classificador do modelo ENEM com os dados de data/
 #   docker compose run --rm testes     # testes do treino, do MLflow, do socrático e do dashboard
 #   docker compose --profile gpu run --rm treino-socratico   # treina o modelo socrático (GPU NVIDIA)
+#   docker compose run --rm avaliacao-socratica              # avalia o modelo socrático com e sem (Ollama no host)
 #
 # O repositório é montado no mesmo caminho absoluto dentro dos contêineres
 # (${PWD}). Assim os caminhos de artefato que o MLflow grava em mlruns/mlflow.db
@@ -54,6 +55,16 @@ services:
     <<: *repo
     profiles: [testes]
     command: sh -c "src/testes.sh"
+
+  # Avaliação do modelo socrático com e sem (RF10): chama o Ollama da sua
+  # máquina (rede do host) com os dois modelos já baixados e registra no MLflow.
+  avaliacao-socratica:
+    <<: *repo
+    profiles: [avaliacao]
+    network_mode: host
+    command: >-
+      sh -c "python3 src/socratic/avaliacao.py &&
+      python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv"
 
   treino-socratico:
     image: logbook-ml-socratico

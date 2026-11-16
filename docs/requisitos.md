@@ -88,7 +88,7 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 | --- | --- |
 | `data/` | `data/` |
 | `notebooks/` | `notebooks/` |
-| `src/` | `src/` (`ml/`, o módulo Go que o app importa; `logbook-ml/`, `enem/`, `socratic/`, `mlflow/`) |
+| `src/` | `src/` (`enem/`, `socratic/`, `mlflow/`) |
 | `embedded/` | não se aplica (sem embarcado) |
 | `dags/` | `dags/` |
 | `api/` | `api/` |

@@ -125,11 +125,13 @@ Start from the MLflow Model Registry: promote the version to Production and run 
 ## RF10 + RF11 — The Socratic model, with and without
 
 ```bash
-# Needs Ollama with both models pulled and the ENEM questions imported (enem-import)
-go run ./cmd/logbook-ml socratic-eval            # 60 scenarios from 2024, stratified by area
+# Needs Ollama running with both models pulled; runs in this repository, no Logbook code
+python3 src/socratic/avaliacao.py                # 60 text-only scenarios from data/enem/2024.jsonl, stratified by area
+python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv
+# or both at once: docker compose run --rm avaliacao-socratica
 ```
 
-Each scenario is a real 2024 ENEM question given to the tutor as the note document (with its answer key) plus the same scripted student turn. Both conditions get the same current Socratic instruction: **with** is the Socratic model (`socratic.ModelID`), **without** is the base `qwen3:1.7b`. Every reply is scored automatically: it asks a question, it does not reveal the answer (the correct alternative's text or its letter), and it is in Portuguese; a valid Socratic turn meets all three (reasoning blocks are ignored). The report gives the valid-turn, question, leakage and Portuguese rates for each side, the discordant pairs, and the exact McNemar p-value; it is marked synthetic because the student turn is scripted. `socratic-blind.csv` holds both replies per scenario as A/B in a seeded random order with empty `nota_a`/`nota_b` columns for the blind 1–5 pedagogical rating, and `socratic-blind-key.csv` says which was which.
+Each scenario is a real 2024 ENEM question given to the tutor as the note document (with its answer key) plus the same scripted student turn. Both conditions get the same message the app's Socratic mode sends (the app's system prompt, the Socratic instruction and the question between the note markers), sent straight to Ollama: **with** is the Socratic model (`hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M`), **without** is the base `qwen3:1.7b`. The evaluation measures the model, not the app, so it lives here next to the training. Every reply is scored automatically: it asks a question, it does not reveal the answer (the correct alternative's text or its letter), and it is in Portuguese; a valid Socratic turn meets all three (reasoning blocks are ignored). The report gives the valid-turn, question, leakage and Portuguese rates for each side, the discordant pairs, and the exact McNemar p-value; it is marked synthetic because the student turn is scripted. `socratic-blind.csv` holds both replies per scenario as A/B in a seeded random order with empty `nota_a`/`nota_b` columns for the blind 1–5 pedagogical rating, and `socratic-blind-key.csv` says which was which.
 
 In the app, Socratic mode is disabled until the Socratic model is downloaded from Settings → AI and Chat → Predictive models; once installed, Socratic turns always use it.
 
