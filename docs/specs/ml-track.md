@@ -1,6 +1,6 @@
 # Feature Contract — Machine Learning Track (SR1 revision)
 
-Source: [`ml/docs/Logbook_Revisao_SR1.pdf`](../Logbook_Revisao_SR1.pdf), sections 1–8. Section 9 (Ubiquitous Interfaces/design track) is out of scope for this contract.
+Source: [`docs/Logbook_Revisao_SR1.pdf`](../Logbook_Revisao_SR1.pdf), sections 1–8. Section 9 (Ubiquitous Interfaces/design track) is out of scope for this contract.
 
 The ML track has two fronts. Both run locally through Ollama and every reported result says whether it comes from real or synthetic data.
 
@@ -76,6 +76,8 @@ LLM-as-judge is not used for RAG metrics; human judgement replaces it.
 
 **Non-functional:** local execution through Ollama, reproducibility, leakage-free splits, and a real-vs-synthetic marker on every result.
 
-**Out of scope:** the student simulator, bootstrap dataset, mastery estimation, Smart Review with a custom model, automatic quiz adaptation, Airflow, MQTT, local API, and the technical dashboard.
+**Course requirements (2026-11-11):** the course's official ML project specification adds to this contract an EDA notebook over the bootstrap dataset, an Apache Airflow pipeline, an inference API, a dashboard that reads the API with runtime monitoring, and one Docker Compose that starts everything. Where it differs from the SR1 proposal, the course specification wins; the requirements and the gap analysis are in [`../requisitos.md`](../requisitos.md) and the decision in [`../decisoes.md`](../decisoes.md).
 
-**Demo plan B:** `qwen3:1.7b` as the minimum model plus 20 base questions with pre-generated derived questions and answers. `logbook-ml bench` records the local-execution timings together with the machine specs. `logbook-ml planb-pack` writes the pack as Markdown notes for the app's folder import, so the demo runs without live generation (`ml/docs/README.md`, `ml/docs/sr2-rehearsal.md`).
+**Out of scope:** the student simulator, mastery estimation, Smart Review with a custom model, automatic quiz adaptation, and MQTT. There is no embedded system to publish to a broker and the app speaks HTTP, so new data reaches the pipeline through the inference API (decision of 2026-11-11).
+
+**Demo plan B:** `qwen3:1.7b` as the minimum model plus 20 base questions with pre-generated derived questions and answers. The Logbook's `cmd/logbook-ml bench` records the local-execution timings together with the machine specs, and `cmd/logbook-ml planb-pack` writes the pack as Markdown notes for the app's folder import, so the demo runs without live generation ([`../README.md`](../README.md), [`../sr2-rehearsal.md`](../sr2-rehearsal.md)).
