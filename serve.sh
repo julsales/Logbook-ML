@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sobe o Ollama na porta padrão (127.0.0.1:11434), que é onde o logbook-ml procura,
+# Sobe o Ollama na porta padrão (127.0.0.1:11434), que é onde os comandos de ML do Logbook (cmd/logbook-ml) procuram,
 # usando os modelos baixados pelo install.sh em data/model/ollama.
 # Deixe rodando num terminal e use outro para os comandos.
 

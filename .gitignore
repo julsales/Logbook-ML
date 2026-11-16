@@ -15,10 +15,6 @@
 # Banco e artefatos do MLflow (local).
 /mlruns/
 
-# Build do logbook-ml (src/logbook-ml/build.sh).
-/.build/
-/bin/
-
 # Chaves de API (OPENROUTER_API_KEY etc.).
 .env
 

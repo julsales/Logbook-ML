@@ -1,7 +1,7 @@
 """Imprime o commit em que está um repositório git, sem precisar do git instalado.
 
-Usado pelo treino dentro do Docker para registrar de qual commit (deste
-repositório e do submódulo logbook/) saiu cada modelo.
+Usado pelo treino dentro do Docker para registrar de qual commit deste
+repositório saiu cada modelo.
 Uso: python3 src/git_head.py [pasta]
 """
 

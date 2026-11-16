@@ -1,6 +1,6 @@
 # data
 
-Dados e resultados da trilha de ML. Os comandos `bin/logbook-ml ...` e os scripts de `src/` escrevem aqui por padrão, e o dashboard (`app`) lê daqui.
+Dados e resultados da trilha de ML. O treino (`src/`) e a linha de comando do Logbook (`go run ./cmd/logbook-ml ...`, com `LOGBOOK_ML_DATA` apontando para cá) escrevem aqui, e o dashboard (`app`) lê daqui.
 
 Entra no git: o dataset do ENEM mesclado (`enem/`, de `src/enem/enem_dataset.py`), questões base e derivadas, planilhas dos anotadores (`labeling/`), `labelled.jsonl`, atributos, relatórios (`*-report.json`, `*-eval.json`, `bench.json`), as notas do plano B e as rodadas congeladas em `evals/<enem|socratic|rag|bench>/<AAAA-MM-DD>-<nome>/` (com um `NOTES.md` dizendo o commit, os modelos e as flags).
 

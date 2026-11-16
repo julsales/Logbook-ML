@@ -29,7 +29,7 @@ The app ships no ML dataset and never downloads one. Each front reaches the app 
 - **ENEM model:** one file (`enem-model.json.gz`) in a public Hugging Face model repository, pinned by repository, tag and SHA-256 (checked after the download), holding the `questao_valida` classifier and the ENEM questions its retrieval needs. The download runs as a background operation that the user can stop; its progress survives leaving the Settings section. Installing it imports and embeds the bundled questions into the workspace. Removing it hides ENEM again.
 - **Socratic model:** the fine-tuned Ollama model, pulled like the chat models. Socratic mode is unavailable until it is installed.
 - A model that has not been published yet is listed as "Not published yet" with its download disabled.
-- Each model has an evaluation run with and without it (`logbook-ml enem-eval`, `logbook-ml socratic-eval`), reported as real or synthetic.
+- Each model has an evaluation run with and without it (`enem-eval.json` from the training in `src/enem/treino.py`; `socratic-eval` from the Logbook's `cmd/logbook-ml`), reported as real or synthetic.
 
 ## Metrics and acceptance criteria
 

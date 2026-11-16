@@ -1,4 +1,4 @@
-"""Lê os relatórios do logbook-ml e monta as métricas prometidas em
+"""Lê os relatórios do treino e do Logbook (cmd/logbook-ml) e monta as métricas prometidas em
 docs/specs/ml-track.md (Logbook), cada uma com meta e situação.
 
 Sem dependências além da biblioteca padrão, para ser testável sem o Streamlit.

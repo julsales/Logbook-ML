@@ -1,0 +1,317 @@
+"""Treino do classificador questao_valida (RF04) do modelo ENEM.
+
+Lê só dados versionados neste repositório: data/features.jsonl, que o
+Logbook escreve com `logbook-ml classify-features` (os atributos são
+calculados pelo mesmo código Go que o app usa para filtrar as questões).
+Não importa nada do Logbook.
+
+Compara dois baselines (classe majoritária e regra de similaridade) com
+Regressão Logística, KNN, Árvore de Decisão e Random Forest:
+
+- holdout: desenvolvimento = 2009–2017, 2022, 2023 e 2025; teste = 2024,
+  usado uma única vez, depois da escolha;
+- k-fold agrupado (5 folds) no desenvolvimento, com as questões derivadas
+  da mesma questão-base sempre no mesmo fold, para a busca em grade e o
+  limiar de decisão;
+- leave-one-group-out (deixa uma questão-base de fora por vez) no
+  desenvolvimento, como estimativa extra do modelo escolhido.
+
+O modelo escolhido pela validação cruzada sai em data/validity-model.json,
+no formato que o app lê (validity.Classifier). O Logbook empacota esse
+arquivo com as questões do ENEM (`logbook-ml enem-model-pack`) no modelo
+que o aluno baixa, e roda a inferência em Go.
+
+Saídas em data/: validity-report.json, validity-model.json e enem-eval.json.
+"""
+
+import argparse
+import warnings
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from exportar import FEATURE_NAMES, exportar  # noqa: E402
+
+SPLIT_DEV, SPLIT_TEST = "dev", "test"
+RECALL_ALVO = 0.80  # recall mínimo da classe inválida que o filtro do app precisa
+SEMENTE = 20261020
+
+# O scikit-learn 1.6 com o SciPy mais novo avisa de uma opção do lbfgs que ele mesmo passa.
+warnings.filterwarnings("ignore", message="Unknown solver options")
+
+
+# ---------------------------------------------------------------- modelos
+
+class Majoritaria:
+    """Baseline: sempre a proporção de inválidas do treino."""
+
+    def fit(self, x, y):
+        self.p = float(np.mean(y))
+        return self
+
+    def predict_proba(self, x):
+        p = np.full(len(x), self.p)
+        return np.column_stack([1 - p, p])
+
+
+class RegraSimilaridade:
+    """Baseline: inválida quando a resposta está longe da alternativa certa
+    (cos_answer_correct ≤ corte); o corte é o valor do treino com melhor F1."""
+
+    atributo = 1
+
+    def fit(self, x, y):
+        valores = np.sort(x[:, self.atributo])
+        melhor = -1.0
+        for corte in valores:
+            f1 = metricas(y, (x[:, self.atributo] <= corte).astype(float), 0.5)["f1"]
+            if f1 > melhor:
+                melhor, self.corte = f1, corte
+        return self
+
+    def predict_proba(self, x):
+        p = (x[:, self.atributo] <= self.corte).astype(float)
+        return np.column_stack([1 - p, p])
+
+
+class Escalado:
+    """StandardScaler + modelo, guardando o scaler para a exportação."""
+
+    def __init__(self, modelo):
+        self.modelo = modelo
+
+    def fit(self, x, y):
+        self.scaler = StandardScaler().fit(x)
+        self.modelo.fit(self.scaler.transform(x), y)
+        return self
+
+    def predict_proba(self, x):
+        return self.modelo.predict_proba(self.scaler.transform(x))
+
+
+def familias(semente=SEMENTE):
+    """Os baselines e as grades de hiperparâmetros comparadas no RF04."""
+    grade = lambda nome, itens: {"nome": nome, "baseline": False, "configs": itens}
+    return [
+        {"nome": "majority", "baseline": True, "configs": [("prior", Majoritaria)]},
+        {"nome": "similarity_rule", "baseline": True,
+         "configs": [(f"{FEATURE_NAMES[1]} cut", RegraSimilaridade)]},
+        grade("logistic_regression", [
+            (f"C={c:g}", lambda c=c: Escalado(LogisticRegression(C=c, max_iter=5000)))
+            for c in (0.01, 0.1, 1, 10)]),
+        grade("knn", [
+            (f"k={k}", lambda k=k: Escalado(KNeighborsClassifier(n_neighbors=k)))
+            for k in (3, 5, 9, 15)]),
+        grade("decision_tree", [
+            (f"max_depth={d},min_leaf=5",
+             lambda d=d: DecisionTreeClassifier(max_depth=d, min_samples_leaf=5, random_state=semente))
+            for d in (2, 3, 4, 6)]),
+        grade("random_forest", [
+            (f"n_estimators={n},max_depth={d},min_leaf=3",
+             lambda n=n, d=d: RandomForestClassifier(n_estimators=n, max_depth=d, min_samples_leaf=3,
+                                                      random_state=semente, n_jobs=1))
+            for n in (50, 200) for d in (3, 6)]),
+    ]
+
+
+# ---------------------------------------------------------------- métricas
+
+def metricas(y, proba, limiar):
+    """Métricas da classe inválida (positiva), como no contrato da trilha."""
+    y = np.asarray(y, dtype=bool)
+    proba = np.asarray(proba, dtype=float)
+    pred = proba >= limiar
+    tp = int(np.sum(pred & y)); fp = int(np.sum(pred & ~y)); fn = int(np.sum(~pred & y))
+    precisao = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precisao * recall / (precisao + recall) if precisao + recall else 0.0
+    pr_auc = float(average_precision_score(y, proba)) if y.any() else 0.0
+    brier = float(np.mean((proba - y) ** 2)) if len(y) else 0.0
+    return {"n": int(len(y)), "f1": f1, "precision": precisao, "recall": recall, "prAuc": pr_auc, "brier": brier}
+
+
+def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO):
+    """Melhor F1 entre os limiares que mantêm o recall mínimo; sem nenhum, o melhor F1."""
+    melhor, melhor_f1, restrito, restrito_f1 = 0.5, -1.0, None, -1.0
+    for t in sorted({0.5, *map(float, proba)}):
+        m = metricas(y, proba, t)
+        if m["f1"] > melhor_f1:
+            melhor, melhor_f1 = t, m["f1"]
+        if m["recall"] >= recall_minimo and m["f1"] > restrito_f1:
+            restrito, restrito_f1 = t, m["f1"]
+    return restrito if restrito is not None else melhor
+
+
+# ---------------------------------------------------------------- validação
+
+def folds_agrupados(grupos, k, semente=SEMENTE):
+    """Distribui as questões-base em k folds, embaralhadas com a semente."""
+    unicos = sorted(set(grupos))
+    random.Random(semente).shuffle(unicos)
+    fold_de = {g: i % k for i, g in enumerate(unicos)}
+    return np.array([fold_de[g] for g in grupos])
+
+
+def fora_do_fold(fabrica, x, y, folds):
+    """P(inválida) de cada exemplo, prevista por um modelo que não o viu."""
+    oof = np.zeros(len(y))
+    for f in sorted(set(folds)):
+        treino, teste = folds != f, folds == f
+        if not treino.any() or not teste.any() or len(set(y[treino])) < 2:
+            oof[teste] = float(np.mean(y[treino])) if treino.any() else 0.0
+            continue
+        oof[teste] = fabrica().fit(x[treino], y[treino]).predict_proba(x[teste])[:, 1]
+    return oof
+
+
+def validar(fabrica, x, y, folds, ajustar_limiar):
+    oof = fora_do_fold(fabrica, x, y, folds)
+    # Baselines mantêm o limiar 0,5: com o ajuste por recall virariam "tudo inválido".
+    limiar = escolher_limiar(y, oof) if ajustar_limiar else 0.5
+    f1s = [metricas(y[folds == f], oof[folds == f], limiar)["f1"] for f in sorted(set(folds))]
+    return {"threshold": limiar, "cvF1Mean": float(np.mean(f1s)),
+            "cvF1Std": float(np.std(f1s, ddof=1)) if len(f1s) > 1 else 0.0,
+            "cv": metricas(y, oof, limiar)}
+
+
+# ---------------------------------------------------------------- experimento
+
+def ler_exemplos(caminho):
+    with open(caminho, encoding="utf-8") as f:
+        return [json.loads(linha) for linha in f if linha.strip()]
+
+
+def matriz(exemplos):
+    x = np.array([e["features"] for e in exemplos], dtype=float)
+    y = np.array([bool(e["invalid"]) for e in exemplos])
+    return x, y
+
+
+def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None):
+    """Roda o experimento e devolve (relatório, classificador exportado)."""
+    dev = [e for e in exemplos if e["split"] == SPLIT_DEV]
+    teste = [e for e in exemplos if e["split"] == SPLIT_TEST]
+    if not dev or not teste:
+        raise ValueError(f"preciso de exemplos de desenvolvimento e de teste, recebi {len(dev)} e {len(teste)}")
+    for e in exemplos:
+        if len(e["features"]) != len(FEATURE_NAMES):
+            raise ValueError(f"{e.get('itemId')}: {len(e['features'])} atributos, esperava {len(FEATURE_NAMES)}")
+    grupos = [e["baseId"] for e in dev]
+    if not 2 <= n_folds <= len(set(grupos)):
+        raise ValueError(f"preciso de 2..{len(set(grupos))} folds para {len(set(grupos))} questões-base, recebi {n_folds}")
+    x_dev, y_dev = matriz(dev)
+    x_teste, y_teste = matriz(teste)
+    folds = folds_agrupados(grupos, n_folds, semente)
+
+    resultados, modelos = [], {}
+    for familia in familias_ or familias(semente):
+        melhor = None
+        for params, fabrica in familia["configs"]:
+            r = validar(fabrica, x_dev, y_dev, folds, not familia["baseline"])
+            if melhor is None or r["cvF1Mean"] > melhor[1]["cvF1Mean"]:
+                melhor = (params, r, fabrica)
+        params, r, fabrica = melhor
+        modelo = fabrica().fit(x_dev, y_dev)
+        proba_teste = modelo.predict_proba(x_teste)[:, 1]
+        resultado = {"family": familia["nome"], "baseline": familia["baseline"], "params": params, **r,
+                     "test": metricas(y_teste, proba_teste, r["threshold"]),
+                     "beatsBaselines": False, "meetsRecall": False}
+        resultados.append(resultado)
+        modelos[familia["nome"]] = (modelo, fabrica)
+
+    melhor_baseline = max((r["test"]["f1"] for r in resultados if r["baseline"]), default=0.0)
+    selecionado, melhor_cv = None, -1.0
+    for r in resultados:
+        if r["baseline"]:
+            continue
+        r["beatsBaselines"] = r["test"]["f1"] > melhor_baseline
+        r["meetsRecall"] = r["test"]["recall"] >= RECALL_ALVO
+        # A escolha usa só a validação cruzada, nunca a edição de teste.
+        if r["cvF1Mean"] > melhor_cv:
+            selecionado, melhor_cv = r, r["cvF1Mean"]
+
+    # Leave-one-group-out do escolhido: cada questão-base fica de fora uma vez.
+    logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
+    _, fabrica = modelos[selecionado["family"]]
+    oof = fora_do_fold(fabrica, x_dev, y_dev, logo_folds)
+    selecionado["logo"] = metricas(y_dev, oof, selecionado["threshold"])
+
+    relatorio = {"devExamples": len(dev), "testExamples": len(teste), "folds": n_folds, "seed": semente,
+                 "results": resultados, "selected": selecionado["family"],
+                 "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn"}
+    classificador = exportar(modelos[selecionado["family"]][0], selecionado["family"],
+                             selecionado["params"], selecionado["threshold"])
+    return relatorio, classificador
+
+
+def avaliar_com_e_sem(classificador_proba, limiar, nome, exemplos, split=SPLIT_TEST):
+    """RF06: as questões servidas sem o modelo (todas) e com ele (só as aprovadas)."""
+    linhas = [e for e in exemplos if e["split"] == split]
+    x, y = matriz(linhas)
+    rejeita = classificador_proba(x) >= limiar
+    servidas = ~rejeita
+    razao = lambda a, b: a / b if b else 0.0
+    validas, invalidas = int(np.sum(~y)), int(np.sum(y))
+    return {
+        "split": split, "classifier": nome, "questions": len(linhas), "invalid": invalidas,
+        "withoutModel": {"served": len(linhas), "invalidServed": invalidas, "invalidRate": razao(invalidas, len(linhas))},
+        "withModel": {"served": int(np.sum(servidas)), "invalidServed": int(np.sum(servidas & y)),
+                      "invalidRate": razao(int(np.sum(servidas & y)), int(np.sum(servidas)))},
+        "validKept": razao(int(np.sum(servidas & ~y)), validas),
+        "invalidBlocked": razao(int(np.sum(rejeita & y)), invalidas),
+        # Rótulos humanos, mas questões geradas por LLM: o resultado é sintético.
+        "real": False,
+    }
+
+
+def gravar(caminho, valor):
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    caminho.write_text(json.dumps(valor, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def main(argv=None):
+    raiz = Path(__file__).resolve().parents[2] / "data"
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--features", type=Path, default=raiz / "features.jsonl")
+    ap.add_argument("--modelo", type=Path, default=raiz / "validity-model.json")
+    ap.add_argument("--relatorio", type=Path, default=raiz / "validity-report.json")
+    ap.add_argument("--avaliacao", type=Path, default=raiz / "enem-eval.json")
+    ap.add_argument("--folds", type=int, default=5)
+    ap.add_argument("--semente", type=int, default=SEMENTE)
+    args = ap.parse_args(argv)
+
+    exemplos = ler_exemplos(args.features)
+    relatorio, classificador = treinar(exemplos, args.folds, args.semente)
+    gravar(args.relatorio, relatorio)
+    gravar(args.modelo, classificador)
+
+    from exportar import proba_exportado
+    avaliacao = avaliar_com_e_sem(lambda x: np.array([proba_exportado(classificador, r) for r in x]),
+                                  classificador["threshold"],
+                                  f"{classificador['family']} {classificador['params']}", exemplos)
+    gravar(args.avaliacao, avaliacao)
+
+    print(f"desenvolvimento {relatorio['devExamples']} / teste {relatorio['testExamples']}, {relatorio['folds']} folds agrupados")
+    print(f"{'família':20} {'parâmetros':38} {'F1 CV':>13}  {'F1':>6} {'prec':>6} {'recall':>6} {'PR-AUC':>6}")
+    for r in relatorio["results"]:
+        t = r["test"]
+        print(f"{r['family']:20} {r['params']:38} {r['cvF1Mean']:6.3f}±{r['cvF1Std']:.3f}  "
+              f"{t['f1']:6.3f} {t['precision']:6.3f} {t['recall']:6.3f} {t['prAuc']:6.3f}")
+    print(f"escolhido pela validação cruzada: {relatorio['selected']} → {args.modelo}")
+    print(f"com o modelo: {avaliacao['withModel']['invalidRate']:.1%} de inválidas servidas "
+          f"(sem: {avaliacao['withoutModel']['invalidRate']:.1%})")
+
+
+if __name__ == "__main__":
+    main()

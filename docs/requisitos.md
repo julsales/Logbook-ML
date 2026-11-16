@@ -57,19 +57,19 @@ Levantamento no `main` em 2026-11-11 (commit 9b7d8a7).
 | --- | --- | --- | --- | --- |
 | Dados | Leitura do bootstrap dataset | Atende | `enem-import` grava questões e embeddings em `data/workspace.sqlite3`; `derive-sample` e `label-merge` gravam os JSONL em `data/` | Nada |
 | Dados | EDA em notebook, estatísticas descritivas | Falta | Só o notebook do Registry (`notebooks/registro-de-modelos.ipynb`) | Notebook de EDA das questões ENEM, das derivadas e dos atributos do classificador |
-| Dados | Tratamento de dados justificado | Em parte | Limpeza no import, filtros do socrático em `socratic_data.py`, normalização (Scaler) em `src/ml/validity` | Justificativa escrita no notebook: ausências, normalização, por que não há encoding categórico |
+| Dados | Tratamento de dados justificado | Em parte | Limpeza no import, filtros do socrático em `socratic_data.py`, normalização (StandardScaler) em `src/enem/treino.py` | Justificativa escrita no notebook: ausências, normalização, por que não há encoding categórico |
 | Dados | 5 visualizações com interpretação | Em parte | O dashboard tem vários gráficos, sem texto de interpretação | 5 ou mais gráficos no notebook, cada um com sua leitura |
-| Modelagem | Holdout | Atende | Teste único nas questões de 2024; treino em 2022 e 2023 | Nada |
-| Modelagem | k-fold | Atende | 5 folds agrupados por questão base (`GroupFolds`), sem vazamento | Explicar por que agrupado e não estratificado |
-| Modelagem | Leave-One-Out | Falta | Nada | Leave-One-Group-Out por questão base, ou justificar por que o LOO puro vaza |
+| Modelagem | Holdout | Atende | Teste único nas questões de 2024; desenvolvimento em 2009–2017, 2022, 2023 e 2025 | Nada |
+| Modelagem | k-fold | Atende | 5 folds agrupados por questão base (`folds_agrupados` em `src/enem/treino.py`), sem vazamento | Explicar por que agrupado e não estratificado |
+| Modelagem | Leave-One-Out | Atende | Leave-One-Group-Out por questão base no modelo escolhido (`logo` no relatório) | Justificar no relatório por que o LOO puro vaza |
 | Modelagem | Estabilidade, overfitting, generalização | Em parte | F1 médio e desvio por fold; comparação CV contra teste 2024 | Curvas treino contra validação (profundidade, k) e a análise escrita |
-| Modelagem | Otimização de hiperparâmetros | Em parte | Grid Search em Go: lambda, k e profundidade, 4 valores cada | Documentar estratégia e resultados; ampliar a grade se necessário |
+| Modelagem | Otimização de hiperparâmetros | Em parte | Grid Search em Python (scikit-learn): C, k, profundidade e, na Random Forest, árvores × profundidade | Documentar estratégia e resultados; ampliar a grade se necessário |
 | Modelagem | Baseline justificado | Atende | Classe majoritária, regra de similaridade, Regressão Logística | Justificativa no relatório |
-| Modelagem | Três modelos da lista | Em parte | KNN e Árvore de Decisão | Um terceiro: Random Forest, reaproveitando a árvore em Go |
+| Modelagem | Três modelos da lista | Atende | KNN, Árvore de Decisão e Random Forest (o app roda os três em Go) | Nada |
 | Modelagem | Visualizações da comparação | Falta | Métricas no relatório JSON | Matriz de confusão, curva PR, F1 por modelo |
 | MLOps | MLflow: parâmetros, métricas, artefatos, modelo | Atende | `src/mlflow/`, Registry com Staging e Production | Nada |
 | MLOps | MLflow: experimentos separados | Em parte | Uma rodada por treino, com o relatório inteiro | Uma rodada por configuração, em três experimentos |
-| MLOps | Airflow | Falta | Os passos existem como comandos (`logbook-ml`, `train.sh`) | DAG de treino e DAG de inferência |
+| MLOps | Airflow | Falta | Os passos existem como comandos (`cmd/logbook-ml` no Logbook, `src/enem/train.sh` aqui) | DAG de treino e DAG de inferência |
 | MLOps | Persistência dos dados novos | Falta | SQLite do app e JSONL | Banco (Postgres) para questões novas e inferências |
 | MLOps | Inferência automática sobre dados novos | Falta | O filtro roda dentro do app desktop | Tarefa do Airflow que classifica as questões novas e grava o resultado |
 | MLOps | API de inferência | Falta | Só `mlflow models serve`, opcional | API com `POST /predict` e `GET /predictions` |
@@ -109,7 +109,7 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 
 1. Atualizar o contrato e o plano com estas decisões.
 2. Docker Compose único: MLflow em modo servidor, Ollama e dashboard já estão; falta Postgres.
-3. API de inferência em Go, reaproveitando `src/ml/validity`.
+3. API de inferência em Python, carregando o classificador do Model Registry (`src/mlflow/models.py`, a mesma conta do app).
 4. Airflow com a DAG de treino e a de inferência.
 5. Random Forest e Leave-One-Group-Out; rodadas por configuração no MLflow.
 6. Dashboard integrado: inferências, saúde dos serviços, matriz de confusão e curva PR.

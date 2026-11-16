@@ -1,6 +1,6 @@
 """Dashboard das métricas de ML do Logbook.
 
-Lê os relatórios que o logbook-ml escreve neste repositório e mostra cada
+Lê os relatórios do treino e os que o Logbook (cmd/logbook-ml) grava em data/ e mostra cada
 métrica prometida em docs/specs/ml-track.md: gráficos por área, a tabela de
 metas e as planilhas. Sem relatórios, mostra os dados FICTÍCIOS de sample/,
 sempre com o aviso de exemplo.
@@ -161,7 +161,7 @@ def tab_generation() -> None:
             target(fig, 0.95, "meta 95%")
             show(fig_base(fig, "Formato válido por modelo", pct=True))
         else:
-            empty("derive-report.json (logbook-ml derive-report -json)")
+            empty("derive-report.json (Logbook: logbook-ml derive-report -json)")
     with c2:
         if derive:
             fig = go.Figure()
@@ -199,7 +199,7 @@ def tab_generation() -> None:
             fig.update_xaxes(range=[0, 1], gridcolor=GRID, showgrid=True)
             show(fig)
         else:
-            empty("label-agreement.json (logbook-ml label-agreement -json)")
+            empty("label-agreement.json (Logbook: logbook-ml label-agreement -json)")
     metric_table("Geração")
     metric_table("Rotulagem")
 
@@ -207,7 +207,7 @@ def tab_generation() -> None:
 def tab_classifier() -> None:
     rep, enem = R["validity"], R["enem"]
     if not rep:
-        empty("validity-report.json (classify-train)")
+        empty("validity-report.json (src/enem/train.sh)")
     else:
         res = rep.get("results") or []
         fams = [x["family"] for x in res]
@@ -238,7 +238,7 @@ def tab_classifier() -> None:
             show(fig)
     st.markdown("#### Modelo ENEM: com e sem")
     if not enem:
-        empty("enem-eval.json (enem-eval)")
+        empty("enem-eval.json (src/enem/train.sh)")
     else:
         c1, c2 = st.columns([3, 2])
         with c1:
@@ -349,7 +349,7 @@ def tab_rag() -> None:
 def tab_bench() -> None:
     rep = R["bench"]
     if not rep:
-        empty("bench.json (logbook-ml bench)")
+        empty("bench.json (Logbook: logbook-ml bench)")
         metric_table("Execução")
         return
     m = rep.get("machine") or {}

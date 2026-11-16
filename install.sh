@@ -24,7 +24,7 @@ MODEL_DIR="$EXP/model"
 OLLAMA_DIR="$MODEL_DIR/ollama"
 DATA_DIR="$EXP/data"
 
-# Modelos que o logbook-ml usa: geração de questões derivadas (qwen3:4b, qwen3:1.7b)
+# Modelos que os comandos de ML do Logbook (cmd/logbook-ml) usam: geração de questões derivadas (qwen3:4b, qwen3:1.7b)
 # e embeddings do app (nomic-embed-text, ai.EmbedModel no Logbook).
 MODELS="${MODELS:-qwen3:4b qwen3:1.7b nomic-embed-text}"
 

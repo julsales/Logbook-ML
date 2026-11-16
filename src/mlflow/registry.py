@@ -8,7 +8,8 @@ Segue o fluxo da atividade de versionamento da disciplina:
   versoes    lista as versões com estágio, rodada e métricas
   prever     carrega models:/<nome>/Production e prevê (o cliente nunca muda)
   release    prepara a release do Hugging Face a partir da versão em Production
-             (não envia nada: imprime os comandos para você rodar com a sua conta)
+             (não envia nada: copia o classificador e imprime os comandos para
+             o Logbook empacotar o modelo e você publicar com a sua conta)
 
 Regras de promoção (metas de docs/specs/ml-track.md):
   ENEM      Staging:    supera os baselines no teste 2024 e recall da classe inválida ≥ 0,80
@@ -24,9 +25,11 @@ Uso:
 
 Da versão em Production até o app:
   Registry (Production, versão N, rodada R)
-    -> release.py grava data/releases/<modelo>-<tag>/release.json
-       (tag, sha256, versão do Registry, rodada, commit) e marca a versão com a tag
-    -> você envia ao Hugging Face com os comandos impressos
+    -> release grava data/releases/<modelo>-<tag>/release.json
+       (tag, versão do Registry, rodada, commit) e marca a versão com a tag;
+       no ENEM, copia o validity-model.json da rodada para a mesma pasta
+    -> o Logbook empacota o modelo (enem-model-pack) e você envia ao Hugging
+       Face com os comandos impressos
     -> o app fixa a tag e o sha256 (enemmodel.HFRevision e enemmodel.Published)
 """
 
@@ -129,23 +132,27 @@ def prepare_release(mlflow, client, model, tag=None):
     repo = HF_REPOS[model]
     info = {"model": spec["name"], "tag": tag, "huggingFace": repo,
             "registryVersion": version.version, "runId": version.run_id,
-            "logbookCommit": run.data.tags.get("logbook.commit", ""),
+            "logbookMlCommit": run.data.tags.get("logbook-ml.commit", ""),
             "dados": run.data.tags.get("logbook.dados", "")}
     if model == "enem":
-        local = mlflow.artifacts.download_artifacts(run_id=version.run_id, artifact_path="anexos/enem-model.json.gz",
+        # O modelo que o app baixa é montado pelo Logbook (enem-model-pack), que
+        # junta este classificador às questões do ENEM e roda a inferência em Go.
+        local = mlflow.artifacts.download_artifacts(run_id=version.run_id, artifact_path="anexos/validity-model.json",
                                                     dst_path=str(out / ".download"))
-        target = out / "enem-model.json.gz"
-        shutil.move(local, target)
+        classifier = out / "validity-model.json"
+        shutil.move(local, classifier)
         shutil.rmtree(out / ".download", ignore_errors=True)
+        info["classifier"] = classifier.name
+        info["classifierSha256"] = sha256(classifier)
+        target = out / "enem-model.json.gz"
         info["file"] = target.name
-        info["sha256"] = sha256(target)
         info["url"] = f"https://huggingface.co/{repo}/resolve/{tag}/{target.name}"
-        rel = target.relative_to(EXPERIMENTS.parent.parent)  # da raiz do Logbook
         commands = [
-            f"huggingface-cli upload {repo} {rel} {target.name}",
+            f"# no Logbook: go run ./cmd/logbook-ml enem-model-pack -classifier {classifier.resolve()} -out {target.resolve()}",
+            f"huggingface-cli upload {repo} {target.resolve()} {target.name}",
             f"huggingface-cli tag {repo} {tag}",
             f'# no Logbook: enemmodel.HFRevision = "{tag}" e '
-            f'enemmodel.Published = HuggingFace(HFRepo, HFRevision, "{info["sha256"]}")',
+            f'enemmodel.Published = HuggingFace(HFRepo, HFRevision, "<sha256 que o enem-model-pack imprimir>")',
         ]
     else:
         info["ollama"] = f"hf.co/{repo}:Q4_K_M"
@@ -157,8 +164,8 @@ def prepare_release(mlflow, client, model, tag=None):
     info["commands"] = commands
     (out / "release.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     client.set_model_version_tag(spec["name"], version.version, "release", f"{repo}@{tag}")
-    if info.get("sha256"):
-        client.set_model_version_tag(spec["name"], version.version, "release_sha256", info["sha256"])
+    if info.get("classifierSha256"):
+        client.set_model_version_tag(spec["name"], version.version, "classifier_sha256", info["classifierSha256"])
     print(f"release {tag} preparada em {out} (versão {version.version}, rodada {version.run_id})")
     print("Nada foi enviado. Para publicar com a sua conta do Hugging Face:")
     for c in commands:

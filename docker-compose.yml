@@ -1,8 +1,8 @@
 # Trilha de ML do Logbook com um comando:
 #
 #   docker compose up --build          # MLflow (http://127.0.0.1:5000) e dashboard (http://127.0.0.1:8501)
-#   docker compose run --rm treino     # treina o modelo ENEM (sobe o Ollama e baixa o nomic-embed-text)
-#   docker compose run --rm testes     # testes do logbook-ml, do MLflow, do socrático e do dashboard
+#   docker compose run --rm treino     # treina o classificador do modelo ENEM com os dados de data/
+#   docker compose run --rm testes     # testes do treino, do MLflow, do socrático e do dashboard
 #   docker compose --profile gpu run --rm treino-socratico   # treina o modelo socrático (GPU NVIDIA)
 #
 # O repositório é montado no mesmo caminho absoluto dentro dos contêineres
@@ -40,28 +40,15 @@ services:
     ports:
       - "127.0.0.1:8501:8501"
     volumes:
-      # Os relatórios que os comandos de ML escrevem, só leitura.
+      # Os relatórios do treino e os resultados que o Logbook exporta, só leitura.
       - ./data:/data:ro
 
-  # Ollama só para o treino: os modelos ficam em data/model/ollama (os mesmos do
-  # install.sh/serve.sh) e a porta não é publicada, para não brigar com um Ollama
-  # que já rode na máquina. O treino usa a rede deste contêiner (127.0.0.1:11434,
-  # o único endereço que o código do app aceita).
-  ollama:
-    image: ollama/ollama:0.40.16
-    profiles: [treino]
-    environment:
-      OLLAMA_HOST: 127.0.0.1:11434
-    volumes:
-      - ./data/model/ollama:/root/.ollama/models
-
+  # Treino do classificador questao_valida: só Python, a partir de
+  # data/features.jsonl (que o Logbook escreve). Não precisa do Logbook nem do Ollama.
   treino:
     <<: *repo
     profiles: [treino]
-    network_mode: service:ollama
-    depends_on:
-      - ollama
-    command: sh -c "python3 src/ollama_pull.py nomic-embed-text && src/enem/train.sh"
+    command: sh -c "src/enem/train.sh"
 
   testes:
     <<: *repo

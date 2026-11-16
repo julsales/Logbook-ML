@@ -1,9 +1,10 @@
 """Os dois modelos da trilha como modelos pyfunc do MLflow.
 
-- EnemValidityModel: o classificador questao_valida exportado por
-  `logbook-ml classify-train` (validity-model.json). A conta de P(inválida)
-  é a mesma do app (src/ml/validity), e test_models.py confere contra
-  previsões geradas pelo próprio código Go (testdata/parity.json).
+- EnemValidityModel: o classificador questao_valida que src/enem/treino.py
+  exporta (validity-model.json). A conta de P(inválida) é a mesma que o app
+  faz em Go (Logbook, internal/ml/validity); test_models.py confere contra
+  previsões geradas pelo código Go (testdata/parity.json), e o Logbook
+  confere o Go contra o scikit-learn (src/enem/paridade.py).
   Entrada: uma coluna por atributo (FEATURE_NAMES) ou uma coluna "features".
   Saída: p_invalida e invalida.
 
@@ -14,6 +15,7 @@
 
 import json
 import math
+import struct
 
 try:
     from mlflow.pyfunc import PythonModel
@@ -39,6 +41,17 @@ def _sigmoid(z):
         return 1 / (1 + math.exp(-z))
     e = math.exp(z)
     return e / (1 + e)
+
+
+def _float32(v):
+    return struct.unpack("f", struct.pack("f", v))[0]
+
+
+def _leaf(node, x):
+    # Como o scikit-learn e o app, compara o atributo convertido para float32.
+    while node is not None and node.get("left") is not None:
+        node = node["left"] if _float32(x[node.get("feature", 0)]) <= node.get("threshold", 0) else node["right"]
+    return node.get("proba", 0) if node else 0
 
 
 class ValidityClassifier:
@@ -67,11 +80,11 @@ class ValidityClassifier:
             k = min(m["k"], len(dist))
             return sum(1 for _, _, inv in dist[:k] if inv) / k
         if d.get("tree"):
-            node = d["tree"]["root"]
-            while node is not None and node.get("left") is not None:
-                node = node["left"] if x[node.get("feature", 0)] <= node.get("threshold", 0) else node["right"]
-            return node.get("proba", 0) if node else 0
-        raise ValueError("validity-model.json sem logistic, knn ou tree")
+            return _leaf(d["tree"]["root"], x)
+        if d.get("forest"):
+            trees = d["forest"]["trees"]
+            return sum(_leaf(t, x) for t in trees) / len(trees)
+        raise ValueError("validity-model.json sem logistic, knn, tree ou forest")
 
     def invalid(self, x):
         p = self.proba(x)

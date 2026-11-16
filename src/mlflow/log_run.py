@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Registra no MLflow um treino ou uma avaliação da trilha de ML.
 
-Os comandos de ML (Go e Python) continuam escrevendo seus relatórios JSON em
-data/. Este script lê esses relatórios e cria uma rodada no MLflow:
-números viram métricas, textos viram parâmetros e os arquivos vão como
-artefatos. Assim o histórico de rodadas fica no MLflow sem mudar o código do app.
+O treino (src/enem/treino.py, src/socratic/) e os comandos do Logbook
+(geração de questões, rotulagem, avaliação do RAG, do chat e do modo
+socrático, desempenho) escrevem seus relatórios JSON em data/. Este script
+só lê esses relatórios e cria uma rodada no MLflow: números viram métricas,
+textos viram parâmetros e os arquivos vão como artefatos. Não depende do
+código do Logbook.
 
 Os treinos (enem-train e socratic-train) também registram o modelo como
 pyfunc em "modelo", pronto para o Model Registry (registry.py).
@@ -127,7 +129,7 @@ def log_model(mlflow, kind, base):
     if kind == "enem-train" and (base / "validity-model.json").is_file():
         mlflow.pyfunc.log_model("modelo", python_model=models.EnemValidityModel(), code_paths=code,
                                 artifacts={"classificador": str(base / "validity-model.json")},
-                                pip_requirements=["mlflow==2.22.1", "pandas"])
+                                pip_requirements=["mlflow==2.22.1", "pandas", "numpy"])
     elif kind == "socratic-train":
         mlflow.pyfunc.log_model("modelo", python_model=models.SocraticModel(), code_paths=code,
                                 model_config={"ollama_tag": models.SOCRATIC_TAG},
@@ -163,10 +165,7 @@ def main(argv=None):
 
     mlflow = setup(experiment)
     with mlflow.start_run(run_name=args.name or args.kind) as run:
-        # logbook.commit: o commit do app (submódulo logbook/), cujo código calcula
-        # os atributos; logbook-ml.commit: o commit deste repositório.
-        tags = {"logbook.kind": args.kind, "logbook.commit": git_commit(ROOT.parent / "logbook"),
-                "logbook-ml.commit": git_commit()}
+        tags = {"logbook.kind": args.kind, "logbook-ml.commit": git_commit()}
         for path in reports:
             data = json.loads(path.read_text(encoding="utf-8"))
             metrics, params = flatten(data, path.stem)
