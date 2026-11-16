@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"flag"
 	"os"
 	"path/filepath"
@@ -14,6 +15,9 @@ const defaultExperimentWorkspace = "data/workspace.sqlite3"
 type staticWorkspace struct{ ws *workspace.Workspace }
 
 func (p staticWorkspace) Current() (*workspace.Workspace, error) { return p.ws, nil }
+
+// DB is the workspace database in the shape enem.Service asks for (enem.Database).
+func (p staticWorkspace) DB() (*sql.DB, error) { return p.ws.DB(), nil }
 
 func workspaceFlag(fs *flag.FlagSet) *string {
 	return fs.String("workspace", defaultExperimentWorkspace, "experiment workspace SQLite file (created if missing)")

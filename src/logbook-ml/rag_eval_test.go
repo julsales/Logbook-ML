@@ -5,18 +5,19 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"logbook/internal/ai"
-	"logbook/internal/ml/enem"
-	"logbook/internal/ml/rageval"
-	"logbook/internal/notes"
-	"logbook/internal/rag"
-	"logbook/internal/testing/dbtest"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/logbook-ml/src/ml/rageval"
+	"logbook/internal/ai"
+	"logbook/internal/notes"
+	"logbook/internal/rag"
+	"logbook/internal/testing/dbtest"
 )
 
 type identityEmbedder struct{}
@@ -161,7 +162,7 @@ func TestRAGEvalPipelineUsesRealServicesAndRequiresHumanSheets(t *testing.T) {
 	if err := os.WriteFile(questionFile, []byte(`{"id":"questao_100","question":"ATP stores energy.","alternatives":["a","b","c","d","e"],"label":"A"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	service := enem.NewService(staticWorkspace{ws}, newRAGEvalClient(), nil)
+	service := enem.NewService(staticWorkspace{ws}.DB, newRAGEvalClient(), nil)
 	if _, err := service.ImportFiles([]string{questionFile}); err != nil {
 		t.Fatal(err)
 	}

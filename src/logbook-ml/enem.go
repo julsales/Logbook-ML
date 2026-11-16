@@ -9,8 +9,8 @@ import (
 	"os"
 	"os/signal"
 
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
 	"logbook/internal/ai"
-	"logbook/internal/ml/enem"
 )
 
 func init() {
@@ -23,7 +23,7 @@ func openENEM(path string) (*enem.Service, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	service := enem.NewService(staticWorkspace{ws}, &ai.ChatClient{}, nil)
+	service := enem.NewService(staticWorkspace{ws}.DB, &ai.ChatClient{}, nil)
 	return service, func() { _ = ws.Close() }, nil
 }
 

@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/logbook-ml/src/ml/socratic"
 	"logbook/internal/ai"
-	"logbook/internal/ml/enem"
-	"logbook/internal/ml/socratic"
 )
 
 func readCSV(t *testing.T, path string) [][]string {

@@ -2,7 +2,7 @@
 
 - EnemValidityModel: o classificador questao_valida exportado por
   `logbook-ml classify-train` (validity-model.json). A conta de P(inválida)
-  é a mesma do app (internal/ml/validity), e test_models.py confere contra
+  é a mesma do app (src/ml/validity), e test_models.py confere contra
   previsões geradas pelo próprio código Go (testdata/parity.json).
   Entrada: uma coluna por atributo (FEATURE_NAMES) ou uma coluna "features".
   Saída: p_invalida e invalida.

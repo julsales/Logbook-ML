@@ -12,9 +12,9 @@ import (
 	"sort"
 	"strings"
 
-	"logbook/internal/ml/derived"
-	"logbook/internal/ml/enem"
-	"logbook/internal/ml/labeling"
+	"github.com/Logbook-Team/logbook-ml/src/ml/derived"
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/logbook-ml/src/ml/labeling"
 )
 
 const (

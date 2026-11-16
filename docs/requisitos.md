@@ -2,7 +2,7 @@
 
 A trilha de ML responde a duas fontes de requisitos, e as duas valem:
 
-1. **Requisitos do grupo**: a proposta revisada da SR1 ([`Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf)) e o contrato que o código segue, [`specs/features/ml-track.md`](../../specs/features/ml-track.md) (RF01 a RF12, metas e critérios de aceite).
+1. **Requisitos do grupo**: a proposta revisada da SR1 ([`Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf)) e o contrato que o código segue, [`specs/features/ml-track.md`](https://github.com/Logbook-Team/Logbook/blob/main/specs/features/ml-track.md) (RF01 a RF12, metas e critérios de aceite).
 2. **Requisitos da disciplina**: a especificação oficial do projeto de ML, divulgada em 2026-11-10, resumida abaixo.
 
 Quando as duas fontes divergem, a especificação da disciplina define o que é avaliado. As decisões tomadas sobre essas divergências estão em [Decisões](#decisões).
@@ -57,7 +57,7 @@ Levantamento no `main` em 2026-11-11 (commit 9b7d8a7).
 | --- | --- | --- | --- | --- |
 | Dados | Leitura do bootstrap dataset | Atende | `enem-import` grava questões e embeddings em `data/workspace.sqlite3`; `derive-sample` e `label-merge` gravam os JSONL em `data/` | Nada |
 | Dados | EDA em notebook, estatísticas descritivas | Falta | Só o notebook do Registry (`notebooks/registro-de-modelos.ipynb`) | Notebook de EDA das questões ENEM, das derivadas e dos atributos do classificador |
-| Dados | Tratamento de dados justificado | Em parte | Limpeza no import, filtros do socrático em `socratic_data.py`, normalização (Scaler) em `internal/ml/validity` | Justificativa escrita no notebook: ausências, normalização, por que não há encoding categórico |
+| Dados | Tratamento de dados justificado | Em parte | Limpeza no import, filtros do socrático em `socratic_data.py`, normalização (Scaler) em `src/ml/validity` | Justificativa escrita no notebook: ausências, normalização, por que não há encoding categórico |
 | Dados | 5 visualizações com interpretação | Em parte | O dashboard tem vários gráficos, sem texto de interpretação | 5 ou mais gráficos no notebook, cada um com sua leitura |
 | Modelagem | Holdout | Atende | Teste único nas questões de 2024; treino em 2022 e 2023 | Nada |
 | Modelagem | k-fold | Atende | 5 folds agrupados por questão base (`GroupFolds`), sem vazamento | Explicar por que agrupado e não estratificado |
@@ -88,7 +88,7 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 | --- | --- |
 | `data/` | `data/` |
 | `notebooks/` | `notebooks/` |
-| `src/` | `src/` (`logbook-ml/`, `enem/`, `socratic/`, `mlflow/`); o código que o app também usa fica em `internal/ml/` do Logbook (submódulo `logbook/`) |
+| `src/` | `src/` (`ml/`, o módulo Go que o app importa; `logbook-ml/`, `enem/`, `socratic/`, `mlflow/`) |
 | `embedded/` | não se aplica (sem embarcado) |
 | `dags/` | `dags/` |
 | `api/` | `api/` |
@@ -109,7 +109,7 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 
 1. Atualizar o contrato e o plano com estas decisões.
 2. Docker Compose único: MLflow em modo servidor, Ollama e dashboard já estão; falta Postgres.
-3. API de inferência em Go, reaproveitando `internal/ml/validity`.
+3. API de inferência em Go, reaproveitando `src/ml/validity`.
 4. Airflow com a DAG de treino e a de inferência.
 5. Random Forest e Leave-One-Group-Out; rodadas por configuração no MLflow.
 6. Dashboard integrado: inferências, saúde dos serviços, matriz de confusão e curva PR.

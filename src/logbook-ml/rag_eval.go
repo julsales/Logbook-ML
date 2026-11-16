@@ -14,11 +14,11 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/logbook-ml/src/ml/rageval"
 	"logbook/internal/ai"
 	"logbook/internal/chat"
 	"logbook/internal/generalchat"
-	"logbook/internal/ml/enem"
-	"logbook/internal/ml/rageval"
 	"logbook/internal/rag"
 )
 
@@ -130,7 +130,7 @@ func runRAGEval(args []string, stdout io.Writer) error {
 	defer ws.Close()
 	provider := staticWorkspace{ws}
 	client := newRAGEvalClient()
-	enemService := enem.NewService(provider, client, nil)
+	enemService := enem.NewService(provider.DB, client, nil)
 	ragService := rag.NewService(provider, nil)
 	ragService.SetEmbedder(client)
 	questions, err := enemService.EvaluationCorpus()

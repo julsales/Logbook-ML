@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"logbook/internal/ml/enemmodel"
-	"logbook/internal/ml/validity"
+	"github.com/Logbook-Team/logbook-ml/src/ml/enemmodel"
+	"github.com/Logbook-Team/logbook-ml/src/ml/validity"
 )
 
 // keyTree rejects (P(invalid)=0.9) when feature 1 is below 0.5.

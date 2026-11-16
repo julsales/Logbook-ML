@@ -10,11 +10,11 @@ import (
 	"os/signal"
 	"path/filepath"
 
+	"github.com/Logbook-Team/logbook-ml/src/ml/derived"
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/logbook-ml/src/ml/labeling"
+	"github.com/Logbook-Team/logbook-ml/src/ml/validity"
 	"logbook/internal/ai"
-	"logbook/internal/ml/derived"
-	"logbook/internal/ml/enem"
-	"logbook/internal/ml/labeling"
-	"logbook/internal/ml/validity"
 )
 
 const (

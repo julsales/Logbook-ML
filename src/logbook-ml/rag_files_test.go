@@ -1,10 +1,11 @@
 package main
 
 import (
-	"logbook/internal/ml/rageval"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/Logbook-Team/logbook-ml/src/ml/rageval"
 )
 
 func TestCommittedQueryCandidatesAreCompleteButNeverPrejudged(t *testing.T) {

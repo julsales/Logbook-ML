@@ -10,9 +10,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"logbook/internal/ml/enem"
-	"logbook/internal/ml/enemmodel"
-	"logbook/internal/ml/validity"
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/logbook-ml/src/ml/enemmodel"
+	"github.com/Logbook-Team/logbook-ml/src/ml/validity"
 )
 
 const (

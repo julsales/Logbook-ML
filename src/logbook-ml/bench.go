@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Logbook-Team/logbook-ml/src/ml/derived"
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
 	"logbook/internal/ai"
 	"logbook/internal/chat"
-	"logbook/internal/ml/derived"
-	"logbook/internal/ml/enem"
 )
 
 const (

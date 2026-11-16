@@ -1,6 +1,6 @@
 # Trilha de ML — planejamento das tarefas restantes
 
-Plano das tarefas de Machine Learning da revisão SR1 ([`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf), contrato em [`specs/features/ml-track.md`](../../specs/features/ml-track.md), ambos no PR #112). O status vivo de cada tarefa fica nas issues (Linear ↔ GitHub); este arquivo descreve **o que cada uma deve ser** e em que ordem.
+Plano das tarefas de Machine Learning da revisão SR1 ([`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf), contrato em [`specs/features/ml-track.md`](https://github.com/Logbook-Team/Logbook/blob/main/specs/features/ml-track.md), ambos no PR #112). O status vivo de cada tarefa fica nas issues (Linear ↔ GitHub); este arquivo descreve **o que cada uma deve ser** e em que ordem.
 
 ## Estado do código em 2026-11-08
 
@@ -26,7 +26,7 @@ O #115 já contém a biblioteca do filtro RF06 (`PairFeatures`, `NewFilter` e `C
 
 ### Contrato RF06 ↔ RF05 (LOG-17 entrega, LOG-18 consome)
 
-Definido de antemão para lfan (RF06) e tcq (RF05) trabalharem em paralelo sem combinar nada. Já está implementado na biblioteca incluída no #115, em `internal/ml/validity/filter.go`:
+Definido de antemão para lfan (RF06) e tcq (RF05) trabalharem em paralelo sem combinar nada. Já está implementado na biblioteca incluída no #115, em `src/ml/validity/filter.go`:
 
 ```go
 type Decision string

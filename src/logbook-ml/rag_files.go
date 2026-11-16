@@ -8,11 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"logbook/internal/ml/rageval"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/Logbook-Team/logbook-ml/src/ml/rageval"
 )
 
 func decodeEvalJSON(data []byte, value any) error {

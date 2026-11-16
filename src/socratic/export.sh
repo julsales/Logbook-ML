@@ -54,5 +54,5 @@ ollama create "$OLLAMA_TAG" -f "$OUT/Modelfile"
 if [ "${1:-}" = "--publish" ]; then
   echo "==> Enviando para o Hugging Face ($HF_REPO)"
   huggingface-cli upload "$HF_REPO" "$GGUF" "$(basename "$GGUF")"
-  echo "Publicado. No Logbook, mude socratic.Published para true (internal/ml/socratic/socratic.go)."
+  echo "Publicado. Mude socratic.Published para true em src/ml/socratic/socratic.go (aqui) e atualize o módulo no Logbook."
 fi

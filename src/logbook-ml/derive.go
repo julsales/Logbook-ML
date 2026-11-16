@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Logbook-Team/logbook-ml/src/ml/derived"
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
 	"logbook/internal/ai"
 	"logbook/internal/chat"
-	"logbook/internal/ml/derived"
-	"logbook/internal/ml/enem"
 )
 
 const (
@@ -83,7 +83,7 @@ func runDeriveSample(args []string, stdout io.Writer) error {
 		return err
 	}
 	defer ws.Close()
-	questions, err := enem.NewService(staticWorkspace{ws}, nil, nil).List(enem.Filter{})
+	questions, err := enem.NewService(staticWorkspace{ws}.DB, nil, nil).List(enem.Filter{})
 	if err != nil {
 		return err
 	}

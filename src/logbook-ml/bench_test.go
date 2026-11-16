@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"logbook/internal/ml/derived"
-	"logbook/internal/ml/enem"
+	"github.com/Logbook-Team/logbook-ml/src/ml/derived"
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
 )
 
 type scriptedCompleter struct {

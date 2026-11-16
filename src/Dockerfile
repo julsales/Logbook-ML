@@ -2,15 +2,24 @@
 # Python do MLflow. É usada pelos serviços "treino" e "mlflow" do docker-compose.yml.
 # Build a partir da raiz do repositório (o compose já faz isso).
 
-# 1. Compila o logbook-ml junto com os pacotes do app (submódulo logbook/), do
-#    mesmo jeito que src/logbook-ml/build.sh, e roda os testes dele.
+# 1. Testa o módulo de ML (src/ml) e compila o logbook-ml junto com os pacotes
+#    do app (submódulo logbook/), do mesmo jeito que src/logbook-ml/build.sh.
 FROM golang:1.26-bookworm AS cli
+ENV GOFLAGS=-mod=mod
+WORKDIR /ml
+COPY go.mod go.sum ./
+COPY src/ml ./src/ml
+RUN --mount=type=cache,target=/root/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go test ./src/ml/...
 WORKDIR /build
 COPY logbook/go.mod logbook/go.sum ./
 COPY logbook/internal ./internal
 COPY logbook/migrations ./migrations
 COPY src/logbook-ml/*.go ./cmd/logbook-ml/
 COPY docs/rag ./docs/rag
+RUN go mod edit -replace github.com/Logbook-Team/logbook-ml=/ml \
+ && { grep -q 'github.com/Logbook-Team/logbook-ml v[0-9]' go.mod || go mod edit -require github.com/Logbook-Team/logbook-ml@v0.0.0; }
 RUN --mount=type=cache,target=/root/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go test ./cmd/logbook-ml && go build -o /out/logbook-ml ./cmd/logbook-ml

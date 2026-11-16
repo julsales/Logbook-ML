@@ -22,8 +22,19 @@ jobs:
       - run: pip install -r src/mlflow/requirements.txt
       - run: src/testes.sh
 
+  modulo:
+    name: Módulo Go de ML
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+
   go:
-    name: Testes Go e imagem de treino
+    name: Linha de comando e imagem de treino
     runs-on: ubuntu-22.04
     # O submódulo logbook/ é privado: o token do Actions só lê este repositório.
     # Crie o segredo LOGBOOK_TOKEN (token com leitura do Logbook) para este job rodar.

@@ -12,10 +12,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Logbook-Team/logbook-ml/src/ml/derived"
+	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/logbook-ml/src/ml/socratic"
 	"logbook/internal/ai"
-	"logbook/internal/ml/derived"
-	"logbook/internal/ml/enem"
-	"logbook/internal/ml/socratic"
+	"logbook/internal/chat"
 )
 
 const (
@@ -50,7 +51,7 @@ func runSocraticEval(args []string, stdout io.Writer) error {
 		return err
 	}
 	defer ws.Close()
-	questions, err := enem.NewService(staticWorkspace{ws}, nil, nil).List(enem.Filter{Years: []int{*year}})
+	questions, err := enem.NewService(staticWorkspace{ws}.DB, nil, nil).List(enem.Filter{Years: []int{*year}})
 	if err != nil {
 		return err
 	}
@@ -61,7 +62,12 @@ func runSocraticEval(args []string, stdout io.Writer) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	report, rows, err := socratic.Compare(ctx, newCompleter(), scenarios, *with, *without, tutorStudentMessage)
+	// The same system prompt the app's Socratic mode sends for this student turn.
+	instructions, ok := chat.BuildInstructions(chat.ModeSocratic, tutorStudentMessage)
+	if !ok {
+		return fmt.Errorf("the app has no Socratic instruction")
+	}
+	report, rows, err := socratic.Compare(ctx, newCompleter(), scenarios, *with, *without, instructions)
 	if err != nil {
 		return err
 	}

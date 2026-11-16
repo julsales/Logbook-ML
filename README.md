@@ -32,13 +32,16 @@ A regra é: **Go em tudo, Python só onde Go não dá.**
 
 | Parte | Linguagem | Onde | Por quê |
 | --- | --- | --- | --- |
-| Questões derivadas, rotulagem, kappa, classificador ENEM, avaliações com e sem cada modelo, RAG, benchmark | Go | `src/logbook-ml/` (a linha de comando) | Usa o mesmo código do app (`internal/ml/` do Logbook). O classificador ENEM roda dentro do app, e o treino calcula os atributos exatamente como o app calcula. |
+| Código de ML que o app também usa: questões derivadas, base do ENEM com busca por embeddings, classificador `questao_valida` e seus atributos, empacotamento do modelo ENEM, rotulagem e kappa, modo socrático, avaliação do RAG | Go | `src/ml/` (módulo `github.com/Logbook-Team/logbook-ml`) | O app importa estes pacotes, e o treino usa os mesmos. Assim os atributos do classificador são calculados pelo mesmo código no treino e no app. |
+| Linha de comando dos passos offline (gerar, rotular, treinar, avaliar com e sem cada modelo, RAG, benchmark) | Go | `src/logbook-ml/` | Usa `src/ml/` e, para avaliar o próprio app (RAG, chat, workspace), alguns pacotes do Logbook. |
 | Treino do modelo socrático | Python | `src/socratic/` | É um ajuste fino (QLoRA) de um modelo de linguagem, e as ferramentas para isso (PyTorch, Transformers, PEFT) só existem em Python. |
 | Registro, versões e deploy dos modelos (MLflow) | Python | `src/mlflow/`, `notebooks/` | O MLflow é em Python; ele lê os relatórios JSON que os comandos já escrevem. |
 | Dashboard das métricas | Python | `app/` | Gráficos e planilhas com Streamlit e Plotly. |
-| Uso dos modelos no app (filtro ENEM, modo socrático, download dos modelos) | Go + TypeScript | no Logbook: `internal/ml/`, `app_ml.go`, `frontend/src/ml/` | É o app. |
+| Telas e serviços do app que usam os modelos (modo ENEM, estatísticas, download dos modelos) | Go + TypeScript | no Logbook | É o app: ele importa `src/ml/` daqui. |
 
-**Por que o Logbook é um submódulo.** O `logbook-ml` importa os pacotes `internal/` do app, e o Go só deixa importar `internal/` de dentro do próprio módulo. Por isso o Logbook entra como submódulo em `logbook/`, fixado num commit, e o build monta uma pasta com o `go.mod` e o `internal/` do app mais `src/logbook-ml/` em `cmd/logbook-ml/`. O `src/Dockerfile` e o `src/logbook-ml/build.sh` fazem a mesma montagem. Para usar uma versão nova do app: `git -C logbook fetch && git -C logbook checkout <commit>` e commit do submódulo.
+**O módulo Go.** `src/ml/` não depende do Logbook: o banco do workspace entra como uma função que devolve o `*sql.DB` (as tabelas estão em `src/ml/enem/schema.sql`, iguais às da migração do app) e a instrução do modo socrático entra como texto. `go test ./...` na raiz testa tudo.
+
+**Por que o Logbook ainda é um submódulo.** Só a linha de comando precisa dele: ela avalia partes do próprio app (o RAG das notas, o chat, o workspace), que ficam em pacotes `internal/` do Logbook, e o Go só deixa importar `internal/` de dentro do módulo do app. O build monta uma pasta com o `go.mod` e o `internal/` do app (submódulo `logbook/`, fixado num commit), `src/logbook-ml/` em `cmd/logbook-ml/` e um `replace` apontando o módulo de ML para a cópia local. O `src/Dockerfile` e o `src/logbook-ml/build.sh` fazem a mesma montagem. Para usar uma versão nova do app: `git -C logbook fetch && git -C logbook checkout <commit>` e commit do submódulo.
 
 A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requisitos.md)):
 
@@ -46,7 +49,7 @@ A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requis
 logbook-ml/
 ├── data/          # dados e resultados: dataset do ENEM, planilhas de rotulagem, dataset rotulado, relatórios, rodadas congeladas
 ├── notebooks/     # EDA e o notebook do Model Registry
-├── src/           # código de treino: logbook-ml/ (CLI em Go), enem/, socratic/, mlflow/, Dockerfile
+├── src/           # ml/ (módulo Go que o app importa), logbook-ml/ (CLI), enem/, socratic/, mlflow/, Dockerfile
 ├── dags/          # DAGs do Apache Airflow (a criar)
 ├── api/           # API de inferência (a criar)
 ├── app/           # dashboard Streamlit, com Dockerfile
@@ -54,6 +57,7 @@ logbook-ml/
 ├── reports/       # relatório em PDF no template SBC
 ├── docs/          # documentação da trilha, proposta da SR1 e requisitos
 ├── logbook/       # submódulo: o app (Logbook), fixado num commit
+├── go.mod         # módulo Go github.com/Logbook-Team/logbook-ml (pacotes em src/ml/)
 ├── docker-compose.yml
 ├── requirements.txt
 ├── install.sh e serve.sh   # preparam a máquina sem Docker
@@ -71,8 +75,9 @@ O contrato das métricas, que o código do app segue, fica no Logbook: [`specs/f
 Precisa de Go (versão do `logbook/go.mod`) e Python 3.11+.
 
 ```bash
+go test ./...                  # testes do módulo de ML (src/ml/)
 src/logbook-ml/build.sh        # compila bin/logbook-ml (bin/logbook-ml sem argumentos lista os comandos)
-src/logbook-ml/build.sh test   # testes Go
+src/logbook-ml/build.sh test   # testes da linha de comando
 src/testes.sh                  # testes Python e notebook (com src/mlflow/setup.sh antes)
 ```
 
@@ -170,6 +175,6 @@ mlflow models serve -m "models:/logbook-enem-validade/Production" -p 5001 --env-
 python3 src/mlflow/registry.py release enem
 ```
 
-O comando pega o modelo da versão em Production e grava `data/releases/enem-<tag>/release.json`, que é versionado no git. O arquivo junta a tag, o sha256, a versão do Registry, a rodada do MLflow e o commit do Logbook. O comando também marca a versão no Registry com a tag. Ele **não envia nada**: só imprime os comandos `huggingface-cli upload` e `huggingface-cli tag`, para você rodar com a sua conta, e a linha a mudar em `internal/ml/enemmodel/enemmodel.go`, onde ficam `HFRevision` e o sha256. Uma tag já preparada não é refeita. Para o socrático, o mesmo comando registra a versão e indica o `export.sh --publish`. O MLflow guarda o histórico e as versões. O dashboard continua mostrando as métricas offline contra a meta da proposta e as planilhas de rotulagem.
+O comando pega o modelo da versão em Production e grava `data/releases/enem-<tag>/release.json`, que é versionado no git. O arquivo junta a tag, o sha256, a versão do Registry, a rodada do MLflow e o commit do Logbook. O comando também marca a versão no Registry com a tag. Ele **não envia nada**: só imprime os comandos `huggingface-cli upload` e `huggingface-cli tag`, para você rodar com a sua conta, e a linha a mudar em `src/ml/enemmodel/enemmodel.go`, onde ficam `HFRevision` e o sha256. Uma tag já preparada não é refeita. Para o socrático, o mesmo comando registra a versão e indica o `export.sh --publish`. O MLflow guarda o histórico e as versões. O dashboard continua mostrando as métricas offline contra a meta da proposta e as planilhas de rotulagem.
 
 Testes: `cd src/mlflow && python3 -m unittest`.

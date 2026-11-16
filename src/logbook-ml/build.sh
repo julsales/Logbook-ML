@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Compila a linha de comando logbook-ml em bin/logbook-ml (ou roda os testes dela).
 #
-# O logbook-ml usa os pacotes internal/ do Logbook, que é o mesmo código que o app
-# roda (atributos do classificador, questões derivadas, rotulagem). O Go só deixa
-# importar internal/ de dentro do próprio módulo, então o build acontece numa pasta
-# .build/ montada assim: go.mod, go.sum, internal/ e migrations/ do Logbook (o
-# submódulo logbook/, fixado num commit) mais os .go desta pasta em cmd/logbook-ml/.
-# O Dockerfile em src/ faz exatamente a mesma montagem.
+# O código de ML é o módulo Go deste repositório (src/ml/, importado também pelo
+# app). A linha de comando, porém, avalia partes do próprio app (RAG, chat,
+# workspace) e por isso usa pacotes internal/ do Logbook, que o Go só deixa
+# importar de dentro do módulo do app. O build acontece numa pasta .build/ montada
+# assim: go.mod, go.sum, internal/ e migrations/ do Logbook (o submódulo logbook/,
+# fixado num commit), os .go desta pasta em cmd/logbook-ml/ e um replace que
+# aponta o módulo de ML para esta cópia local. O src/Dockerfile faz a mesma montagem.
 #
 # Uso (da raiz do repositório):
 #   src/logbook-ml/build.sh          # compila bin/logbook-ml
@@ -28,10 +29,14 @@ mkdir -p "$BUILD/cmd/logbook-ml" "$BUILD/docs"
 cp "$LOGBOOK/go.mod" "$LOGBOOK/go.sum" "$BUILD/"
 cp -R "$LOGBOOK/internal" "$LOGBOOK/migrations" "$BUILD/"
 cp "$REPO"/src/logbook-ml/*.go "$BUILD/cmd/logbook-ml/"
+(cd "$BUILD" && go mod edit -replace "github.com/Logbook-Team/logbook-ml=$REPO" \
+  && { grep -q 'github.com/Logbook-Team/logbook-ml v[0-9]' go.mod || go mod edit -require github.com/Logbook-Team/logbook-ml@v0.0.0; })
 # Os testes conferem os modelos de consulta do RAG versionados em docs/rag/.
 cp -R "$REPO/docs/rag" "$BUILD/docs/rag"
 
 cd "$BUILD"
+# O go.mod do app não lista o módulo de ML local; -mod=mod deixa o Go completar.
+export GOFLAGS=-mod=mod
 case "${1:-build}" in
   build)
     mkdir -p "$REPO/bin"

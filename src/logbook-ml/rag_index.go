@@ -6,11 +6,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
+	"os/signal"
+
 	"logbook/internal/ingest"
 	"logbook/internal/notes"
 	"logbook/internal/rag"
-	"os"
-	"os/signal"
 )
 
 func init() {
