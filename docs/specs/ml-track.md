@@ -20,14 +20,14 @@ The ML track has two fronts. Both run locally through Ollama and every reported 
 - **Dataset:** `facat/Socratic` (a copy of SocraticChat). The simulated user ("Socratic") asks the questions, so training inverts roles: the model learns to produce the next tutor question.
 - After filtering, 4,214 conversations are split by conversation into train/validation/test at 90/5/5.
 - `Qwen3-1.7B` is fine-tuned with QLoRA and compared with the same base model using the current Socratic instruction, on 60 real scenarios built from 2024 ENEM questions.
-- The fine-tuned model is used by Socratic mode, and the user downloads it to turn Socratic mode on (decision of 2026-11-10, replacing the fallback to the current instruction). The current instruction alone is the "without" condition of the RF10 evaluation (`src/socratic/avaliacao.py`).
+- Socratic mode uses the fine-tuned model once the user downloads it. Without it, Socratic mode keeps working with the selected chat model and the current Socratic instruction (plan B, [ADR 0030 in the Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0030-socratic-mode-falls-back-to-the-current-instruction-without-the-model.md)). The current instruction is also the "without" condition of the RF10 evaluation (`src/socratic/avaliacao.py`).
 
 ## Delivery in the app — downloadable predictive models
 
 The app ships no ML dataset and never downloads one. Each front reaches the app as one predictive model that the user downloads from Settings → AI and Chat → Predictive models, marked with the ML badge. Nothing from a front shows in the app until its model is installed.
 
 - **ENEM model:** one file (`enem-model.json.gz`) in a public Hugging Face model repository, pinned by repository, tag and SHA-256 (checked after the download), holding the `questao_valida` classifier and the ENEM questions its retrieval needs. The download runs as a background operation that the user can stop; its progress survives leaving the Settings section. Installing it imports and embeds the bundled questions into the workspace. Removing it hides ENEM again.
-- **Socratic model:** the fine-tuned Ollama model, pulled like the chat models. Socratic mode is unavailable until it is installed.
+- **Socratic model:** the fine-tuned Ollama model, pulled like the chat models. Until it is installed, Socratic mode uses the selected chat model with the current instruction.
 - A model that has not been published yet is listed as "Not published yet" with its download disabled.
 - Each model has an evaluation run with and without it (`enem-eval.json` from the training in `src/enem/treino.py`; `socratic-eval.json` from `src/socratic/avaliacao.py`), reported as real or synthetic.
 
@@ -69,7 +69,7 @@ LLM-as-judge is not used for RAG metrics; human judgement replaces it.
 | RF08 | Evaluate RAG with the metrics above | MUST | retrieval, faithfulness, citation, relevance report |
 | RF09 | Prepare SocraticChat and fine-tune the Socratic model | MUST | plausibility passed; model in Ollama |
 | RF10 | Evaluate the Socratic model against the current instruction | MUST | report over 60 scenarios |
-| RF11 | Use the fine-tuned model in Socratic mode | MUST (cut) | Socratic mode turns on when the downloaded model is installed |
+| RF11 | Use the fine-tuned model in Socratic mode | MUST (cut) | Socratic mode uses the downloaded model when installed and falls back to the current instruction without it |
 | RF12 | Show retention, retrievability, and quiz accuracy per area | SHOULD | indicators over real use |
 
 **Cut order:** if time runs short, RF12 is dropped and RF06/RF11 become SHOULD. If Front B stops at the week-10 checkpoint, RF09/RF11 become SHOULD and RF10 evaluates only the current instruction.

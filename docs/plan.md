@@ -86,10 +86,10 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 - Aceite: relatório nos 60 cenários. MUST (se a Frente B parar, avalia só a instrução atual).
 
 ### 10. RF11 — modo socrático com o modelo ajustado · LOG-22 / #125
-- Modo socrático só fica disponível com o modelo ajustado instalado (ADR 0003 aqui; ADR 0025 no Logbook); sem ele, o modo socrático fica desligado.
+- Modo socrático usa o modelo ajustado se estiver instalado; senão, o modelo escolhido com a instrução atual (plano B, ADR 0030 no Logbook).
 - Incluir o id do modelo na allowlist sem abrir para nomes arbitrários; manter o escopo da nota e a proteção da nota.
 - Coordenar com #92 (steer), #93 (proteção da nota) e #104 (idioma), que mexem no mesmo código de chat e têm outras threads donas.
-- Aceite: o modo socrático liga quando o modelo baixado está instalado e fica indisponível sem ele. MUST (vira SHOULD).
+- Aceite: usa o modelo baixado quando instalado e volta à instrução atual se o modelo faltar. MUST (vira SHOULD).
 
 ### 11. RF12 + log loss do FSRS · LOG-23 / #126
 - Reproduzir os logs reais de revisão em ordem temporal e comparar o log loss do FSRS com uma previsão constante.
