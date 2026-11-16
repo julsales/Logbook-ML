@@ -79,9 +79,9 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 - Script de treino Qwen3-1.7B + QLoRA (GPU fora do CI), exportar GGUF + Modelfile do Ollama, documentar comando e hiperparâmetros.
 - Aceite: plausibilidade aprovada; modelo no Ollama. MUST (SHOULD se a Frente B parar).
 
-### 9. RF10 — avaliação do modelo socrático · LOG-21 / #124
+### 9. RF10 — avaliação do modelo socrático · LOG-21 / Logbook-ML #5
 - 60 cenários reais com questões de 2024, versionados.
-- Comparar modelo ajustado vs Qwen3-1.7B com a instrução socrática atual (`internal/chat/modes.go`).
+- Comparar modelo ajustado vs Qwen3-1.7B com a instrução socrática atual do app, em `src/socratic/avaliacao.py`.
 - Métrica principal: turno socrático válido (faz pergunta, não revela o gabarito, em português); McNemar exato p < 0,05; vazamento e português reportados à parte; nota pedagógica cega 1–5; tempo por resposta (≤ 10 s).
 - Aceite: relatório nos 60 cenários. MUST (se a Frente B parar, avalia só a instrução atual).
 
