@@ -1,6 +1,8 @@
 # Trilha de ML — memória do projeto
 
-Contexto acumulado para quem (pessoa ou agente) continuar a trilha de ML sem precisar perguntar de novo. Decisões de produto duráveis ficam no `CONTEXT.md`; este arquivo guarda o estado do trabalho e as convenções combinadas. Atualizado em 2026-11-08.
+> **Registro histórico de 2026-11-08**, de quando a trilha ficava no Logbook. O estado e os números de PR abaixo são daquela data e de lá. Hoje: as decisões da trilha estão em [`decisions/`](decisions/README.md), o plano em [`plan.md`](plan.md), as exigências da disciplina em [`requisitos.md`](requisitos.md) e o que fica em cada repositório no [`docs/ml.md` do Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/ml.md). Os motivos dos ajustes da revisão continuam valendo.
+
+Contexto acumulado para quem (pessoa ou agente) continuar a trilha de ML sem precisar perguntar de novo.
 
 ## Projeto
 - Logbook: app desktop local-first (Wails v2, Go, React/TS, SQLite, Ollama local). Dona: Julia (GitHub `julsales`). Grupo 5 – Projeto 6, CESAR School.
@@ -19,7 +21,7 @@ Contexto acumulado para quem (pessoa ou agente) continuar a trilha de ML sem pre
 
 ## Convenções
 - Linear: workspace `logbook-g5`, projeto Logbook (P-LOG-1), time Engineering (`LOG`). O sync de issues é Linear → GitHub: criar a issue **só no Linear** (criar nos dois duplica). Um PR só aparece no Linear se citar a chave; todo PR leva `Closes LOG-n · Closes #gh` no corpo.
-- Experimentos offline rodam no Logbook por `go run ./cmd/logbook-ml <comando>` num workspace separado (`data/`, fora do git), nunca no workspace real do aluno. Passo a passo em `docs/README.md`.
+- Os passos que usam o código do app rodam no Logbook por `go run ./cmd/logbook-ml <comando>`, num workspace separado (`data/workspace.sqlite3` daqui, fora do git), nunca no workspace real do aluno. O treino roda aqui em Python. Passo a passo em `docs/README.md`.
 - Todo resultado indica se o dado é real ou sintético; 2024 é a única janela de teste e é usada uma vez; CV agrupada por questão base.
 - A questão base vai ao modelo como documento delimitado, nunca nas instruções (proteção contra injeção).
 - Classe positiva do classificador é "inválida" (o app usa para descartar).

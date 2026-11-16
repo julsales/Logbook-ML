@@ -1,24 +1,24 @@
 # Trilha de ML — planejamento das tarefas restantes
 
-Plano das tarefas de Machine Learning da revisão SR1 ([`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf), contrato em [`docs/specs/ml-track.md`](specs/ml-track.md), ambos no PR #112). O status vivo de cada tarefa fica nas issues (Linear ↔ GitHub); este arquivo descreve **o que cada uma deve ser** e em que ordem.
+Plano das tarefas de Machine Learning da revisão SR1 ([`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf), contrato em [`docs/specs/ml-track.md`](specs/ml-track.md)). Os números de PR e de issue sem prefixo são do repositório Logbook, onde a trilha ficava até 2026-11-16; o que fica em cada repositório hoje está no [`docs/ml.md` do Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/ml.md). As exigências da disciplina (Airflow, API, Compose, relatório SBC) estão em [`requisitos.md`](requisitos.md). O status vivo de cada tarefa fica nas issues (Linear ↔ GitHub); este arquivo descreve **o que cada uma deve ser** e em que ordem.
 
-## Estado do código em 2026-11-08
+## Estado em 2026-11-16
 
-| # | Tarefa | Linear | GitHub | PR / estado |
+| # | Tarefa | Linear | GitHub | Onde está |
 | --- | --- | --- | --- | --- |
-| 1 | RF01 — importar o ENEM e recuperar pelo submodelo | LOG-13 | #116 | #112 — mesclado |
-| 2 | RF02 — gerar 3 questões derivadas por questão base | LOG-14 | #117 | #113 — mesclado |
-| 3 | RF03 — rotulagem cega e Kappa de Cohen | LOG-15 | #118 | #114 — rascunho, base `main` |
-| 4 | RF04 — classificador vs baselines, CV agrupada, teste 2024 | LOG-16 | #119 | #115 — rascunho, sobre #114 |
+| 1 | RF01 — importar o ENEM e recuperar pelo submodelo | LOG-13 | #116 | Logbook #112, mesclado |
+| 2 | RF02 — gerar 3 questões derivadas por questão base | LOG-14 | #117 | Logbook #113, mesclado; múltipla escolha desde 2026-11-11 |
+| 3 | RF03 — rotulagem cega e Kappa de Cohen | LOG-15 | #118 | Logbook #114, mesclado; faltam os rótulos humanos |
+| 4 | RF04 — classificador vs baselines, CV agrupada, teste 2024 | LOG-16 | #119 | treino em Python aqui (`src/enem/treino.py`); falta treinar com os rótulos reais |
 
-Como rodar cada passo: `docs/README.md`. #112 e #113 foram mesclados em 2026-10-28. Mesclar #114 antes de redirecionar #115 para `main`. As metas experimentais (888 rótulos, κ ≥ 0,60 e desempenho no teste de 2024) precisam de evidência própria; a implementação dos comandos não comprova esses resultados.
+Como rodar cada passo: [`README.md`](README.md). As metas experimentais (888 rótulos, κ ≥ 0,60 e desempenho no teste de 2024) precisam de evidência própria; a implementação dos comandos não comprova esses resultados.
 
 ## Entregas restantes
 
-O #115 já contém a biblioteca do filtro RF06 (`PairFeatures`, `NewFilter` e `Check`) e seus testes. A integração no app e a avaliação com o modelo real continuam pendentes.
+O filtro RF06 (`PairFeatures`, `NewFilter` e `Check`) está no app, no Logbook, e usa o classificador que vem no download do modelo ENEM. Falta a avaliação com o modelo treinado em dados reais.
 
 ### 5. RF06 — filtro do classificador no app · LOG-17 / #120
-- Embarcar o modelo exportado pelo RF04 (`validity-model.json`) e carregá-lo com `validity.LoadClassifier`; recusar modelo com lista de features diferente da build.
+- Carregar o classificador exportado pelo RF04 (`validity-model.json`, que vai dentro do modelo ENEM baixado) com `validity.LoadClassifier`; recusar modelo com lista de features diferente da build.
 - Calcular as features na geração (mesmo modelo de embedding), guardar P(inválida) e a decisão em cada questão derivada.
 - Sem modelo ou sem embeddings: manter as questões marcadas como "não filtradas", sem bloquear o quiz.
 - Testes: reprovadas nunca chegam ao quiz nem aos flashcards; ausência do modelo degrada sem erro.
@@ -74,7 +74,7 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 - Aceite: Hit@8 ≥ 0,80, MRR ≥ 0,50, fidelidade ≥ 0,80, citações ≥ 0,80, relevância média ≥ 4. MUST.
 
 ### 8. RF09 — preparo do SocraticChat e ajuste QLoRA · LOG-20 / #123
-- `ml/socratic/` em Python: carregar `facat/Socratic`, inverter papéis (o modelo aprende a próxima pergunta do tutor), filtrar (≈ 4.214 conversas), split por conversa 90/5/5 com semente fixa.
+- `src/socratic/` em Python: carregar `facat/Socratic`, inverter papéis (o modelo aprende a próxima pergunta do tutor), filtrar (≈ 4.214 conversas), split por conversa 90/5/5 com semente fixa.
 - Teste de plausibilidade: 100 perguntas sorteadas avaliadas por humanos; precisa de ≥ 60% antes do treino (portão da Semana 10).
 - Script de treino Qwen3-1.7B + QLoRA (GPU fora do CI), exportar GGUF + Modelfile do Ollama, documentar comando e hiperparâmetros.
 - Aceite: plausibilidade aprovada; modelo no Ollama. MUST (SHOULD se a Frente B parar).
@@ -103,7 +103,7 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 
 ## Ordem sugerida
 
-1. #112 e #113 já foram mesclados. Concluir a revisão de #114 → mesclar #114 → redirecionar #115 para `main` → concluir a revisão e mesclar #115.
+1. RF01–RF04 já estão mesclados (Logbook #112–#115). Falta rotular, treinar com os dados reais e publicar o modelo ENEM.
 2. Em paralelo: RF08 (só depende do RF01) e RF09 (independente), alinhados ao cronograma das Semanas 9–10 (prova de conceito e portão de continuidade).
 3. RF06 e RF05 + RF07 após rotulagem e classificador (Semanas 12–16), depois RF10 e RF11.
 4. RF12 e o plano B por último; Semana 17 é reserva.

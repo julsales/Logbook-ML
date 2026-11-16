@@ -4,6 +4,8 @@ Overview of this repository (training, MLflow and dashboard): [`README.md`](../R
 
 Requirements from the group and from the course, with the decisions on where they differ and the gap analysis: [`requisitos.md`](requisitos.md).
 
+Decisions about training, data and evaluation, one per file: [`decisions/`](decisions/README.md). Kinds of docs here: this file is the how-to guide; [`specs/ml-track.md`](specs/ml-track.md) and [`requisitos.md`](requisitos.md) are reference; [`decisions/`](decisions/README.md) explains why; [`plan.md`](plan.md) and [`memory.md`](memory.md) are history.
+
 RF08 retrieval and human answer evaluation evaluates the app itself, so it lives in the Logbook (`docs/rag/README.md` and `specs/technical/rag-evaluation.md` there); its reports land in `data/` here.
 
 Operational guide for the offline steps of the ML track. This repository holds the data and the training (Python). Everything that runs the app's code is in the Logbook, in Go: `internal/ml/` (ENEM base, derived questions, labeling, classifier features and inference, the ENEM model bundle, Socratic mode, RAG evaluation) and the command line `cmd/logbook-ml`. The contract (targets, splits, metrics) is [`docs/specs/ml-track.md`](specs/ml-track.md); the source proposal is [`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf).

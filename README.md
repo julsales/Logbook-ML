@@ -46,7 +46,7 @@ O treino do ENEM precisa de `data/features.jsonl`, os atributos das questões ro
 A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requisitos.md)):
 
 ```
-logbook-ml/
+Logbook-ML/
 ├── data/          # dados e resultados: dataset do ENEM, planilhas de rotulagem, dataset rotulado, relatórios, rodadas congeladas
 ├── notebooks/     # EDA e o notebook do Model Registry
 ├── src/           # enem/ (treino do classificador), socratic/, mlflow/, Dockerfile

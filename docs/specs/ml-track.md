@@ -76,7 +76,7 @@ LLM-as-judge is not used for RAG metrics; human judgement replaces it.
 
 **Non-functional:** local execution through Ollama, reproducibility, leakage-free splits, and a real-vs-synthetic marker on every result.
 
-**Course requirements (2026-11-11):** the course's official ML project specification adds to this contract an EDA notebook over the bootstrap dataset, an Apache Airflow pipeline, an inference API, a dashboard that reads the API with runtime monitoring, and one Docker Compose that starts everything. Where it differs from the SR1 proposal, the course specification wins; the requirements and the gap analysis are in [`../requisitos.md`](../requisitos.md) and the decision in [`../decisoes.md`](../decisoes.md).
+**Course requirements (2026-11-11):** the course's official ML project specification adds to this contract an EDA notebook over the bootstrap dataset, an Apache Airflow pipeline, an inference API, a dashboard that reads the API with runtime monitoring, and one Docker Compose that starts everything. Where it differs from the SR1 proposal, the course specification wins; the requirements and the gap analysis are in [`../requisitos.md`](../requisitos.md) and the decision in [ADR 0005](../decisions/0005-course-specification-for-the-ml-project.md).
 
 **Out of scope:** the student simulator, mastery estimation, Smart Review with a custom model, automatic quiz adaptation, and MQTT. There is no embedded system to publish to a broker and the app speaks HTTP, so new data reaches the pipeline through the inference API (decision of 2026-11-11).
 
