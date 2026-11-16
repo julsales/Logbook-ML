@@ -29,8 +29,8 @@ mkdir -p "$BUILD/cmd/logbook-ml" "$BUILD/docs"
 cp "$LOGBOOK/go.mod" "$LOGBOOK/go.sum" "$BUILD/"
 cp -R "$LOGBOOK/internal" "$LOGBOOK/migrations" "$BUILD/"
 cp "$REPO"/src/logbook-ml/*.go "$BUILD/cmd/logbook-ml/"
-(cd "$BUILD" && go mod edit -replace "github.com/Logbook-Team/logbook-ml=$REPO" \
-  && { grep -q 'github.com/Logbook-Team/logbook-ml v[0-9]' go.mod || go mod edit -require github.com/Logbook-Team/logbook-ml@v0.0.0; })
+(cd "$BUILD" && go mod edit -replace "github.com/Logbook-Team/Logbook-ML=$REPO" \
+  && { grep -q 'github.com/Logbook-Team/Logbook-ML v[0-9]' go.mod || go mod edit -require github.com/Logbook-Team/Logbook-ML@v0.0.0; })
 # Os testes conferem os modelos de consulta do RAG versionados em docs/rag/.
 cp -R "$REPO/docs/rag" "$BUILD/docs/rag"
 

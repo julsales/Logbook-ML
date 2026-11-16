@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/enem"
 )
 
 var question = enem.Question{ID: "2024-100", Year: 2024, Number: 100, Area: enem.AreaNatureza, Stem: "Qual processo libera oxigênio nas plantas?", Alternatives: []string{"Fotossíntese clorofiliana", "Respiração celular", "Fermentação", "Digestão", "Osmose"}, AnswerKey: "A"}

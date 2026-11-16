@@ -14,8 +14,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
-	"github.com/Logbook-Team/logbook-ml/src/ml/rageval"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/enem"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/rageval"
 	"logbook/internal/ai"
 	"logbook/internal/chat"
 	"logbook/internal/generalchat"

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/enem"
 )
 
 func TestEvalComputesArithmeticAndRejectsAnythingElse(t *testing.T) {

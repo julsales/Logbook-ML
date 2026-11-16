@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/derived"
-	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/derived"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/enem"
 	"logbook/internal/ai"
 	"logbook/internal/chat"
 )

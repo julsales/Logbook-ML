@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/rageval"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/rageval"
 )
 
 func decodeEvalJSON(data []byte, value any) error {

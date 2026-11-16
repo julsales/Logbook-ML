@@ -7,7 +7,7 @@ Os dois modelos são o **modelo ENEM** (classificador `questao_valida`, que tira
 ## Rodar com Docker (um comando)
 
 ```bash
-git clone --recurse-submodules https://github.com/Logbook-Team/logbook-ml.git
+git clone --recurse-submodules https://github.com/Logbook-Team/Logbook-ML.git
 cd logbook-ml
 docker compose up --build
 ```
@@ -32,7 +32,7 @@ A regra é: **Go em tudo, Python só onde Go não dá.**
 
 | Parte | Linguagem | Onde | Por quê |
 | --- | --- | --- | --- |
-| Código de ML que o app também usa: questões derivadas, base do ENEM com busca por embeddings, classificador `questao_valida` e seus atributos, empacotamento do modelo ENEM, rotulagem e kappa, modo socrático, avaliação do RAG | Go | `src/ml/` (módulo `github.com/Logbook-Team/logbook-ml`) | O app importa estes pacotes, e o treino usa os mesmos. Assim os atributos do classificador são calculados pelo mesmo código no treino e no app. |
+| Código de ML que o app também usa: questões derivadas, base do ENEM com busca por embeddings, classificador `questao_valida` e seus atributos, empacotamento do modelo ENEM, rotulagem e kappa, modo socrático, avaliação do RAG | Go | `src/ml/` (módulo `github.com/Logbook-Team/Logbook-ML`) | O app importa estes pacotes, e o treino usa os mesmos. Assim os atributos do classificador são calculados pelo mesmo código no treino e no app. |
 | Linha de comando dos passos offline (gerar, rotular, treinar, avaliar com e sem cada modelo, RAG, benchmark) | Go | `src/logbook-ml/` | Usa `src/ml/` e, para avaliar o próprio app (RAG, chat, workspace), alguns pacotes do Logbook. |
 | Treino do modelo socrático | Python | `src/socratic/` | É um ajuste fino (QLoRA) de um modelo de linguagem, e as ferramentas para isso (PyTorch, Transformers, PEFT) só existem em Python. |
 | Registro, versões e deploy dos modelos (MLflow) | Python | `src/mlflow/`, `notebooks/` | O MLflow é em Python; ele lê os relatórios JSON que os comandos já escrevem. |
@@ -57,7 +57,7 @@ logbook-ml/
 ├── reports/       # relatório em PDF no template SBC
 ├── docs/          # documentação da trilha, proposta da SR1 e requisitos
 ├── logbook/       # submódulo: o app (Logbook), fixado num commit
-├── go.mod         # módulo Go github.com/Logbook-Team/logbook-ml (pacotes em src/ml/)
+├── go.mod         # módulo Go github.com/Logbook-Team/Logbook-ML (pacotes em src/ml/)
 ├── docker-compose.yml
 ├── requirements.txt
 ├── install.sh e serve.sh   # preparam a máquina sem Docker

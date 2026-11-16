@@ -18,8 +18,8 @@ COPY logbook/internal ./internal
 COPY logbook/migrations ./migrations
 COPY src/logbook-ml/*.go ./cmd/logbook-ml/
 COPY docs/rag ./docs/rag
-RUN go mod edit -replace github.com/Logbook-Team/logbook-ml=/ml \
- && { grep -q 'github.com/Logbook-Team/logbook-ml v[0-9]' go.mod || go mod edit -require github.com/Logbook-Team/logbook-ml@v0.0.0; }
+RUN go mod edit -replace github.com/Logbook-Team/Logbook-ML=/ml \
+ && { grep -q 'github.com/Logbook-Team/Logbook-ML v[0-9]' go.mod || go mod edit -require github.com/Logbook-Team/Logbook-ML@v0.0.0; }
 RUN --mount=type=cache,target=/root/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go test ./cmd/logbook-ml && go build -o /out/logbook-ml ./cmd/logbook-ml

@@ -6,7 +6,7 @@ As decisões duráveis sobre a trilha de ML, trazidas do `CONTEXT.md` do Logbook
 
 - Julia conversou com o professor e decidiu tirar toda a trilha de ML do Logbook. O treino precisa ser reproduzível com Docker e ficar separado do app.
 - Os dois repositórios ficam na organização Logbook-Team: `Logbook` (o app) e `logbook-ml` (esta trilha).
-- O código de ML que o app usa (questões derivadas, base do ENEM, classificador, modelo ENEM, rotulagem, socrático, avaliação do RAG) é o módulo Go `github.com/Logbook-Team/logbook-ml` em `src/ml/`, e o app o importa. O módulo não depende do Logbook. No Logbook ficam só as telas e serviços que usam os modelos (`app_ml.go`, `internal/enemstudy`, `internal/studystats`, `frontend/src/ml/`) e a migração das tabelas.
+- O código de ML que o app usa (questões derivadas, base do ENEM, classificador, modelo ENEM, rotulagem, socrático, avaliação do RAG) é o módulo Go `github.com/Logbook-Team/Logbook-ML` em `src/ml/`, e o app o importa. O módulo não depende do Logbook. No Logbook ficam só as telas e serviços que usam os modelos (`app_ml.go`, `internal/enemstudy`, `internal/studystats`, `frontend/src/ml/`) e a migração das tabelas.
 - A linha de comando `logbook-ml` avalia partes do app (RAG, chat, workspace) e por isso compila com o Logbook como submódulo em `logbook/`.
 
 ### ENEM dataset merged from 2009 to 2025; 2024 stays the test — 2026-11-11

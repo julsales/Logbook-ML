@@ -46,7 +46,7 @@ Neste projeto, o **bootstrap dataset** é o conjunto inicial: as questões do EN
 | 2026-11-11 | Airflow, API de inferência, Docker Compose único, bootstrap dataset e dashboard técnico entram no escopo. | A especificação da disciplina exige. Até então o contrato do grupo os deixava fora. |
 | 2026-11-11 | As questões derivadas são no formato do ENEM, múltipla escolha de A a E, e não pergunta e resposta como diz a proposta. | Desvio deliberado da proposta, decidido por Julia. O jeito de gerar as alternativas ainda está em protótipo. |
 | 2026-11-11 | `ml/` segue a estrutura de pastas sugerida pela disciplina. | Pedido de Julia: a estrutura deve ser parecida com a do professor. |
-| 2026-11-16 | A trilha de ML sai do Logbook para este repositório (Logbook-Team/logbook-ml), com Docker Compose na raiz. | Julia conversou com o professor: o treino precisa ser reproduzível em Docker, separado do app. |
+| 2026-11-16 | A trilha de ML sai do Logbook para este repositório (Logbook-Team/Logbook-ML), com Docker Compose na raiz. | Julia conversou com o professor: o treino precisa ser reproduzível em Docker, separado do app. |
 | 2026-11-11 | A comparação exigida (baseline e três modelos da lista) é feita com o classificador ENEM. | O modelo socrático é um ajuste fino de modelo de linguagem, não um dos modelos da lista. Ele só conta como modelo adicional se o professor aceitar. |
 
 ## O que já atende e o que falta

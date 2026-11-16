@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/derived"
-	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/derived"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/enem"
 )
 
 // Criteria are the four closed questions behind questao_valida; a derived

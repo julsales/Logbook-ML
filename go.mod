@@ -1,4 +1,4 @@
-module github.com/Logbook-Team/logbook-ml
+module github.com/Logbook-Team/Logbook-ML
 
 go 1.26
 

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/vec"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/vec"
 )
 
 type repository struct {

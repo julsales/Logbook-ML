@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/enem"
 )
 
 // Completer sends trusted instructions plus a delimited document to a local model.

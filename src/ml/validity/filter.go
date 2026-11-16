@@ -3,8 +3,8 @@ package validity
 import (
 	"context"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/derived"
-	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/derived"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/enem"
 )
 
 // Decision is the RF06 filter outcome stored with each derived question.

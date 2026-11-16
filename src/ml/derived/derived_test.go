@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/enem"
 )
 
 func baseQuestion(id string, area enem.Area, year int) enem.Question {

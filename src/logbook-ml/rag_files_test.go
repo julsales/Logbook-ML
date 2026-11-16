@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/rageval"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/rageval"
 )
 
 func TestCommittedQueryCandidatesAreCompleteButNeverPrejudged(t *testing.T) {

@@ -1,6 +1,6 @@
 package enem
 
-import "github.com/Logbook-Team/logbook-ml/src/ml/vec"
+import "github.com/Logbook-Team/Logbook-ML/src/ml/vec"
 
 func (s *Service) EvaluationCorpus() ([]Question, error) {
 	repo, err := s.repository()

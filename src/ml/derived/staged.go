@@ -14,7 +14,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/Logbook-Team/logbook-ml/src/ml/enem"
+	"github.com/Logbook-Team/Logbook-ML/src/ml/enem"
 )
 
 // StructuredCompleter sends trusted instructions plus a delimited document to
