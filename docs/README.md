@@ -6,7 +6,7 @@ Requirements from the group and from the course, with the decisions on where the
 
 RF08 retrieval and human answer evaluation is documented in [`rag/README.md`](rag/README.md): corpus indexing, annotation preparation, `rag-eval`, and `rag-score`.
 
-Operational guide for the offline steps of the ML track. ML code lives in this repository: the Go module in `src/ml/` (imported by the app) and the CLI in `src/logbook-ml`. The app side (`app_ml.go`, `internal/enemstudy`, `internal/studystats`, `frontend/src/ml/`) is in the Logbook. The contract (targets, splits, metrics) is [`specs/features/ml-track.md`](https://github.com/Logbook-Team/Logbook/blob/main/specs/features/ml-track.md); the source proposal is [`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf).
+Operational guide for the offline steps of the ML track. ML code lives in this repository: the Go module in `src/ml/` (imported by the app) and the CLI in `src/logbook-ml`. The app side (`app_ml.go`, `internal/enemstudy`, `internal/studystats`, `frontend/src/ml/`) is in the Logbook. The contract (targets, splits, metrics) is [`docs/specs/ml-track.md`](specs/ml-track.md); the source proposal is [`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf).
 
 All steps run through `logbook-ml`, which reuses the app's internal packages and the local Ollama runtime. Experiments use their own workspace (`data/workspace.sqlite3` by default, ignored by git), never the student's real workspace. Run `bin/logbook-ml` to list commands.
 

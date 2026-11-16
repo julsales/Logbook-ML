@@ -1,6 +1,6 @@
 # Trilha de ML — planejamento das tarefas restantes
 
-Plano das tarefas de Machine Learning da revisão SR1 ([`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf), contrato em [`specs/features/ml-track.md`](https://github.com/Logbook-Team/Logbook/blob/main/specs/features/ml-track.md), ambos no PR #112). O status vivo de cada tarefa fica nas issues (Linear ↔ GitHub); este arquivo descreve **o que cada uma deve ser** e em que ordem.
+Plano das tarefas de Machine Learning da revisão SR1 ([`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf), contrato em [`docs/specs/ml-track.md`](specs/ml-track.md), ambos no PR #112). O status vivo de cada tarefa fica nas issues (Linear ↔ GitHub); este arquivo descreve **o que cada uma deve ser** e em que ordem.
 
 ## Estado do código em 2026-11-08
 

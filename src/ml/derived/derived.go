@@ -1,6 +1,6 @@
 // Package derived generates, checks, and summarizes the three derived
 // questions a local LLM writes from each ENEM base question (ML track Front A,
-// RF02 in specs/features/ml-track.md).
+// RF02 in docs/specs/ml-track.md).
 package derived
 
 // PerBase is how many derived questions each base question must produce.

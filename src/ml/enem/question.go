@@ -1,6 +1,6 @@
 // Package enem imports ENEM exam questions (maritaca-ai/enem) and retrieves
 // them by embedding similarity to the content a student is studying. These
-// are the base questions of the ML track's Front A (specs/features/ml-track.md).
+// are the base questions of the ML track's Front A (docs/specs/ml-track.md).
 package enem
 
 import (

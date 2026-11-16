@@ -1,7 +1,7 @@
 // Package validity is the questao_valida classifier of the ML track (RF04):
 // features from the retrieval submodel's embeddings, Logistic Regression,
 // KNN, and Decision Tree models, two baselines, grouped cross-validation,
-// and the metrics in specs/features/ml-track.md. The positive class is
+// and the metrics in docs/specs/ml-track.md. The positive class is
 // "invalid", because the app uses the classifier to discard questions.
 package validity
 

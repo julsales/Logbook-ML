@@ -2,7 +2,7 @@
 
 Os comandos reutilizam os serviços reais do app. Os testes usam um servidor Ollama simulado e dados **sintéticos**; seus números não demonstram as metas acadêmicas. Os templates versionados contêm **40 + 20 consultas candidatas sintéticas, sem gabarito e sem revisão humana**. A equipe precisa revisá-las ou substituí-las e julgar relevância.
 
-Contrato e fórmulas: [`specs/technical/rag-evaluation.md`](https://github.com/Logbook-Team/Logbook/blob/main/specs/technical/rag-evaluation.md). Dependência: RF01 / PR #112. Não precisa esperar RF02, classificador ou benchmark de latência.
+Contrato e fórmulas: [`docs/specs/rag-evaluation.md`](../specs/rag-evaluation.md). Dependência: RF01 / PR #112. Não precisa esperar RF02, classificador ou benchmark de latência.
 
 ## 1. Preparar os corpora em um workspace de experimento
 

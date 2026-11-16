@@ -4,7 +4,7 @@ Contexto acumulado para quem (pessoa ou agente) continuar a trilha de ML sem pre
 
 ## Projeto
 - Logbook: app desktop local-first (Wails v2, Go, React/TS, SQLite, Ollama local). Dona: Julia (GitHub `julsales`). Grupo 5 – Projeto 6, CESAR School.
-- A revisão SR1 (`docs/Logbook_Revisao_SR1.pdf`) define a trilha de ML: Frente A (questões derivadas do ENEM + classificador `questao_valida` + quiz/flashcards FSRS) e Frente B (modelo socrático QLoRA). Contrato: `specs/features/ml-track.md`.
+- A revisão SR1 (`docs/Logbook_Revisao_SR1.pdf`) define a trilha de ML: Frente A (questões derivadas do ENEM + classificador `questao_valida` + quiz/flashcards FSRS) e Frente B (modelo socrático QLoRA). Contrato: `docs/specs/ml-track.md`.
 
 ## Decisões da Julia (2026-10-20)
 - Um PR por tarefa; o PDF não ganha PR próprio (entrou junto com o RF01).

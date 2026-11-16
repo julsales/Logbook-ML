@@ -68,7 +68,7 @@ logbook-ml/
 - [`docs/`](docs/README.md): a proposta revisada da SR1 ([`Logbook_Revisao_SR1.pdf`](docs/Logbook_Revisao_SR1.pdf)), o guia de cada passo ([`docs/README.md`](docs/README.md)), o plano ([`docs/plan.md`](docs/plan.md)), o RAG ([`docs/rag/`](docs/rag/README.md)), o ensaio da SR2 e as decisões.
 - [`app/`](app/README.md): o dashboard das métricas. [`data/`](data/README.md): os dados e resultados.
 
-O contrato das métricas, que o código do app segue, fica no Logbook: [`specs/features/ml-track.md`](https://github.com/Logbook-Team/Logbook/blob/main/specs/features/ml-track.md).
+O contrato das métricas (metas, divisões, critérios de aceite), que o app e este repositório seguem: [`docs/specs/ml-track.md`](docs/specs/ml-track.md).
 
 ## Sem Docker
 
@@ -127,7 +127,7 @@ Testes: `cd src/socratic && python3 -m unittest`.
 docker compose up --build dashboard    # http://127.0.0.1:8501
 ```
 
-Mostra em gráficos e planilhas as métricas offline prometidas em `specs/features/ml-track.md` (geração, rotulagem, classificador, modelos ENEM e socrático, RAG e desempenho), com a meta e a situação. As métricas de uso real do aluno (FSRS, retenção e acerto no quiz por área, RF12) saem do próprio app e não aparecem aqui. Enquanto não houver resultados, dá para ver o formato com dados fictícios, sempre marcados como EXEMPLO. Detalhes em [`app/README.md`](app/README.md).
+Mostra em gráficos e planilhas as métricas offline prometidas em `docs/specs/ml-track.md` (geração, rotulagem, classificador, modelos ENEM e socrático, RAG e desempenho), com a meta e a situação. As métricas de uso real do aluno (FSRS, retenção e acerto no quiz por área, RF12) saem do próprio app e não aparecem aqui. Enquanto não houver resultados, dá para ver o formato com dados fictícios, sempre marcados como EXEMPLO. Detalhes em [`app/README.md`](app/README.md).
 
 ## MLflow: registro, versões e deploy dos modelos
 

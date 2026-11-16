@@ -10,7 +10,7 @@ Segue o fluxo da atividade de versionamento da disciplina:
   release    prepara a release do Hugging Face a partir da versão em Production
              (não envia nada: imprime os comandos para você rodar com a sua conta)
 
-Regras de promoção (metas de specs/features/ml-track.md):
+Regras de promoção (metas de docs/specs/ml-track.md):
   ENEM      Staging:    supera os baselines no teste 2024 e recall da classe inválida ≥ 0,80
             Production: além disso, serve menos questões inválidas com o modelo do que sem
   socrático Staging:    plausibilidade do SocraticChat ≥ 0,60

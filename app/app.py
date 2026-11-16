@@ -1,7 +1,7 @@
 """Dashboard das métricas de ML do Logbook.
 
 Lê os relatórios que o logbook-ml escreve neste repositório e mostra cada
-métrica prometida em specs/features/ml-track.md: gráficos por área, a tabela de
+métrica prometida em docs/specs/ml-track.md: gráficos por área, a tabela de
 metas e as planilhas. Sem relatórios, mostra os dados FICTÍCIOS de sample/,
 sempre com o aviso de exemplo.
 """
@@ -403,7 +403,7 @@ IS_SAMPLE = ROOT == SAMPLE_ROOT
 st.sidebar.caption(f"Pasta: `{ROOT}`")
 if st.sidebar.button("Recarregar"):
     st.rerun()
-st.sidebar.markdown("Metas: `specs/features/ml-track.md` no Logbook.")
+st.sidebar.markdown("Metas: `docs/specs/ml-track.md` no Logbook.")
 
 BOARD = metrics.build(ROOT)
 R = metrics.load_reports(ROOT)

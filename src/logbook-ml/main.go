@@ -1,5 +1,5 @@
 // Command logbook-ml runs the offline steps of the ML track
-// (specs/features/ml-track.md) against an experiment workspace, using the
+// (docs/specs/ml-track.md) against an experiment workspace, using the
 // same internal packages and local Ollama runtime as the desktop app.
 package main
 

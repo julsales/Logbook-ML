@@ -38,7 +38,7 @@ func safeDiv(n, d int) float64 {
 	return float64(n) / float64(d)
 }
 
-// Metrics are the invalid-class scores from specs/features/ml-track.md.
+// Metrics are the invalid-class scores from docs/specs/ml-track.md.
 type Metrics struct {
 	N         int     `json:"n"`
 	F1        float64 `json:"f1"`

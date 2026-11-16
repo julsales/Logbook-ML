@@ -1,5 +1,5 @@
 """Lê os relatórios do logbook-ml e monta as métricas prometidas em
-specs/features/ml-track.md (Logbook), cada uma com meta e situação.
+docs/specs/ml-track.md (Logbook), cada uma com meta e situação.
 
 Sem dependências além da biblioteca padrão, para ser testável sem o Streamlit.
 """

@@ -1,5 +1,5 @@
 // Package socratic is the Socratic predictive model of the ML track (Front B,
-// RF09–RF11 in specs/features/ml-track.md): Qwen3-1.7B fine-tuned with QLoRA
+// RF09–RF11 in docs/specs/ml-track.md): Qwen3-1.7B fine-tuned with QLoRA
 // on role-inverted SocraticChat, published as a GGUF that Ollama pulls. The
 // app's Socratic mode exists only once this model is downloaded.
 package socratic

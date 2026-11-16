@@ -1,0 +1,3 @@
+# 2026-11-10 — The RF06 filter runs in the app
+
+RF05/RF07 shipped with a stand-in filter that marked every derived question `unfiltered`, and RF04/RF06 shipped the classifier and `validity.Filter` separately, so nothing connected them: no question could be rejected in the app. `enemstudy` now uses the verdict types of `internal/validity` directly and the app builds its filter with `enemstudy.ShippedFilter`, which loads the classifier bundled with the build. Until a trained model is committed to `internal/validity/model/` (it depends on the 888 human labels of RF03), behaviour is unchanged and every pair stays `unfiltered`.

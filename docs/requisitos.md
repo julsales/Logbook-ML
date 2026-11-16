@@ -2,7 +2,7 @@
 
 A trilha de ML responde a duas fontes de requisitos, e as duas valem:
 
-1. **Requisitos do grupo**: a proposta revisada da SR1 ([`Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf)) e o contrato que o código segue, [`specs/features/ml-track.md`](https://github.com/Logbook-Team/Logbook/blob/main/specs/features/ml-track.md) (RF01 a RF12, metas e critérios de aceite).
+1. **Requisitos do grupo**: a proposta revisada da SR1 ([`Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf)) e o contrato que o código segue, [`docs/specs/ml-track.md`](specs/ml-track.md) (RF01 a RF12, metas e critérios de aceite).
 2. **Requisitos da disciplina**: a especificação oficial do projeto de ML, divulgada em 2026-11-10, resumida abaixo.
 
 Quando as duas fontes divergem, a especificação da disciplina define o que é avaliado. As decisões tomadas sobre essas divergências estão em [Decisões](#decisões).
