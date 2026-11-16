@@ -57,14 +57,14 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 - Limiar: o `Threshold` do classificador exportado pelo RF04; não há limiar por chamada.
 - Textos e embeddings: `validity.PairFeatures`, já compartilhado pelo treino (`buildExamples` em `cmd/logbook-ml/classify.go`, Logbook) e pelo filtro no #115, usa `ai.EmbedModel` em um lote por chamada.
 - Falhas: sem classificador ou com o embedding indisponível, todos os pares saem `Unfiltered` com `err == nil`, para nunca bloquear o quiz. Só o cancelamento do contexto devolve erro (`ctx.Err()`).
-- Uso no RF05: `Approved` e `Unfiltered` podem ir para o quiz e para a proposta de flashcards; `Rejected` nunca. O RF05 declara a interface no próprio pacote (`Check(...)`) e usa um fake até o RF06 entrar.
+- Uso no RF05: `Approved` e `Unfiltered` podem ir para o quiz e para a proposta de flashcards; `Rejected` nunca. No Logbook, o RF05 consome o filtro por `internal/ml/enemstudy` (`enemstudy.ModelFilter`, que usa o classificador do modelo ENEM baixado).
 - Persistência: a migração do RF05 cria em cada questão derivada `p_invalid REAL NULL`, `filter_decision TEXT NOT NULL CHECK (filter_decision IN ('approved','rejected','unfiltered'))` e `filter_model TEXT NULL`. O RF06 não cria tabela.
 
 ### 6. RF05 + RF07 — quiz com questões do ENEM e flashcards no FSRS por área · LOG-18 / #121
 - O desacoplamento do quiz (#109 / LOG-10) já foi mesclado em 2026-10-23. Consome o filtro do RF06 pelo contrato acima.
-- RF05: para a nota aberta, recuperar questões do ENEM relacionadas, gerar as derivadas em job assíncrono (eventos Wails, cancelável) e servir as aprovadas como fonte de quiz independente dos flashcards.
+- RF05: para a nota aberta, recuperar questões do ENEM relacionadas, gerar as derivadas (múltipla escolha A–E, ADR 0004) em job assíncrono (eventos Wails, cancelável) e servir as aprovadas como fonte de quiz independente dos flashcards.
 - RF07: aprovadas viram flashcards **só após confirmação do usuário**, agendadas pelo FSRS existente; cada cartão guarda área e questão base para o histórico por área.
-- Migração para questões derivadas persistidas; importação do dataset por seletor nativo de pasta; regenerar bindings.
+- Migração para questões derivadas persistidas; regenerar bindings. As questões do ENEM chegam pelo download do modelo ENEM; a importação do dataset por seletor de pasta foi removida (ADR 0003 aqui; ADR 0025 no Logbook).
 - Aceite: quiz funcionando com questões do ENEM; histórico de revisões por área. MUST.
 
 ### 7. RF08 — avaliação do RAG · LOG-19 / #122
@@ -86,10 +86,10 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 - Aceite: relatório nos 60 cenários. MUST (se a Frente B parar, avalia só a instrução atual).
 
 ### 10. RF11 — modo socrático com o modelo ajustado · LOG-22 / #125
-- Modo socrático usa o modelo ajustado se estiver instalado; senão, o modelo escolhido com a instrução atual.
+- Modo socrático só fica disponível com o modelo ajustado instalado (ADR 0003 aqui; ADR 0025 no Logbook); sem ele, o modo socrático fica desligado.
 - Incluir o id do modelo na allowlist sem abrir para nomes arbitrários; manter o escopo da nota e a proteção da nota.
 - Coordenar com #92 (steer), #93 (proteção da nota) e #104 (idioma), que mexem no mesmo código de chat e têm outras threads donas.
-- Aceite: volta à instrução atual se o modelo faltar. MUST (vira SHOULD).
+- Aceite: o modo socrático liga quando o modelo baixado está instalado e fica indisponível sem ele. MUST (vira SHOULD).
 
 ### 11. RF12 + log loss do FSRS · LOG-23 / #126
 - Reproduzir os logs reais de revisão em ordem temporal e comparar o log loss do FSRS com uma previsão constante.

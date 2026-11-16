@@ -49,7 +49,7 @@ A lista completa está em [`decisions/README.md`](decisions/README.md).
 
 ## O que já atende e o que falta
 
-Levantamento no `main` em 2026-11-11 (commit 9b7d8a7).
+Levantamento no `main` em 2026-11-11 (commit 9b7d8a7). É um retrato daquela data: o estado atual de cada RF está em [`plan.md`](plan.md).
 
 | Bloco | Requisito | Situação | O que existe | O que falta |
 | --- | --- | --- | --- | --- |
@@ -101,12 +101,12 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 
 - A modelagem real depende dos rótulos humanos (`labelled.jsonl`, meta κ ≥ 0,60). Até lá, notebook e comparação rodam com dados de EXEMPLO, sempre marcados.
 - As questões derivadas passam a ser múltipla escolha de A a E (decisão acima). Isso deve mudar os atributos do classificador, então a EDA dos atributos espera o protótipo de geração fechar.
-- Os atributos usam embeddings do `nomic-embed-text` pelo Ollama: o Compose e a API precisam de um serviço Ollama.
+- Os atributos usam embeddings do `nomic-embed-text` pelo Ollama. O Ollama não faz parte do Compose: o Logbook calcula os atributos (`classify-features`) com o Ollama da máquina, e só a avaliação socrática chama esse Ollama, pela rede do host.
 
 ## Ordem de trabalho
 
 1. Atualizar o contrato e o plano com estas decisões.
-2. Docker Compose único: MLflow em modo servidor, Ollama e dashboard já estão; falta Postgres.
+2. Docker Compose único: MLflow em modo servidor e dashboard já estão (o Ollama fica fora, na máquina); falta Postgres.
 3. API de inferência em Python, carregando o classificador do Model Registry (`src/mlflow/models.py`, a mesma conta do app).
 4. Airflow com a DAG de treino e a de inferência.
 5. Random Forest e Leave-One-Group-Out; rodadas por configuração no MLflow.

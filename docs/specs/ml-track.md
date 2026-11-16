@@ -6,12 +6,12 @@ The ML track has two fronts. Both run locally through Ollama and every reported 
 
 ## Front A — ENEM-derived questions
 
-- **Dataset:** `maritaca-ai/enem` (Hugging Face), 540 questions from 2022–2024; only the 393 questions without images are used. Each question keeps its ENEM edition (year) and area.
+- **Dataset:** ENEM editions 2009–2017 and 2022–2025 merged from `maritaca-ai/enem`, `rlimazzz/enem-2025-*-multimodal` and `eduagarcia/enem_challenge` (Hugging Face); only the 1,662 text-only questions are used. Each question keeps its ENEM edition (year) and area ([ADR 0006](../decisions/0006-enem-dataset-merged-from-2009-to-2025-2024-stays-the-test.md)). The SR1 proposal used 393 questions from 2022–2024.
 - **Retrieval submodel:** ENEM questions are embedded with the app's local embedding model and retrieved by similarity to the content being studied.
-- **Generation:** each base question produces exactly three derived questions, each with a question and an answer, from `qwen3:4b` and from `qwen3:1.7b`.
+- **Generation:** each base question produces exactly three derived questions. They are ENEM-style multiple choice "sibling items": the base question's support text, a new command and five alternatives A–E with one key ([ADR 0004](../decisions/0004-derived-questions-are-multiple-choice.md)). The dataset is generated offline with `qwen3:14b` through OpenRouter and checked by the `deepseek/deepseek-v4.1-flash-1017` verifier; `qwen3:4b` is kept for comparison ([ADR 0007](../decisions/0007-derived-questions-are-sibling-items-generated-with-qwen3-14b.md)). In the app, the student's chat model generates them locally.
 - **Target variable:** `questao_valida` (binary, human label) is 1 only when the answer does not contradict the base question's answer key, the question covers the same content, it is answerable without seeing the base question, and it has a single correct answer.
-- **Data split:** development uses 100 base questions from 2022–2023; the test set is 48 base questions from 2024, stratified by area. 888 derived questions are labelled. Cross-validation is 5-fold grouped by base question on 2022–2023 only; 2024 is evaluated exactly once as a later time window. No shuffling across editions.
-- **Classifier:** binary classification over features derived from the submodel's embeddings (for example similarity to the stem and to the correct alternative). Logistic Regression, KNN, and Decision Tree are compared against two baselines.
+- **Data split:** development is 2009–2017, 2022, 2023 and 2025; the test set is 2024, the single held-out edition, evaluated exactly once after model selection. Cross-validation is 5-fold grouped by base question on the development editions only, and the chosen model also gets a leave-one-group-out estimate. No shuffling across editions.
+- **Classifier:** binary classification over features derived from the submodel's embeddings (for example similarity to the stem and to the correct alternative). Logistic Regression, KNN, Decision Tree and Random Forest are compared against two baselines.
 - **Use in the app:** approved derived questions feed the quiz (decoupled from flashcards) and become flashcards reviewed with FSRS. Questions rejected by the classifier are filtered before reaching the quiz or flashcards.
 - **Student performance:** FSRS retrievability is the learner signal; quiz accuracy per ENEM area complements it. There is no simulator.
 
@@ -40,7 +40,7 @@ The app ships no ML dataset and never downloads one. Each front reaches the app 
 | RAG | Citation precision | ≥ 0.80 |
 | RAG | Answer relevance 1–5, two raters | mean ≥ 4 |
 | Generation | Valid derived-question rate per model | compared between models |
-| Generation | Valid format (question + answer) | ≥ 95% of generations |
+| Generation | Valid format (command, five alternatives A–E, one key) | ≥ 95% of generations |
 | Generation | Diversity: triples without near-duplicates | ≥ 90% of triples |
 | Labelling | Cohen's kappa between raters | κ ≥ 0.60 |
 | Classifier | F1 of the invalid class (primary) | beats both baselines on 2024 test |
@@ -59,11 +59,11 @@ LLM-as-judge is not used for RAG metrics; human judgement replaces it.
 
 | ID | Requirement | Priority | Acceptance |
 | --- | --- | --- | --- |
-| RF01 | Import ENEM questions and retrieve them through the submodel | MUST | 393 questions with area; Hit@8 ≥ 0.80 |
+| RF01 | Import ENEM questions and retrieve them through the submodel | MUST | 1,662 text-only questions with area; Hit@8 ≥ 0.80 |
 | RF02 | Generate three derived questions per base question with the local LLM | MUST | format and diversity within targets |
-| RF03 | Label derived questions by the Front A criteria | MUST | 888 labels, κ ≥ 0.60 |
-| RF04 | Compare baselines, Logistic Regression, KNN, Decision Tree | MUST | beats baselines on 2024 test |
-| RF05 | Feed the quiz with derived questions, decoupled from flashcards | MUST | quiz works with ENEM questions |
+| RF03 | Label derived questions by the Front A criteria | MUST | two human raters, κ ≥ 0.60 |
+| RF04 | Compare baselines, Logistic Regression, KNN, Decision Tree, Random Forest | MUST | beats baselines on 2024 test |
+| RF05 | Feed the quiz with multiple-choice derived questions, decoupled from flashcards | MUST | quiz works with ENEM questions |
 | RF06 | Filter classifier-rejected questions in the app | MUST (cut) | filter before quiz and flashcards |
 | RF07 | Turn approved questions into FSRS-reviewed flashcards | MUST | review history per area |
 | RF08 | Evaluate RAG with the metrics above | MUST | retrieval, faithfulness, citation, relevance report |

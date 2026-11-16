@@ -85,11 +85,11 @@ src/testes.sh                     # testes Python e notebook
 Só para gerar dados com o Logbook (questões derivadas, atributos, avaliações), que usa o Ollama local. O treino não precisa disso.
 
 ```bash
-install.sh     # instala o Ollama, baixa os modelos para data/model/ e o dataset do ENEM para data/enem
+install.sh     # instala o Ollama, baixa os modelos para data/model/ e, se faltar, o dataset do ENEM para data/enem
 serve.sh       # sobe o Ollama na porta padrão usando data/model/ollama (deixe rodando)
 ```
 
-O `install.sh` pode rodar de novo: o que já foi baixado é pulado. Ele baixa `qwen3:4b`, `qwen3:1.7b` e `nomic-embed-text` (troque com `MODELS="..." install.sh`) e, quando publicados, os modelos ENEM e socrático. Se a máquina já tiver os modelos na pasta padrão do Ollama, copia em vez de baixar de novo. Os comandos sempre usam o Ollama em `127.0.0.1:11434`: use o `serve.sh` ou o Ollama do sistema, não os dois (para usar o `serve.sh`, pare antes o serviço com `sudo systemctl stop ollama`). Com o dataset em `data/enem`, a importação do RF01 é `go run ./cmd/logbook-ml enem-import`, na raiz do Logbook.
+O `install.sh` pode rodar de novo: o que já foi baixado é pulado. Ele baixa `qwen3:4b`, `qwen3:1.7b` e `nomic-embed-text` (troque com `MODELS="..." install.sh`) e, quando publicados, os modelos ENEM e socrático. Se a máquina já tiver os modelos na pasta padrão do Ollama, copia em vez de baixar de novo. Os comandos sempre usam o Ollama em `127.0.0.1:11434`: use o `serve.sh` ou o Ollama do sistema, não os dois (para usar o `serve.sh`, pare antes o serviço com `sudo systemctl stop ollama`). O dataset mesclado já vem versionado em `data/enem`; o `install.sh` só o baixa se faltar. A importação do RF01 é `go run ./cmd/logbook-ml enem-import -dir ../Logbook-ML/data/enem`, na raiz do Logbook.
 
 ## Treinar
 
@@ -156,7 +156,7 @@ O banco fica em `mlruns/mlflow.db` e os artefatos em `mlruns/artifacts`, os dois
 - `src/enem/train.sh` registra os relatórios, o classificador e o modelo.
 - O `train.py` do socrático registra as curvas de perda, o adaptador e o modelo.
 
-As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os tipos são `derive`, `labels`, `enem-eval`, `socratic-eval`, `rag` e `bench`. `enem-eval` sai do treino e `socratic-eval` de `src/socratic/avaliacao.py`; os outros são os resultados que o Logbook grava em `data/`. Em cada rodada, números viram métricas, textos viram parâmetros e o JSON vai como artefato. A rodada leva também o commit deste repositório e a marca de dado real ou sintético.
+As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os tipos são `derive`, `labels`, `enem-train`, `enem-eval`, `socratic-train`, `socratic-eval`, `rag` e `bench`. `enem-train` e `enem-eval` saem do treino do modelo ENEM, `socratic-train` do treino socrático e `socratic-eval` de `src/socratic/avaliacao.py`; os outros são os resultados que o Logbook grava em `data/`. Em cada rodada, números viram métricas, textos viram parâmetros e o JSON vai como artefato. A rodada leva também o commit deste repositório e a marca de dado real ou sintético.
 
 **Modelos.** Os dois modelos são registrados como pyfunc (`src/mlflow/models.py`):
 
