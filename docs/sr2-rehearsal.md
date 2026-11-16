@@ -6,7 +6,7 @@ Checklist para ensaiar a demo da SR2 sem depender de geração ao vivo. Os coman
 
 - [ ] Máquina de hardware mínimo definida e anotada (modelo, CPU, RAM, GPU/VRAM, sistema).
 - [ ] Ollama instalado pelo app, com `qwen3:1.7b` e `nomic-embed-text` baixados. Testar com a rede desligada.
-- [ ] `logbook-ml bench` rodado nessa máquina e relatório salvo em `evals/bench/` do logbook-ml. Mediana das 3 derivadas ≤ 30 s e do tutor ≤ 10 s, ou desvio explicado.
+- [ ] `logbook-ml bench` rodado nessa máquina e relatório salvo em `docs/bench/`. Mediana das 3 derivadas ≤ 30 s e do tutor ≤ 10 s, ou desvio explicado.
 - [ ] `logbook-ml planb-pack` gerou as 20 notas, 5 por área. Revisar o texto das derivadas antes de mostrar.
 - [ ] Workspace de demo limpo, criado só para a apresentação, com a pasta do plano B importada pelo seletor de pasta do app.
 

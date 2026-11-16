@@ -1,0 +1,4 @@
+# Python da trilha de ML sem GPU: MLflow, notebooks e dashboard.
+# O treino do modelo socrático precisa de GPU e tem o próprio arquivo: src/socratic/requirements.txt.
+-r src/mlflow/requirements.txt
+-r app/requirements.txt

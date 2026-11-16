@@ -1,32 +1,34 @@
-# Workspace de experimento: recriado pelo logbook-ml, pesado e local.
-workspace.sqlite3
-workspace.sqlite3-*
-/files/
+# data/ é versionado (dataset do ENEM mesclado, planilhas de rotulagem, dados
+# rotulados, relatórios, rodadas congeladas); só as partes locais, pesadas ou
+# privadas ficam fora.
+/data/workspace.sqlite3*
+/data/files/
+/data/data/
+/data/model/
+/data/enem-model.json.gz
+/data/rag-eval/
+/data/rag-annotation/
+/data/rag-run-*/
+/data/releases/*/*.gz
+/data/enem/.completo
 
-# Downloads do install.sh: dataset do ENEM (data/) e modelos (model/).
-/data/
-/model/
-# Dataset bruto no caminho padrão antigo do Logbook.
-/enem/
+# Banco e artefatos do MLflow (local).
+/mlruns/
 
-# Modelos treinados vão como arquivo de release, não no git.
-enem-model.json.gz
+# Chaves de API (OPENROUTER_API_KEY etc.).
+.env
+
+# Modelos treinados vão para o Hugging Face, não para o git.
 *.gguf
 *.safetensors
-adapters/
 
-# Pacotes de evidência do RAG têm trechos das notas e respostas reais.
-# A spec (specs/technical/rag-evaluation.md) manda manter local; só o relatório agregado entra.
-/rag-eval/
-/rag-annotation/
-/rag-run-*/
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
 
 # Ruído
 .DS_Store
 Thumbs.db
 *.tmp
-
-# Python
-__pycache__/
-*.pyc
-.venv/

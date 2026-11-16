@@ -1,0 +1,8 @@
+.git
+.build
+bin
+mlruns
+data
+logbook/frontend
+logbook/.git
+**/__pycache__
