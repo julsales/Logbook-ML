@@ -4,9 +4,12 @@ A single HTML file to fill a labeling sheet one item at a time. It needs no inst
 
 ## Use
 
-1. Open `tools/rotulagem/index.html` in the browser.
-2. Choose your own CSV (person 1: `pilot-a.csv` or `sheet-a.csv`; person 2: `pilot-b.csv` or `sheet-b.csv`). Never open the other person's file: labeling is blind.
-3. Answer the four criteria for each item. The app writes the answers back to the same CSV after every click, in the format `label-agreement` and `label-merge` already read (`1`/`0`).
+1. Open `tools/rotulagem/index.html` in Chrome or Edge.
+2. Click "Escolher a pasta dos CSVs" and pick the folder (for example `data/labeling/lote-14b`). The app lists every labeling sheet in it (`pilot-a`, `pilot-b`, `sheet-a`, `sheet-b`) with how many items are already labeled; click the one you want to fill. "Trocar arquivo" goes back to this list. You can also open a single CSV directly.
+3. Pick only your own files (person 1: the `a` files; person 2: the `b` files). Never open the other person's file: labeling is blind.
+4. Answer the four criteria for each item.
+
+Chrome and Edge ask once for permission to edit the folder. After that, every answer is written into the chosen CSV itself (the file name and the last save time are shown at the top), in the format `label-agreement` and `label-merge` already read (`1`/`0`). Other columns are not changed. Reopening the file continues at the first unlabeled item.
 
 Only a human may fill the labels.
 

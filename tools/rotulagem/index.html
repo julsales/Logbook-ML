@@ -61,17 +61,23 @@
   kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: .8rem; background: var(--card); }
   label.sw { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); }
   .hidden { display: none !important; }
+  #files { max-width: 640px; margin: 0 auto; text-align: left; }
+  #files .f { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; width: 100%; text-align: left; margin: 6px 0; padding: 10px 14px; }
+  #files .f small { color: var(--muted); }
+  #files .f .mini { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  #files .f .mini i { display: block; height: 100%; background: var(--yes); }
 </style>
 </head>
 <body>
 <header>
   <h1>Rotulagem</h1>
   <div class="bar"><i id="barfill"></i></div>
+  <span class="pill" id="filename"></span>
   <span class="pill" id="progress">sem arquivo</span>
   <span class="pill" id="savestate"></span>
   <label class="sw" title="Campo opcional. Se ligado, a coluna qualidade é adicionada ao CSV."><input type="checkbox" id="useQuality"> nota de qualidade (opcional)</label>
   <button id="btnDownload" class="hidden">Baixar CSV</button>
-  <button id="btnOpen">Abrir outro</button>
+  <button id="btnOpen">Trocar arquivo</button>
 </header>
 
 <main>
@@ -80,9 +86,11 @@
     <p>Abra o seu CSV (<b>pilot-a.csv</b> ou <b>sheet-a.csv</b> para a pessoa 1, <b>pilot-b.csv</b> ou <b>sheet-b.csv</b> para a pessoa 2).
        Você vê uma questão por vez e responde sim ou não a quatro critérios. O app salva no mesmo arquivo a cada resposta.</p>
     <div id="drop">
-      <button class="big" id="btnOpen2">Escolher arquivo CSV</button>
-      <p>ou arraste o arquivo para cá</p>
+      <button class="big" id="btnFolder">Escolher a pasta dos CSVs</button>
+      <p>Mostra todos os arquivos da pasta (por exemplo <code>lote-14b</code>) com o andamento de cada um, e você clica no que quer preencher.</p>
+      <p><button id="btnOpen2">Ou abrir um arquivo CSV só</button> (também dá para arrastá-lo para cá)</p>
     </div>
+    <div id="files" class="hidden"></div>
     <p>Rotule só o seu próprio arquivo e não olhe o do outro: a rotulagem é cega.</p>
     <p id="compat" class="pill"></p>
   </section>
@@ -201,6 +209,7 @@ function load(text, name, handle) {
   S.i = first < 0 ? 0 : first; S.cur = firstOpenField(S.rows[S.i]);
   $("welcome").classList.add("hidden"); $("work").classList.remove("hidden");
   $("btnDownload").classList.toggle("hidden", !!S.handle);
+  $("filename").textContent = S.fileName;
   render(); setSave(S.handle ? "salvando direto no arquivo" : "sem acesso ao arquivo: use Baixar CSV", true);
 }
 function draftKey() { return "rotulagem:" + S.fileName + ":" + S.rows.length + ":" + (S.rows[0] && S.rows[0].item_id); }
@@ -354,7 +363,54 @@ async function openPicker() {
     inp.click();
   }
 }
-$("btnOpen").onclick = $("btnOpen2").onclick = openPicker;
+let dirHandle = null;
+async function scanFolder() {
+  const box = $("files"); box.textContent = "Lendo a pasta…"; box.classList.remove("hidden");
+  const list = [];
+  async function walk(dir, prefix, depth) {
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === "directory" && depth < 1 && !name.startsWith(".")) await walk(h, prefix + name + "/", depth + 1);
+      else if (h.kind === "file" && /\.csv$/i.test(name)) {
+        try {
+          const t = parseCSV(await (await h.getFile()).text()); const hd = (t[0] || []).map(x => x.trim());
+          if (!["item_id", "pergunta_derivada", ...CRIT.map(c => c[0])].every(c => hd.includes(c))) continue;
+          const idx = CRIT.map(c => hd.indexOf(c[0]));
+          const body = t.slice(1); const n = body.filter(r => idx.every(i => ["0", "1"].includes(normBin(r[i])))).length;
+          list.push({ name: prefix + name, h, total: body.length, n });
+        } catch (e) {}
+      }
+    }
+  }
+  await walk(dirHandle, "", 0);
+  list.sort((a, b) => a.name.localeCompare(b.name));
+  box.textContent = "";
+  if (!list.length) { box.textContent = "Nenhuma planilha de rotulagem encontrada nessa pasta."; return; }
+  list.forEach(f => {
+    const b = document.createElement("button"); b.className = "f";
+    const l = document.createElement("span"); l.textContent = f.name;
+    const r = document.createElement("small"); r.textContent = f.n + " de " + f.total + " rotuladas";
+    const m = document.createElement("span"); m.className = "mini"; const i = document.createElement("i"); i.style.width = (100 * f.n / f.total) + "%"; m.appendChild(i);
+    b.append(l, r, m);
+    b.onclick = async () => { const file = await f.h.getFile(); load(await file.text(), f.name.split("/").pop(), f.h); };
+    box.appendChild(b);
+  });
+}
+async function openFolder() {
+  if (!canFS || !window.showDirectoryPicker) return alert("Escolher pasta só funciona no Chrome ou Edge. Use \"abrir um arquivo CSV só\".");
+  try {
+    const d = await showDirectoryPicker({ mode: "readwrite" });
+    dirHandle = d; await scanFolder();
+  } catch (e) { if (e.name !== "AbortError") alert("Não consegui abrir a pasta: " + e.message); }
+}
+async function switchFile() {
+  clearTimeout(timer); if (S.handle && S.dirty) await flush();
+  $("work").classList.add("hidden"); $("welcome").classList.remove("hidden");
+  $("filename").textContent = ""; $("btnDownload").classList.add("hidden");
+  if (dirHandle) await scanFolder();
+}
+$("btnFolder").onclick = openFolder;
+$("btnOpen").onclick = switchFile;
+$("btnOpen2").onclick = openPicker;
 $("btnDownload").onclick = download;
 $("prev").onclick = () => go(S.i - 1); $("next").onclick = () => go(S.i + 1); $("nextPending").onclick = nextPending;
 $("goto").onchange = e => go(parseInt(e.target.value, 10) - 1 || 0);
