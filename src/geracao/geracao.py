@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Geração em lote das questões irmãs do dataset de treino (RF02), sem o Logbook.
+
+  python3 src/geracao/geracao.py amostra     # sorteia as questões-base (dev e teste)
+  python3 src/geracao/geracao.py gerar       # gera 3 itens A-E por questão-base
+  python3 src/geracao/geracao.py verificar   # rejulga os itens com o verificador externo
+  python3 src/geracao/geracao.py relatorio   # contagens por área e motivo de descarte
+
+Gera com qwen/qwen3-14b e verifica com deepseek/deepseek-v4.1-flash-1017, os dois pela
+OpenRouter. A chave vem de OPENROUTER_API_KEY (ou OPENROUTER_KEY) no ambiente ou em .env.
+Cada passo é retomável: o que já está no arquivo de saída é pulado.
+Só biblioteca padrão. Uso e formatos: docs/README.md, seção "Geração do dataset".
+"""
+
+import argparse
+import collections
+import concurrent.futures
+import json
+import pathlib
+import sys
+import threading
+
+import amostra
+import gerador
+import openrouter
+import verificador
+
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
+PASTA = RAIZ / "data" / "geracao"
+MODELO_GERADOR = "qwen/qwen3-14b"
+MODELO_VERIFICADOR = "deepseek/deepseek-v4.1-flash-1017"
+ANOS_DEV = "2009,2010,2011,2012,2013,2014,2015,2016,2017,2022,2023,2025"
+
+
+def ler_jsonl(caminho):
+    caminho = pathlib.Path(caminho)
+    if not caminho.exists():
+        return []
+    return [json.loads(l) for l in caminho.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def aparar_cauda(caminho):
+    """Descarta uma última linha incompleta (execução interrompida) para poder anexar."""
+    caminho = pathlib.Path(caminho)
+    if not caminho.exists():
+        return
+    dados = caminho.read_bytes()
+    if dados and not dados.endswith(b"\n"):
+        caminho.write_bytes(dados[:dados.rfind(b"\n") + 1])
+
+
+def chave(g):
+    return (g["model"], g["baseId"])
+
+
+def anos(texto):
+    return [int(x) for x in texto.split(",") if x.strip()]
+
+
+def amostra_cmd(a):
+    divisoes = amostra.montar_divisoes(amostra.ler_questoes(a.enem), anos(a.dev_anos), anos(a.teste_anos),
+                                       a.dev, a.teste, a.semente)
+    pathlib.Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
+    with open(a.saida, "w", encoding="utf-8") as f:
+        for d in divisoes:
+            f.write(json.dumps(d, ensure_ascii=False) + "\n")
+    contagem = collections.Counter((d["split"], d["question"]["area"]) for d in divisoes)
+    for (divisao, area), n in sorted(contagem.items()):
+        print(f"{divisao:<5}{area:<12}{n}")
+    print(f"gravadas {len(divisoes)} questões-base em {a.saida}")
+
+
+def executar_em_paralelo(tarefas, funcao, trabalhadores):
+    """Roda funcao(tarefa) em threads; Ctrl+C para de enfileirar e deixa o arquivo consistente."""
+    with concurrent.futures.ThreadPoolExecutor(max(1, trabalhadores)) as pool:
+        futuros = [pool.submit(funcao, t) for t in tarefas]
+        try:
+            for f in concurrent.futures.as_completed(futuros):
+                f.result()
+        except KeyboardInterrupt:
+            for f in futuros:
+                f.cancel()
+            print("interrompido; o que já foi gravado fica no arquivo", file=sys.stderr)
+            raise
+
+
+def gerar_cmd(a):
+    chave_api = openrouter.ler_chave(a.env)
+    rotulo = a.rotulo or a.modelo
+    bases = ler_jsonl(a.base)
+    aparar_cauda(a.saida)
+    feitos = {chave(g) for g in ler_jsonl(a.saida)}
+    tarefas = [b for b in bases if (rotulo, b["question"]["id"]) not in feitos]
+    if a.limite:
+        tarefas = tarefas[:a.limite]
+    embedder = gerador.Embedder() if a.similaridade > 0 else None
+    ger = gerador.Gerador(openrouter.OpenRouter(a.modelo, chave_api), embedder, a.similaridade)
+    trava = threading.Lock()
+    pathlib.Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
+
+    with open(a.saida, "a", encoding="utf-8") as saida:
+        def uma(base):
+            g = ger.gerar(base["question"], base["split"], rotulo)
+            with trava:
+                saida.write(json.dumps(g, ensure_ascii=False) + "\n")
+                saida.flush()
+                print(f"{rotulo} {g['baseId']} kept={len(g['pairs'])} rejected={len(g['rejected'])} "
+                      f"format={g['formatValid']} {g['seconds']:.1f}s", flush=True)
+        executar_em_paralelo(tarefas, uma, a.workers)
+    print(f"geradas {len(tarefas)} novas gerações em {a.saida}")
+
+
+def verificar_cmd(a):
+    chave_api = openrouter.ler_chave(a.env)
+    geracoes = ler_jsonl(a.entrada)
+    aparar_cauda(a.saida)
+    feitos = {chave(g) for g in ler_jsonl(a.saida)}
+    tarefas = [g for g in geracoes if chave(g) not in feitos]
+    if a.limite:
+        tarefas = tarefas[:a.limite]
+    completador = openrouter.OpenRouter(a.modelo, chave_api)
+    trava = threading.Lock()
+    pathlib.Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
+
+    with open(a.saida, "a", encoding="utf-8") as saida:
+        def uma(geracao):
+            v = verificador.verificar_geracao(completador, a.modelo, geracao)
+            with trava:
+                saida.write(json.dumps(v, ensure_ascii=False) + "\n")
+                saida.flush()
+                print(f"{v['model']} {v['baseId']} kept={len(v['pairs'])} rejected={len(v['rejected'])}", flush=True)
+        executar_em_paralelo(tarefas, uma, a.workers)
+    print(f"verificadas {len(tarefas)} gerações em {a.saida}")
+
+
+def relatorio_cmd(a):
+    geracoes = ler_jsonl(a.entrada)
+    por_area = collections.defaultdict(lambda: [0, 0, 0])
+    motivos = collections.Counter()
+    for g in geracoes:
+        linha = por_area[g["area"]]
+        linha[0] += len(g["pairs"])
+        linha[1] += len(g["rejected"])
+        linha[2] += 0 if g["formatValid"] else 1
+        motivos.update(r["reason"] for r in g["rejected"])
+    print(f"{len(geracoes)} gerações")
+    print(f"{'área':<12}{'aprovados':>10}{'descartados':>13}{'formato inválido':>18}")
+    for area, (ok, no, formato) in sorted(por_area.items()):
+        print(f"{area:<12}{ok:>10}{no:>13}{formato:>18}")
+    for motivo, n in motivos.most_common():
+        print(f"  {n:>4}  {motivo}")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="comando", required=True)
+
+    s = sub.add_parser("amostra", help="sorteia as questões-base de dev e teste")
+    s.add_argument("--enem", default=str(RAIZ / "data" / "enem"), help="pasta com <edição>.jsonl")
+    s.add_argument("--saida", default=str(PASTA / "base-questions.jsonl"))
+    s.add_argument("--dev-anos", default=ANOS_DEV)
+    s.add_argument("--teste-anos", default="2024")
+    s.add_argument("--dev", type=int, default=100)
+    s.add_argument("--teste", type=int, default=48)
+    s.add_argument("--semente", type=int, default=20261020)
+    s.set_defaults(funcao=amostra_cmd)
+
+    g = sub.add_parser("gerar", help="gera 3 itens A-E por questão-base")
+    g.add_argument("--base", default=str(PASTA / "base-questions.jsonl"))
+    g.add_argument("--saida", default=str(PASTA / "derived.jsonl"), help="JSONL anexado; o que já existe é pulado")
+    g.add_argument("--modelo", default=MODELO_GERADOR, help="id do modelo na OpenRouter")
+    g.add_argument("--rotulo", default="", help="nome do modelo gravado na saída (padrão: o id)")
+    g.add_argument("--limite", type=int, default=0, help="para após N gerações novas (0 = todas)")
+    g.add_argument("--workers", type=int, default=2)
+    g.add_argument("--similaridade", type=float, default=0.93,
+                   help="descarta item cujo distrator chega a este cosseno do gabarito (nomic-embed-text no Ollama local; 0 = desligado; sem Ollama a checagem é pulada)")
+    g.add_argument("--env", default=None, help="arquivo com a chave (padrão: .env na raiz)")
+    g.set_defaults(funcao=gerar_cmd)
+
+    v = sub.add_parser("verificar", help="rejulga os itens com o verificador externo")
+    v.add_argument("--entrada", default=str(PASTA / "derived.jsonl"))
+    v.add_argument("--saida", default=str(PASTA / "derived-verified.jsonl"))
+    v.add_argument("--modelo", default=MODELO_VERIFICADOR)
+    v.add_argument("--limite", type=int, default=0)
+    v.add_argument("--workers", type=int, default=2)
+    v.add_argument("--env", default=None)
+    v.set_defaults(funcao=verificar_cmd)
+
+    r = sub.add_parser("relatorio", help="contagens por área e motivo de descarte")
+    r.add_argument("--entrada", default=str(PASTA / "derived-verified.jsonl"))
+    r.set_defaults(funcao=relatorio_cmd)
+
+    args = p.parse_args(argv)
+    try:
+        args.funcao(args)
+    except (openrouter.SemChave, ValueError) as erro:
+        print(f"erro: {erro}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
