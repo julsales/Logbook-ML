@@ -24,9 +24,9 @@ Only a human may fill the labels.
 
 The progress bar counts labeled items. Reopen the same file to continue where you stopped.
 
-## Optional quality score
+## Quality score
 
-The switch "nota de qualidade (opcional)" adds a `qualidade` column: 3 = use as is, 2 = use with a fix, 1 = discard. Any `0` in the four criteria sets it to 1 automatically. It is off by default, and the CSV keeps its original columns until you turn it on.
+After the four criteria, each item asks for a quality score: 3 = use as is, 2 = use with a fix, 1 = discard ("would I put this on an exam?"). Any `0` in the four criteria sets it to 1 automatically. The score is saved in a `qualidade` column added at the end of the CSV; the other columns are unchanged. The switch "nota de qualidade" at the top turns it off, and then the CSV keeps its original columns.
 
 ## Browsers
 
