@@ -11,7 +11,7 @@ Plano das tarefas de Machine Learning da revisão SR1 ([`docs/Logbook_Revisao_SR
 | 3 | RF03 — rotulagem cega e Kappa de Cohen | LOG-15 | #118 | Logbook #114, mesclado; faltam os rótulos humanos |
 | 4 | RF04 — classificador vs baselines, CV agrupada, teste 2024 | LOG-16 | #119 | treino em Python aqui (`src/enem/treino.py`); falta treinar com os rótulos reais |
 
-Como rodar cada passo: [`README.md`](README.md). As metas experimentais (888 rótulos, κ ≥ 0,60 e desempenho no teste de 2024) precisam de evidência própria; a implementação dos comandos não comprova esses resultados.
+Como rodar cada passo: [`README.md`](README.md). As metas experimentais (rótulos de dois avaliadores humanos, κ ≥ 0,60 e desempenho no teste de 2024) precisam de evidência própria; a implementação dos comandos não comprova esses resultados.
 
 ## Entregas restantes
 

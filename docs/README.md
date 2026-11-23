@@ -4,7 +4,7 @@ Overview of this repository (training, MLflow and dashboard): [`README.md`](../R
 
 Requirements from the group and from the course, with the decisions on where they differ and the gap analysis: [`requisitos.md`](requisitos.md).
 
-Decisions about training, data and evaluation, one per file: [`decisions/`](decisions/README.md). Kinds of docs here: this file is the how-to guide; [`specs/ml-track.md`](specs/ml-track.md) and [`requisitos.md`](requisitos.md) are reference; [`decisions/`](decisions/README.md) explains why; [`plan.md`](plan.md) and [`memory.md`](memory.md) are history.
+Decisions about training, data and evaluation, one per file: [`decisions/`](decisions/README.md). Kinds of docs here: this file is the how-to guide; [`specs/ml-track.md`](specs/ml-track.md) and [`requisitos.md`](requisitos.md) are reference; [`decisions/`](decisions/README.md) explains why; [`plan.md`](plan.md) is the plan and [`memory.md`](memory.md) lists the working conventions.
 
 RF08 retrieval and human answer evaluation evaluates the app itself, so it lives in the Logbook (`docs/rag/README.md` and `specs/technical/rag-evaluation.md` there); its reports land in `data/` here.
 
