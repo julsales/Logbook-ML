@@ -97,6 +97,12 @@
   </section>
 
   <section id="work" class="hidden">
+    <div class="card" id="full" style="margin-bottom:16px">
+      <h2>Questão completa gerada <span class="tag">como o estudante vê</span></h2>
+      <div class="text" id="fullstim" style="max-height:none"></div>
+      <div class="text" id="fullcmd" style="max-height:none; font-weight:600; margin-top:8px"></div>
+      <div id="fullalts"></div>
+    </div>
     <div class="grid">
       <div class="card"><h2>Questão base <span class="tag" id="itemid"></span></h2>
         <div class="text" id="base"></div>
@@ -255,9 +261,24 @@ function firstOpenField(r) {
   for (let k = 0; k < f.length; k++) { if (f[k] === Q ? (!hasZero(r) && !r[Q]) : !r[f[k]]) return k; }
   return 0;
 }
+// A base question is: header line, stimulus, its own command (last line), then "Alternativas:" and "Gabarito:".
+function stimulusOf(base) {
+  const b = (base || "").replace(/\r\n/g, "\n");
+  let pre = b.split("\nAlternativas:")[0].split("\nGabarito:")[0].replace(/\s+$/, "");
+  const lines = pre.split("\n");
+  if (/^Quest[ãa]o base\b/.test(lines[0])) lines.shift();
+  if (lines.length > 1) lines.pop(); // the base's own command is replaced by the derived one
+  return lines.join("\n").trim();
+}
 function render() {
   const r = S.rows[S.i]; if (!r) return;
   $("itemid").textContent = r.item_id;
+  $("fullstim").textContent = stimulusOf(r.questao_base);
+  $("fullcmd").textContent = r.pergunta_derivada;
+  const fa = $("fullalts"); fa.textContent = "";
+  (r.alternativas_derivadas || "").split(/\r?\n/).filter(x => x.trim()).forEach(line => {
+    const d = document.createElement("div"); d.className = "alt"; d.textContent = line; fa.appendChild(d);
+  });
   $("base").textContent = r.questao_base;
   $("gab").textContent = r.gabarito;
   $("deriv").textContent = r.pergunta_derivada;
