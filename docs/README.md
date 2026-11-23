@@ -37,6 +37,32 @@ No CLI step. With the ENEM model downloaded, the Study view (sidebar → Study) 
 
 ## RF02 — Derived questions
 
+### Generating the training dataset here (Python)
+
+The batch generation of the dataset lives in this repository ([ADR 0013](decisions/0013-dataset-generation-lives-here-prompts-are-sourced-here.md)): `src/geracao/`, Python standard library only, no Logbook, Go or Ollama needed. It follows the stages and checks described below, with the same prompts as the Logbook's generator, and **this repository is the source of the prompts**: improve and test them here, then carry a version that worked into the Logbook by a pull request there.
+
+```bash
+# The key goes in .env (git ignores it): OPENROUTER_API_KEY=... (OPENROUTER_KEY also works)
+
+# 1. Draw the base questions from data/enem/ (default: 100 dev from 2009–2017, 2022, 2023, 2025 and 48 test from 2024, stratified by area)
+python3 src/geracao/geracao.py amostra
+
+# 2. Generate three A–E items per base question with qwen/qwen3-14b (resumable; Ctrl-C keeps progress)
+python3 src/geracao/geracao.py gerar --workers 4
+
+# 3. Re-judge every item with deepseek/deepseek-v4.1-flash-1017 (resumable)
+python3 src/geracao/geracao.py verificar --workers 4
+
+# 4. Kept and discarded items per area, and the discard reasons
+python3 src/geracao/geracao.py relatorio
+```
+
+Files go to `data/geracao/` (`base-questions.jsonl`, `derived.jsonl`, `derived-verified.jsonl`), in the same JSON format as the Logbook's generator: one generation per line with `baseId`, `split`, `area`, `model`, `pairs`, `rejected` (with `reason`), `formatValid`, `diverse` and `synthetic`. Every flag has a default; `--help` lists them. Use `--limit 2` for a cheap trial. `--similarity` (default 0.93) uses `nomic-embed-text` in a local Ollama when one is running and is skipped otherwise. The sample comes from Python's random generator, so it is not the same draw as `derive-sample` for the same seed. Tests: `cd src/geracao && python3 -m unittest`.
+
+### Generating with the app's Go code (older batches)
+
+The Logbook's own commands below still work, and produced the earlier batches such as `lote-14b`.
+
 ```bash
 # 1. Draw the base questions: 100 from the development editions (2009–2017, 2022, 2023, 2025) and 48 from 2024 (test), stratified by area
 go run ./cmd/logbook-ml derive-sample

@@ -37,11 +37,12 @@ O treino do ENEM precisa de `data/features.jsonl`, os atributos das questões ro
 | Registro, versões e deploy dos modelos (MLflow) | Python | `src/mlflow/`, `notebooks/` | O MLflow lê os relatórios JSON do treino e os resultados que o Logbook exporta. |
 | Dashboard das métricas | Python | `app/` | Gráficos e planilhas com Streamlit e Plotly. |
 | Avaliação do modelo socrático com e sem (RF10): o modelo ajustado contra o `qwen3:1.7b`, os dois chamados direto no Ollama | Python | `src/socratic/avaliacao.py` | Mede o modelo, não o app, então entra no MLflow e no relatório junto com o treino. Usa a mesma mensagem que o modo socrático do app manda. |
-| Inferência dos modelos, download, telas do app, geração de questões, atributos do classificador, empacotamento do modelo ENEM e avaliação do RAG e do chat do app | Go + TypeScript | no Logbook (`internal/ml/`, `cmd/logbook-ml/`) | É o app. A linha de comando `cmd/logbook-ml` usa o código do app e grava os resultados em `data/` daqui. |
+| Geração em lote do dataset de questões irmãs (amostra, gerador em estágios, verificador externo) | Python | `src/geracao/` | É geração de dados de treino, então roda aqui, sem o Logbook. Este repositório é a fonte dos prompts ([ADR 0013](docs/decisions/0013-dataset-generation-lives-here-prompts-are-sourced-here.md)); o gerador do app, em Go, copia uma versão que deu certo por PR próprio. |
+| Inferência dos modelos, download, telas do app, o gerador de questões do app, atributos do classificador, empacotamento do modelo ENEM e avaliação do RAG e do chat do app | Go + TypeScript | no Logbook (`internal/ml/`, `cmd/logbook-ml/`) | É o app. A linha de comando `cmd/logbook-ml` usa o código do app e grava os resultados em `data/` daqui. |
 
 **Do treino para o app.** O treino exporta o classificador como JSON (`data/validity-model.json`). No Logbook, `go run ./cmd/logbook-ml enem-model-pack` junta esse arquivo às questões do ENEM no modelo que o aluno baixa (`enem-model.json.gz`), e o app roda a inferência em Go. O Logbook testa que o Go dá o mesmo P(inválida) que o scikit-learn, com um arquivo gerado por `src/enem/paridade.py`.
 
-**Dados que vêm do Logbook.** Os passos que usam o código do app rodam no Logbook e escrevem aqui em `data/` (variável `LOGBOOK_ML_DATA`, por padrão `../Logbook-ML/data`): questões derivadas (`derive-*`), planilhas e kappa da rotulagem (`label-*`), atributos (`classify-features` → `data/features.jsonl`) e as avaliações do app (`rag-eval`, `bench`). Este repositório só importa esses arquivos para o treino, o MLflow, o dashboard e o relatório. O guia de cada passo está em [`docs/README.md`](docs/README.md).
+**Dados que vêm do Logbook.** Os passos que usam o código do app rodam no Logbook e escrevem aqui em `data/` (variável `LOGBOOK_ML_DATA`, por padrão `../Logbook-ML/data`): questões derivadas dos lotes antigos (`derive-*`; os novos saem de `src/geracao/`), planilhas e kappa da rotulagem (`label-*`), atributos (`classify-features` → `data/features.jsonl`) e as avaliações do app (`rag-eval`, `bench`). Este repositório só importa esses arquivos para o treino, o MLflow, o dashboard e o relatório. O guia de cada passo está em [`docs/README.md`](docs/README.md).
 
 A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requisitos.md)):
 
@@ -49,7 +50,7 @@ A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requis
 Logbook-ML/
 ├── data/          # dados e resultados: dataset do ENEM, planilhas de rotulagem, dataset rotulado, relatórios, rodadas congeladas
 ├── notebooks/     # EDA e o notebook do Model Registry
-├── src/           # enem/ (treino do classificador), socratic/, mlflow/, Dockerfile
+├── src/           # enem/ (treino do classificador), geracao/ (geração do dataset), socratic/, mlflow/, Dockerfile
 ├── dags/          # DAGs do Apache Airflow (a criar)
 ├── api/           # API de inferência (a criar)
 ├── app/           # dashboard Streamlit, com Dockerfile
