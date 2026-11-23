@@ -1,5 +1,7 @@
 # Questões derivadas, rodada de 2026-11-11 ("questões irmãs")
 
+> Rodada congelada antes da migração para este repositório (2026-11-16). Os caminhos `ml/experiments/...` e os PRs citados são do Logbook daquela época; hoje os mesmos dados estão em `data/` aqui.
+
 Primeiro lote de questões derivadas no formato ENEM (múltipla escolha A–E) para a rotulagem humana do RF03. Todo o conteúdo gerado é sintético (LLM), mesmo depois de rotulado.
 
 ## O que foi gerado

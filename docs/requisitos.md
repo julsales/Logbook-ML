@@ -39,19 +39,17 @@ Neste projeto, o **bootstrap dataset** é o conjunto inicial: as questões do EN
 
 ## Decisões
 
-| Data | Decisão | Por quê |
-| --- | --- | --- |
-| 2026-11-11 | Sem sistema embarcado. | O projeto não tem embarcado. |
-| 2026-11-11 | Sem MQTT. A aquisição de dados novos é pela API de inferência, com persistência em banco. | Sem embarcado, ninguém publica no broker. O MQTT foi feito para dispositivos pequenos e redes ruins; o Logbook é um app desktop que já fala HTTP. O relatório registra a escolha. |
-| 2026-11-11 | Airflow, API de inferência, Docker Compose único, bootstrap dataset e dashboard técnico entram no escopo. | A especificação da disciplina exige. Até então o contrato do grupo os deixava fora. |
-| 2026-11-11 | As questões derivadas são no formato do ENEM, múltipla escolha de A a E, e não pergunta e resposta como diz a proposta. | Desvio deliberado da proposta, decidido por Julia. O jeito de gerar as alternativas ainda está em protótipo. |
-| 2026-11-11 | `ml/` segue a estrutura de pastas sugerida pela disciplina. | Pedido de Julia: a estrutura deve ser parecida com a do professor. |
-| 2026-11-16 | A trilha de ML sai do Logbook para este repositório (Logbook-Team/Logbook-ML), com Docker Compose na raiz. | Julia conversou com o professor: o treino precisa ser reproduzível em Docker, separado do app. |
-| 2026-11-11 | A comparação exigida (baseline e três modelos da lista) é feita com o classificador ENEM. | O modelo socrático é um ajuste fino de modelo de linguagem, não um dos modelos da lista. Ele só conta como modelo adicional se o professor aceitar. |
+As decisões tomadas onde a proposta do grupo e a especificação da disciplina divergem estão nos ADRs, um arquivo por decisão:
+
+- [0005](decisions/0005-course-specification-for-the-ml-project.md): o que a disciplina exige entra no escopo (Airflow, API de inferência, Compose único, bootstrap dataset, dashboard técnico); sem sistema embarcado e sem MQTT; a comparação de modelos é feita com o classificador ENEM; a estrutura de pastas é a sugerida.
+- [0004](decisions/0004-derived-questions-are-multiple-choice.md): questões derivadas em múltipla escolha de A a E.
+- [0009](decisions/0009-only-training-lives-here-the-logbook-runs-the-models.md): a trilha sai do Logbook para este repositório, que guarda só o treino.
+
+A lista completa está em [`decisions/README.md`](decisions/README.md).
 
 ## O que já atende e o que falta
 
-Levantamento no `main` em 2026-11-11 (commit 9b7d8a7).
+Levantamento no `main` em 2026-11-11 (commit 9b7d8a7). É um retrato daquela data: o estado atual de cada RF está em [`plan.md`](plan.md).
 
 | Bloco | Requisito | Situação | O que existe | O que falta |
 | --- | --- | --- | --- | --- |
@@ -74,7 +72,7 @@ Levantamento no `main` em 2026-11-11 (commit 9b7d8a7).
 | MLOps | Inferência automática sobre dados novos | Falta | O filtro roda dentro do app desktop | Tarefa do Airflow que classifica as questões novas e grava o resultado |
 | MLOps | API de inferência | Falta | Só `mlflow models serve`, opcional | API com `POST /predict` e `GET /predictions` |
 | MLOps | Dashboard integrado | Em parte | Streamlit na porta 8501 com as métricas offline | Inferências lidas da API, saúde dos serviços, métricas do Projeto 6 |
-| MLOps | Docker Compose único | Em parte | `docker-compose.yml` na raiz: MLflow, dashboard, Ollama, treino do ENEM, testes e treino socrático (GPU) | Entrar Postgres, Airflow e API |
+| MLOps | Docker Compose único | Em parte | `docker-compose.yml` na raiz: MLflow, dashboard, treino do ENEM, testes, avaliação socrática (usa o Ollama da máquina) e treino socrático (GPU) | Entrar Postgres, Airflow e API |
 | MLOps | Embarcado e MQTT | Fora | Decisão de 2026-11-11 | Justificativa no relatório |
 | Comunicação | Relatório SBC | Falta | Só a proposta em PDF | Relatório no template anexo, em `reports/` |
 | Comunicação | README | Em parte | `README.md` tem as instruções | Membros e usuários do GitHub, nome da solução, link do Google Sites |
@@ -103,12 +101,12 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 
 - A modelagem real depende dos rótulos humanos (`labelled.jsonl`, meta κ ≥ 0,60). Até lá, notebook e comparação rodam com dados de EXEMPLO, sempre marcados.
 - As questões derivadas passam a ser múltipla escolha de A a E (decisão acima). Isso deve mudar os atributos do classificador, então a EDA dos atributos espera o protótipo de geração fechar.
-- Os atributos usam embeddings do `nomic-embed-text` pelo Ollama: o Compose e a API precisam de um serviço Ollama.
+- Os atributos usam embeddings do `nomic-embed-text` pelo Ollama. O Ollama não faz parte do Compose: o Logbook calcula os atributos (`classify-features`) com o Ollama da máquina, e só a avaliação socrática chama esse Ollama, pela rede do host.
 
 ## Ordem de trabalho
 
 1. Atualizar o contrato e o plano com estas decisões.
-2. Docker Compose único: MLflow em modo servidor, Ollama e dashboard já estão; falta Postgres.
+2. Docker Compose único: MLflow em modo servidor e dashboard já estão (o Ollama fica fora, na máquina); falta Postgres.
 3. API de inferência em Python, carregando o classificador do Model Registry (`src/mlflow/models.py`, a mesma conta do app).
 4. Airflow com a DAG de treino e a de inferência.
 5. Random Forest e Leave-One-Group-Out; rodadas por configuração no MLflow.

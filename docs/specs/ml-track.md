@@ -1,17 +1,17 @@
 # Feature Contract — Machine Learning Track (SR1 revision)
 
-Source: [`ml/docs/Logbook_Revisao_SR1.pdf`](../Logbook_Revisao_SR1.pdf), sections 1–8. Section 9 (Ubiquitous Interfaces/design track) is out of scope for this contract.
+Source: [`docs/Logbook_Revisao_SR1.pdf`](../Logbook_Revisao_SR1.pdf), sections 1–8. Section 9 (Ubiquitous Interfaces/design track) is out of scope for this contract.
 
 The ML track has two fronts. Both run locally through Ollama and every reported result says whether it comes from real or synthetic data.
 
 ## Front A — ENEM-derived questions
 
-- **Dataset:** `maritaca-ai/enem` (Hugging Face), 540 questions from 2022–2024; only the 393 questions without images are used. Each question keeps its ENEM edition (year) and area.
+- **Dataset:** ENEM editions 2009–2017 and 2022–2025 merged from `maritaca-ai/enem`, `rlimazzz/enem-2025-*-multimodal` and `eduagarcia/enem_challenge` (Hugging Face); only the 1,662 text-only questions are used. Each question keeps its ENEM edition (year) and area ([ADR 0006](../decisions/0006-enem-dataset-merged-from-2009-to-2025-2024-stays-the-test.md)). The SR1 proposal used 393 questions from 2022–2024.
 - **Retrieval submodel:** ENEM questions are embedded with the app's local embedding model and retrieved by similarity to the content being studied.
-- **Generation:** each base question produces exactly three derived questions, each with a question and an answer, from `qwen3:4b` and from `qwen3:1.7b`.
+- **Generation:** each base question produces exactly three derived questions. They are ENEM-style multiple choice "sibling items": the base question's support text, a new command and five alternatives A–E with one key ([ADR 0004](../decisions/0004-derived-questions-are-multiple-choice.md)). The dataset is generated offline with `qwen3:14b` through OpenRouter and checked by the `deepseek/deepseek-v4.1-flash-1017` verifier; `qwen3:4b` is kept for comparison ([ADR 0007](../decisions/0007-derived-questions-are-sibling-items-generated-with-qwen3-14b.md)). In the app, the student's chat model generates them locally.
 - **Target variable:** `questao_valida` (binary, human label) is 1 only when the answer does not contradict the base question's answer key, the question covers the same content, it is answerable without seeing the base question, and it has a single correct answer.
-- **Data split:** development uses 100 base questions from 2022–2023; the test set is 48 base questions from 2024, stratified by area. 888 derived questions are labelled. Cross-validation is 5-fold grouped by base question on 2022–2023 only; 2024 is evaluated exactly once as a later time window. No shuffling across editions.
-- **Classifier:** binary classification over features derived from the submodel's embeddings (for example similarity to the stem and to the correct alternative). Logistic Regression, KNN, and Decision Tree are compared against two baselines.
+- **Data split:** development is 2009–2017, 2022, 2023 and 2025; the test set is 2024, the single held-out edition, evaluated exactly once after model selection. Cross-validation is 5-fold grouped by base question on the development editions only, and the chosen model also gets a leave-one-group-out estimate. No shuffling across editions.
+- **Classifier:** binary classification over features derived from the submodel's embeddings (for example similarity to the stem and to the correct alternative). Logistic Regression, KNN, Decision Tree and Random Forest are compared against two baselines.
 - **Use in the app:** approved derived questions feed the quiz (decoupled from flashcards) and become flashcards reviewed with FSRS. Questions rejected by the classifier are filtered before reaching the quiz or flashcards.
 - **Student performance:** FSRS retrievability is the learner signal; quiz accuracy per ENEM area complements it. There is no simulator.
 
@@ -20,14 +20,14 @@ The ML track has two fronts. Both run locally through Ollama and every reported 
 - **Dataset:** `facat/Socratic` (a copy of SocraticChat). The simulated user ("Socratic") asks the questions, so training inverts roles: the model learns to produce the next tutor question.
 - After filtering, 4,214 conversations are split by conversation into train/validation/test at 90/5/5.
 - `Qwen3-1.7B` is fine-tuned with QLoRA and compared with the same base model using the current Socratic instruction, on 60 real scenarios built from 2024 ENEM questions.
-- The fine-tuned model is used by Socratic mode, and the user downloads it to turn Socratic mode on (decision of 2026-11-10, replacing the fallback to the current instruction). The current instruction alone is the "without" condition of the RF10 evaluation (`src/socratic/avaliacao.py`).
+- Socratic mode uses the fine-tuned model once the user downloads it. Without it, Socratic mode keeps working with the selected chat model and the current Socratic instruction (plan B, [ADR 0030 in the Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0030-socratic-mode-falls-back-to-the-current-instruction-without-the-model.md)). The current instruction is also the "without" condition of the RF10 evaluation (`src/socratic/avaliacao.py`).
 
 ## Delivery in the app — downloadable predictive models
 
 The app ships no ML dataset and never downloads one. Each front reaches the app as one predictive model that the user downloads from Settings → AI and Chat → Predictive models, marked with the ML badge. Nothing from a front shows in the app until its model is installed.
 
 - **ENEM model:** one file (`enem-model.json.gz`) in a public Hugging Face model repository, pinned by repository, tag and SHA-256 (checked after the download), holding the `questao_valida` classifier and the ENEM questions its retrieval needs. The download runs as a background operation that the user can stop; its progress survives leaving the Settings section. Installing it imports and embeds the bundled questions into the workspace. Removing it hides ENEM again.
-- **Socratic model:** the fine-tuned Ollama model, pulled like the chat models. Socratic mode is unavailable until it is installed.
+- **Socratic model:** the fine-tuned Ollama model, pulled like the chat models. Until it is installed, Socratic mode uses the selected chat model with the current instruction.
 - A model that has not been published yet is listed as "Not published yet" with its download disabled.
 - Each model has an evaluation run with and without it (`enem-eval.json` from the training in `src/enem/treino.py`; `socratic-eval.json` from `src/socratic/avaliacao.py`), reported as real or synthetic.
 
@@ -40,7 +40,7 @@ The app ships no ML dataset and never downloads one. Each front reaches the app 
 | RAG | Citation precision | ≥ 0.80 |
 | RAG | Answer relevance 1–5, two raters | mean ≥ 4 |
 | Generation | Valid derived-question rate per model | compared between models |
-| Generation | Valid format (question + answer) | ≥ 95% of generations |
+| Generation | Valid format (command, five alternatives A–E, one key) | ≥ 95% of generations |
 | Generation | Diversity: triples without near-duplicates | ≥ 90% of triples |
 | Labelling | Cohen's kappa between raters | κ ≥ 0.60 |
 | Classifier | F1 of the invalid class (primary) | beats both baselines on 2024 test |
@@ -59,23 +59,25 @@ LLM-as-judge is not used for RAG metrics; human judgement replaces it.
 
 | ID | Requirement | Priority | Acceptance |
 | --- | --- | --- | --- |
-| RF01 | Import ENEM questions and retrieve them through the submodel | MUST | 393 questions with area; Hit@8 ≥ 0.80 |
+| RF01 | Import ENEM questions and retrieve them through the submodel | MUST | 1,662 text-only questions with area; Hit@8 ≥ 0.80 |
 | RF02 | Generate three derived questions per base question with the local LLM | MUST | format and diversity within targets |
-| RF03 | Label derived questions by the Front A criteria | MUST | 888 labels, κ ≥ 0.60 |
-| RF04 | Compare baselines, Logistic Regression, KNN, Decision Tree | MUST | beats baselines on 2024 test |
-| RF05 | Feed the quiz with derived questions, decoupled from flashcards | MUST | quiz works with ENEM questions |
+| RF03 | Label derived questions by the Front A criteria | MUST | two human raters, κ ≥ 0.60 |
+| RF04 | Compare baselines, Logistic Regression, KNN, Decision Tree, Random Forest | MUST | beats baselines on 2024 test |
+| RF05 | Feed the quiz with multiple-choice derived questions, decoupled from flashcards | MUST | quiz works with ENEM questions |
 | RF06 | Filter classifier-rejected questions in the app | MUST (cut) | filter before quiz and flashcards |
 | RF07 | Turn approved questions into FSRS-reviewed flashcards | MUST | review history per area |
 | RF08 | Evaluate RAG with the metrics above | MUST | retrieval, faithfulness, citation, relevance report |
 | RF09 | Prepare SocraticChat and fine-tune the Socratic model | MUST | plausibility passed; model in Ollama |
 | RF10 | Evaluate the Socratic model against the current instruction | MUST | report over 60 scenarios |
-| RF11 | Use the fine-tuned model in Socratic mode | MUST (cut) | Socratic mode turns on when the downloaded model is installed |
+| RF11 | Use the fine-tuned model in Socratic mode | MUST (cut) | Socratic mode uses the downloaded model when installed and falls back to the current instruction without it |
 | RF12 | Show retention, retrievability, and quiz accuracy per area | SHOULD | indicators over real use |
 
 **Cut order:** if time runs short, RF12 is dropped and RF06/RF11 become SHOULD. If Front B stops at the week-10 checkpoint, RF09/RF11 become SHOULD and RF10 evaluates only the current instruction.
 
 **Non-functional:** local execution through Ollama, reproducibility, leakage-free splits, and a real-vs-synthetic marker on every result.
 
-**Out of scope:** the student simulator, bootstrap dataset, mastery estimation, Smart Review with a custom model, automatic quiz adaptation, Airflow, MQTT, local API, and the technical dashboard.
+**Course requirements (2026-11-11):** the course's official ML project specification adds to this contract an EDA notebook over the bootstrap dataset, an Apache Airflow pipeline, an inference API, a dashboard that reads the API with runtime monitoring, and one Docker Compose that starts everything. Where it differs from the SR1 proposal, the course specification wins; the requirements and the gap analysis are in [`../requisitos.md`](../requisitos.md) and the decision in [ADR 0005](../decisions/0005-course-specification-for-the-ml-project.md).
 
-**Demo plan B:** `qwen3:1.7b` as the minimum model plus 20 base questions with pre-generated derived questions and answers. `logbook-ml bench` records the local-execution timings together with the machine specs. `logbook-ml planb-pack` writes the pack as Markdown notes for the app's folder import, so the demo runs without live generation (`ml/docs/README.md`, `ml/docs/sr2-rehearsal.md`).
+**Out of scope:** the student simulator, mastery estimation, Smart Review with a custom model, automatic quiz adaptation, and MQTT. There is no embedded system to publish to a broker and the app speaks HTTP, so new data reaches the pipeline through the inference API (decision of 2026-11-11).
+
+**Demo plan B:** `qwen3:1.7b` as the minimum model plus 20 base questions with pre-generated derived questions and answers. The Logbook's `cmd/logbook-ml bench` records the local-execution timings together with the machine specs, and `cmd/logbook-ml planb-pack` writes the pack as Markdown notes for the app's folder import, so the demo runs without live generation ([`../README.md`](../README.md), [`../sr2-rehearsal.md`](../sr2-rehearsal.md)).

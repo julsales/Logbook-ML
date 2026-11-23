@@ -7,7 +7,7 @@ COPY metrics.py app.py ./
 COPY .streamlit ./.streamlit
 COPY sample ./sample
 
-# O repositório inteiro é montado em /data (só leitura) pelo docker-compose.
+# A pasta data/ do repositório é montada em /data (só leitura) pelo docker-compose.
 ENV DATA_ROOT=/data
 EXPOSE 8501
 CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", "--browser.gatherUsageStats=false"]

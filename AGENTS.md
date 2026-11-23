@@ -6,6 +6,13 @@ Rules for anyone, person or coding agent, working in this repository.
 
 This repository holds **only the training** of the Logbook ML track: data, Python training (`src/enem/`, `src/socratic/`), the evaluation of the models themselves (for example `src/socratic/avaliacao.py`), MLflow, the dashboard (`app/`), notebooks, Docker Compose and the course docs. Code the app runs (model inference, downloads, Socratic mode) and anything that needs the app's code stays in Go in [Logbook-Team/Logbook](https://github.com/Logbook-Team/Logbook); see its `docs/ml.md`. This repository must not depend on Logbook code.
 
+## Decisions
+
+- Every durable decision about training, data or evaluation is an ADR in `docs/decisions/`, copied from `docs/decisions/template.md` with the next number and listed in `docs/decisions/README.md` ([0011](docs/decisions/0011-record-decisions-as-adrs.md)).
+- Never rewrite an accepted ADR. A decision that changes gets a new ADR, and the old one is marked `Superseded by` it.
+- Decisions about the app itself belong in the Logbook's `docs/decisions/`, not here.
+- `python3 src/check_decisions.py` (also run by `src/testes.sh` and CI) fails on a malformed, unindexed or misnumbered ADR.
+
 ## Git conventions
 
 - Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/) in English: `type(scope): summary`, imperative mood, lowercase type, no trailing period, subject up to about 72 characters. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`. Examples: `feat(socratic): add the with/without evaluation`, `fix(notebooks): rerun when sample runs exist`, `docs(plan): point RF10 to its issue`.

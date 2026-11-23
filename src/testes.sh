@@ -5,6 +5,7 @@
 # Uso: src/testes.sh   ou   docker compose run --rm testes
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 "$REPO/src/check_decisions.py"
 (cd "$REPO/src/enem" && python3 -m unittest -v)
 (cd "$REPO/src/mlflow" && python3 -m unittest -v)
 (cd "$REPO/src/socratic" && python3 -m unittest -v)
