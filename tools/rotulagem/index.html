@@ -97,12 +97,6 @@
   </section>
 
   <section id="work" class="hidden">
-    <div class="card" id="full" style="margin-bottom:16px">
-      <h2>Questão completa gerada <span class="tag">como o estudante vê</span></h2>
-      <div class="text" id="fullstim" style="max-height:none"></div>
-      <div class="text" id="fullcmd" style="max-height:none; font-weight:600; margin-top:8px"></div>
-      <div id="fullalts"></div>
-    </div>
     <div class="grid">
       <div class="card"><h2>Questão base <span class="tag" id="itemid"></span></h2>
         <div class="text" id="base"></div>
@@ -114,6 +108,13 @@
         <div class="ans"><b>Resposta marcada:</b> <span id="resp"></span></div>
       </div>
     </div>
+
+    <details class="card" id="full" style="margin-top:16px">
+      <summary style="cursor:pointer; font-weight:600">Questão completa gerada <span class="tag">como o estudante vê</span></summary>
+      <div class="text" id="fullstim" style="max-height:none; margin-top:10px"></div>
+      <div class="text" id="fullcmd" style="max-height:none; font-weight:600; margin-top:8px"></div>
+      <div id="fullalts"></div>
+    </details>
 
     <div class="card" id="crit"></div>
 
