@@ -159,6 +159,8 @@ O banco fica em `mlruns/mlflow.db` e os artefatos em `mlruns/artifacts`, os dois
 
 As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os tipos são `derive`, `labels`, `enem-train`, `enem-eval`, `socratic-train`, `socratic-eval`, `rag` e `bench`. `enem-train` e `enem-eval` saem do treino do modelo ENEM, `socratic-train` do treino socrático e `socratic-eval` de `src/socratic/avaliacao.py`; os outros são os resultados que o Logbook grava em `data/`. Em cada rodada, números viram métricas, textos viram parâmetros e o JSON vai como artefato. A rodada leva também o commit deste repositório e a marca de dado real ou sintético.
 
+**Avaliação do modelo ENEM com e sem.** `src/enem/avaliar_filtro.sh <pasta>` (ou `docker compose run --rm avaliacao-filtro <pasta>`) compara servir tudo o que o gerador produz só com o prompt com servir só o que o classificador aprova, por área e no total, com IC de 95% por bootstrap sobre as questões-base (semente fixa). A pasta tem `features.jsonl` e `validity-model.json`; a rodada fica congelada em `data/evals/enem-filtro/<data>-<nome>/` e vai para o MLflow. Rótulos silver saem marcados como não finais. Para o modelo final: `NOME=final src/enem/avaliar_filtro.sh <pasta-final>`.
+
 **Modelos.** Os dois modelos são registrados como pyfunc (`src/mlflow/models.py`):
 
 - O ENEM refaz em Python a mesma conta que o app faz em Go. `test_models.py` confere essa conta contra previsões geradas pelo código Go.
