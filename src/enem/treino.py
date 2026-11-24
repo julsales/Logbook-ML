@@ -40,6 +40,8 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
+from lightgbm import LGBMClassifier
+from xgboost import XGBClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from exportar import FEATURE_NAMES, exportar  # noqa: E402
@@ -47,6 +49,8 @@ from exportar import FEATURE_NAMES, exportar  # noqa: E402
 SPLIT_DEV, SPLIT_TEST = "dev", "test"
 AUC_MINIMA = 0.55  # abaixo disso o ROC-AUC fora do fold nao se distingue do acaso (0,5)
 REJEICAO_MAXIMA = 0.90  # filtro que rejeita mais que isso so esta descartando tudo
+MARGEM_SOBRE_PRIOR = 0.03  # o modelo precisa passar do baseline area x lote por pelo menos isso (ROC-AUC de CV)
+PRIOR_ALISAMENTO = 5.0  # pseudo-contagens da taxa global nas chaves com poucos itens
 RECALL_ALVO = 0.80  # recall mínimo da classe inválida que o filtro do app precisa
 SEMENTE = 20261020
 
@@ -125,6 +129,16 @@ def familias(semente=SEMENTE):
              lambda n=n, d=d: RandomForestClassifier(n_estimators=n, max_depth=d, min_samples_leaf=3,
                                                       random_state=semente, n_jobs=1))
             for n in (50, 200) for d in (3, 6)]),
+        grade("lightgbm", [
+            (f"n_estimators={n},max_depth={d},learning_rate=0.05",
+             lambda n=n, d=d: LGBMClassifier(n_estimators=n, max_depth=d, num_leaves=2 ** d, learning_rate=0.05,
+                                             min_child_samples=10, random_state=semente, n_jobs=1, verbose=-1))
+            for n in (100, 300) for d in (2, 3)]),
+        grade("xgboost", [
+            (f"n_estimators={n},max_depth={d},learning_rate=0.05",
+             lambda n=n, d=d: XGBClassifier(n_estimators=n, max_depth=d, learning_rate=0.05, min_child_weight=2,
+                                            tree_method="hist", random_state=semente, n_jobs=1))
+            for n in (100, 300) for d in (2, 3)]),
     ]
 
 
@@ -146,15 +160,49 @@ def metricas(y, proba, limiar):
             "rocAuc": roc_auc, "rejectionRate": float(np.mean(pred)) if len(y) else 0.0}
 
 
-def diagnosticar(selecionado):
-    """Diz se o classificador escolhido tem sinal ou so esta rejeitando tudo para chegar ao recall alvo."""
+def diagnosticar(selecionado, prior=None):
+    """Diz se o classificador escolhido tem sinal, se so esta rejeitando tudo para chegar ao recall alvo
+    e se ele ganha do baseline que so conhece a composicao do lote (area x lote), sem ler o texto."""
     auc_cv, auc_teste = selecionado["cv"]["rocAuc"], selecionado["test"]["rocAuc"]
     rejeicao = max(selecionado["cv"]["rejectionRate"], selecionado["test"]["rejectionRate"])
-    return {"cvRocAuc": auc_cv, "testRocAuc": auc_teste,
-            "cvRejectionRate": selecionado["cv"]["rejectionRate"],
-            "testRejectionRate": selecionado["test"]["rejectionRate"],
-            "noSignal": auc_cv is None or auc_cv < AUC_MINIMA,
-            "rejectsAlmostAll": rejeicao >= REJEICAO_MAXIMA}
+    saida = {"cvRocAuc": auc_cv, "testRocAuc": auc_teste,
+             "cvRejectionRate": selecionado["cv"]["rejectionRate"],
+             "testRejectionRate": selecionado["test"]["rejectionRate"],
+             "noSignal": auc_cv is None or auc_cv < AUC_MINIMA,
+             "rejectsAlmostAll": rejeicao >= REJEICAO_MAXIMA}
+    if prior is not None and prior["cvRocAuc"] is not None and auc_cv is not None:
+        saida["cvRocAucOverPrior"] = auc_cv - prior["cvRocAuc"]
+        saida["noSignalBeyondPrior"] = saida["cvRocAucOverPrior"] < MARGEM_SOBRE_PRIOR
+    return saida
+
+
+def prior_por_grupo(dev, y_dev, teste, y_teste, folds, chaves=("area", "lote")):
+    """Baseline que nao le o texto: a taxa de invalidas de cada (area, lote) do treino, suavizada pela taxa global.
+
+    Um lote gerado por outra versao do gerador tem outra taxa de invalidas, entao o ROC-AUC de um modelo
+    pode medir so a composicao do lote. Se o modelo nao ganha deste baseline, nao aprendeu nada do item."""
+    chave = lambda e: tuple(e.get(c, "") for c in chaves)
+    y_dev, y_teste = np.asarray(y_dev, dtype=bool), np.asarray(y_teste, dtype=bool)
+
+    def taxas(linhas, y):
+        total, invalidas = {}, {}
+        for e, v in zip(linhas, y):
+            k = chave(e)
+            total[k], invalidas[k] = total.get(k, 0) + 1, invalidas.get(k, 0) + int(v)
+        geral = float(np.mean(y)) if len(y) else 0.0
+        return lambda e: (invalidas.get(chave(e), 0) + PRIOR_ALISAMENTO * geral) / (total.get(chave(e), 0) + PRIOR_ALISAMENTO)
+
+    oof = np.zeros(len(dev))
+    for f in sorted(set(folds)):
+        dentro = [i for i in range(len(dev)) if folds[i] != f]
+        fora = [i for i in range(len(dev)) if folds[i] == f]
+        p = taxas([dev[i] for i in dentro], y_dev[dentro])
+        for i in fora:
+            oof[i] = p(dev[i])
+    p = taxas(dev, y_dev)
+    auc = lambda y, s: float(roc_auc_score(y, s)) if y.any() and not y.all() else None
+    return {"keys": list(chaves), "cvRocAuc": auc(y_dev, oof),
+            "testRocAuc": auc(y_teste, np.array([p(e) for e in teste]))}
 
 
 def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO):
@@ -309,6 +357,7 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
     x_teste, y_teste = matriz(teste)
     folds = folds_agrupados(grupos, n_folds, semente, y_dev)
     grupos_teste = [e["baseId"] for e in teste]
+    prior = prior_por_grupo(dev, y_dev, teste, y_teste, folds)
     # Leave-one-group-out: cada questão-base fica de fora uma vez.
     logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
 
@@ -354,7 +403,7 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
                  "results": resultados, "selected": selecionado["family"],
                  "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn",
                  "labelSource": label_source, "finalResult": label_source == "human",
-                 "diagnostics": diagnosticar(selecionado)}
+                 "priorBaseline": prior, "diagnostics": diagnosticar(selecionado, prior)}
     classificador = exportar(modelos[selecionado["family"]][0], selecionado["family"],
                              selecionado["params"], selecionado["threshold"], nomes)
     return relatorio, classificador
@@ -425,6 +474,11 @@ def main(argv=None):
     if args.label_source == "silver":
         print("ATENÇÃO: rótulos silver (veredito do verificador). Teste do pipeline, não é resultado do projeto.")
     d = relatorio["diagnostics"]
+    pb = relatorio["priorBaseline"]
+    print(f"baseline prior {'x'.join(pb['keys'])} (sem ler o texto): ROC-AUC CV {pb['cvRocAuc']}, teste {pb['testRocAuc']}")
+    if d.get("noSignalBeyondPrior"):
+        print(f"AVISO: o modelo escolhido (ROC-AUC CV {d['cvRocAuc']:.3f}) nao passa o baseline de composicao do lote por "
+              f"{MARGEM_SOBRE_PRIOR}: o sinal pode ser so area e lote.")
     if d["noSignal"] or d["rejectsAlmostAll"]:
         print(f"AVISO: ROC-AUC CV {d['cvRocAuc']}, teste {d['testRocAuc']}; rejeita {d['testRejectionRate']:.0%} no teste. "
               "Os atributos nao distinguem validas de invalidas (ou o filtro rejeita quase tudo): nao use este modelo.")

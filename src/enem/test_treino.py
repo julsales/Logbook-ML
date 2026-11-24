@@ -7,6 +7,7 @@ import numpy as np
 
 import paridade
 import treino
+import exportar
 from exportar import FEATURE_NAMES, proba_exportado
 
 
@@ -20,12 +21,44 @@ def exemplos_sinteticos():
     return out
 
 
+class PriorETestes(unittest.TestCase):
+    def test_prior_area_lote_acerta_quando_so_a_composicao_decide(self):
+        areas = ["matematica", "humanas"] * 40
+        dev = [{"area": a, "lote": "l1"} for a in areas]
+        y = np.array([a == "matematica" for a in areas])
+        teste = [{"area": a, "lote": "l1"} for a in areas[:20]]
+        folds = np.array([i % 5 for i in range(80)])
+        r = treino.prior_por_grupo(dev, y, teste, y[:20], folds)
+        self.assertEqual(r["keys"], ["area", "lote"])
+        self.assertGreater(r["cvRocAuc"], 0.99)
+        self.assertGreater(r["testRocAuc"], 0.99)
+
+    def test_diagnostico_avisa_quando_o_modelo_nao_passa_do_prior(self):
+        sel = {"cv": {"rocAuc": 0.70, "rejectionRate": 0.5}, "test": {"rocAuc": 0.7, "rejectionRate": 0.5}}
+        d = treino.diagnosticar(sel, {"cvRocAuc": 0.69, "testRocAuc": 0.7})
+        self.assertTrue(d["noSignalBeyondPrior"])
+        d = treino.diagnosticar(sel, {"cvRocAuc": 0.60, "testRocAuc": 0.6})
+        self.assertFalse(d["noSignalBeyondPrior"])
+
+    def test_boosting_exportado_faz_a_mesma_conta_do_modelo(self):
+        ex = [e for e in exemplos_sinteticos() if e["split"] == "dev"]
+        x, y = treino.matriz(ex)
+        for familia in treino.familias():
+            if familia["nome"] not in ("lightgbm", "xgboost"):
+                continue
+            modelo = familia["configs"][0][1]().fit(x, y)
+            c = exportar.exportar(modelo, familia["nome"], "teste", 0.5)
+            esperado = modelo.predict_proba(x)[:, 1]
+            obtido = np.array([proba_exportado(c, linha) for linha in x])
+            self.assertLess(float(np.max(np.abs(esperado - obtido))), 1e-5, familia["nome"])
+
+
 class TreinoTest(unittest.TestCase):
     def test_escolhe_pela_validacao_cruzada_e_exporta_para_o_app(self):
         relatorio, classificador = treino.treinar(exemplos_sinteticos(), aninhada=False, n_boot=0)
         familias = [r["family"] for r in relatorio["results"]]
         self.assertEqual(familias, ["majority", "similarity_rule", "logistic_regression", "knn",
-                                    "decision_tree", "random_forest"])
+                                    "decision_tree", "random_forest", "lightgbm", "xgboost"])
         escolhido = next(r for r in relatorio["results"] if r["family"] == relatorio["selected"])
         self.assertFalse(escolhido["baseline"])
         nao_baselines = [r for r in relatorio["results"] if not r["baseline"]]
