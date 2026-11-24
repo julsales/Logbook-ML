@@ -40,6 +40,26 @@ class TreinoTest(unittest.TestCase):
         self.assertEqual(classificador["featureNames"], FEATURE_NAMES)
         self.assertGreater(escolhido["test"]["f1"], 0.6)
 
+    def test_diagnostico_ve_sinal_quando_ha_e_nao_ve_quando_os_rotulos_sao_acaso(self):
+        com_sinal, _ = treino.treinar(exemplos_sinteticos(), aninhada=False, n_boot=0)
+        d = com_sinal["diagnostics"]
+        self.assertFalse(d["noSignal"])
+        self.assertGreater(d["cvRocAuc"], 0.8)
+        self.assertFalse(d["rejectsAlmostAll"])
+        # Mesmos atributos, rotulos sorteados (12% invalidas): nao ha o que aprender.
+        rng = np.random.default_rng(5)
+        acaso = [{**e, "invalid": bool(rng.uniform() < 0.12)} for e in exemplos_sinteticos()]
+        sem_sinal, _ = treino.treinar(acaso, aninhada=False, n_boot=0)
+        d = sem_sinal["diagnostics"]
+        self.assertTrue(d["noSignal"] or d["rejectsAlmostAll"])
+        self.assertIn("rocAuc", sem_sinal["results"][2]["test"])
+
+    def test_metricas_dizem_a_taxa_de_rejeicao_e_nao_inventam_auc_com_uma_classe(self):
+        m = treino.metricas([False, False, True, True], [0.1, 0.2, 0.8, 0.9], 0.5)
+        self.assertEqual(m["rejectionRate"], 0.5)
+        self.assertEqual(m["rocAuc"], 1.0)
+        self.assertIsNone(treino.metricas([False, False], [0.1, 0.9], 0.5)["rocAuc"])
+
     def test_folds_estratificados_nao_separam_bases_e_repartem_as_invalidas(self):
         grupos = [f"b{i // 3}" for i in range(150)]
         y = np.random.default_rng(1).uniform(size=150) < 0.15  # ~15% inválidas, misturadas dentro das bases
