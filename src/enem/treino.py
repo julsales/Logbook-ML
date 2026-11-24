@@ -36,7 +36,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score
+from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
@@ -45,6 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from exportar import FEATURE_NAMES, exportar  # noqa: E402
 
 SPLIT_DEV, SPLIT_TEST = "dev", "test"
+AUC_MINIMA = 0.55  # abaixo disso o ROC-AUC fora do fold nao se distingue do acaso (0,5)
+REJEICAO_MAXIMA = 0.90  # filtro que rejeita mais que isso so esta descartando tudo
 RECALL_ALVO = 0.80  # recall mínimo da classe inválida que o filtro do app precisa
 SEMENTE = 20261020
 
@@ -139,7 +141,20 @@ def metricas(y, proba, limiar):
     f1 = 2 * precisao * recall / (precisao + recall) if precisao + recall else 0.0
     pr_auc = float(average_precision_score(y, proba)) if y.any() else 0.0
     brier = float(np.mean((proba - y) ** 2)) if len(y) else 0.0
-    return {"n": int(len(y)), "f1": f1, "precision": precisao, "recall": recall, "prAuc": pr_auc, "brier": brier}
+    roc_auc = float(roc_auc_score(y, proba)) if y.any() and not y.all() else None
+    return {"n": int(len(y)), "f1": f1, "precision": precisao, "recall": recall, "prAuc": pr_auc, "brier": brier,
+            "rocAuc": roc_auc, "rejectionRate": float(np.mean(pred)) if len(y) else 0.0}
+
+
+def diagnosticar(selecionado):
+    """Diz se o classificador escolhido tem sinal ou so esta rejeitando tudo para chegar ao recall alvo."""
+    auc_cv, auc_teste = selecionado["cv"]["rocAuc"], selecionado["test"]["rocAuc"]
+    rejeicao = max(selecionado["cv"]["rejectionRate"], selecionado["test"]["rejectionRate"])
+    return {"cvRocAuc": auc_cv, "testRocAuc": auc_teste,
+            "cvRejectionRate": selecionado["cv"]["rejectionRate"],
+            "testRejectionRate": selecionado["test"]["rejectionRate"],
+            "noSignal": auc_cv is None or auc_cv < AUC_MINIMA,
+            "rejectsAlmostAll": rejeicao >= REJEICAO_MAXIMA}
 
 
 def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO):
@@ -336,7 +351,8 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
     relatorio = {"devExamples": len(dev), "testExamples": len(teste), "folds": n_folds, "seed": semente,
                  "results": resultados, "selected": selecionado["family"],
                  "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn",
-                 "labelSource": label_source, "finalResult": label_source == "human"}
+                 "labelSource": label_source, "finalResult": label_source == "human",
+                 "diagnostics": diagnosticar(selecionado)}
     classificador = exportar(modelos[selecionado["family"]][0], selecionado["family"],
                              selecionado["params"], selecionado["threshold"])
     return relatorio, classificador
@@ -403,6 +419,10 @@ def main(argv=None):
               f"{t['f1']:6.3f} {t['precision']:6.3f} {t['recall']:6.3f} {t['prAuc']:6.3f}")
     if args.label_source == "silver":
         print("ATENÇÃO: rótulos silver (veredito do verificador). Teste do pipeline, não é resultado do projeto.")
+    d = relatorio["diagnostics"]
+    if d["noSignal"] or d["rejectsAlmostAll"]:
+        print(f"AVISO: ROC-AUC CV {d['cvRocAuc']}, teste {d['testRocAuc']}; rejeita {d['testRejectionRate']:.0%} no teste. "
+              "Os atributos nao distinguem validas de invalidas (ou o filtro rejeita quase tudo): nao use este modelo.")
     print(f"escolhido pela validação cruzada: {relatorio['selected']} → {args.modelo}")
     print(f"com o modelo: {avaliacao['withModel']['invalidRate']:.1%} de inválidas servidas "
           f"(sem: {avaliacao['withoutModel']['invalidRate']:.1%})")
