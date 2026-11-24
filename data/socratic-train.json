@@ -1,0 +1,31 @@
+{
+  "base": "Qwen/Qwen3-1.7B",
+  "adapter": "data/model/socratic/adapter",
+  "train_examples": 6000,
+  "validation_examples": 200,
+  "eval_loss": 0.8956312537193298,
+  "minutes": 85.2,
+  "peak_vram_gb": 2.47,
+  "examples_before_length_filter": 52667,
+  "examples_fitting_max_len": 33601,
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "hyperparameters": {
+    "base": "Qwen/Qwen3-1.7B",
+    "epochs": 1.0,
+    "lr": 0.0002,
+    "batch": 1,
+    "grad_accum": 8,
+    "max_len": 1024,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "seed": 20261110,
+    "max_examples": 6000,
+    "max_eval_examples": 200,
+    "max_steps": -1,
+    "eval_steps": 75,
+    "optim": "paged_adamw_8bit",
+    "base_name": null,
+    "skip_plausibility_gate": true
+  }
+}
