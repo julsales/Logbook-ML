@@ -124,6 +124,4 @@ services:
               count: all
               capabilities: [gpu]
     command: >-
-      sh -c "python3 src/socratic/prepare.py &&
-      python3 src/socratic/plausibility.py &&
-      python3 src/socratic/train.py"
+      python3 src/socratic/train.py

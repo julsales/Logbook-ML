@@ -109,32 +109,31 @@ Compara os baselines (classe majoritária e regra de similaridade) com Regressã
 Precisa de GPU NVIDIA: `pip install -r src/socratic/requirements.txt`. Da raiz do repositório:
 
 ```bash
-python3 src/socratic/prepare.py        # baixa o facat/Socratic, inverte os papéis, filtra, split 90/5/5
-# preencha a coluna "plausivel" (1/0) de data/labeling/socratic-plausibility.csv
-python3 src/socratic/plausibility.py   # meta ≥ 60%; o treino não roda sem isso
-python3 src/socratic/train.py          # QLoRA no Qwen3-1.7B
-src/socratic/export.sh                 # GGUF Q4_K_M + registra no Ollama
-src/socratic/export.sh --publish       # envia para hf.co/julsales/logbook-socratic-qwen3-1.7b
+python3 src/socratic/gerar_dialogos.py --n 800   # conversas em português ancoradas em questões do ENEM (chave OPENCODE_KEY no .env)
+python3 src/socratic/train.py                    # QLoRA no Qwen3-1.7B
+src/socratic/export.sh                           # GGUF Q4_K_M + registra no Ollama
+src/socratic/export.sh --publish                 # envia para hf.co/julsales/logbook-socratic-qwen3-1.7b
 ```
 
-O treino usa a mesma instrução do modo socrático do app como system prompt e calcula a perda só nas perguntas do tutor. Os hiperparâmetros padrão estão em `train.py` e vão para `data/socratic-train.json`. Depois de publicar, rode a comparação com e sem (abaixo) e mude `socratic.Published` para `true` (`internal/ml/socratic`). A proposta fala em 4.214 conversas "após os filtros" sem dizer quais; os filtros usados estão em `socratic_data.py` e a contagem real sai em `data/socratic-data-stats.json`.
+O `gerar_dialogos.py` pede ao DeepSeek V4.1 Flash (API do OpenCode Go) uma conversa por questão do ENEM, mostrada ao tutor como o app mostra (instrução socrática, mensagem do aluno e a questão entre `BEGIN_NOTE_DOCUMENT` e `END_NOTE_DOCUMENT`), e só guarda a conversa que passa nos mesmos critérios do eval (uma pergunta por turno, sem revelar a resposta, em português, ligada ao enunciado). Questões de 2024, o ano do eval, nunca entram. A saída vai para `data/data/socratic-pt/` (fora do git) e as contagens para `data/socratic-pt-stats.json`.
 
-**Treino em GPU de 6 GB (notebook com Windows).** O QLoRA do Qwen3-1.7B em 4 bits cabe: com `--batch 1 --max-len 1024` o pico de VRAM é de 2,5 GB (medido no `socratic-train.json`, campo `peak_vram_gb`). As conversas do SocraticChat têm cerca de 1.500 tokens, então o `train.py` só usa os exemplos cujo prompt mais a pergunta cabem em `--max-len` (33.601 de 52.667 com 1024) e sorteia `--max-examples` entre eles. Receita usada em 2026-11-24, 85 minutos na RTX 4050:
+O treino usa a mesma instrução do modo socrático do app como system prompt e calcula a perda só nas perguntas do tutor. Os padrões do `train.py` são os da rodada abaixo e vão para `data/socratic-train.json`. Depois de publicar, rode a comparação com e sem (abaixo) e mude `socratic.Published` para `true` (`internal/ml/socratic`).
+
+**Treino em GPU de 6 GB (notebook com Windows).** O QLoRA do Qwen3-1.7B em 4 bits cabe: com `--batch 1 --max-len 1280` o pico de VRAM é de 2,7 GB (campo `peak_vram_gb` do `socratic-train.json`). O `train.py` só usa os exemplos cujo prompt mais a pergunta cabem em `--max-len` e não corta a pergunta. Receita da rodada de 2026-11-24 (RTX 4050, 6 GB):
 
 ```bash
 # PyTorch com CUDA primeiro (no Windows o PyPI só tem o de CPU)
 pip install torch --index-url https://download.pytorch.org/whl/cu128
 pip install -r src/socratic/requirements.txt mlflow==2.22.1 "sqlalchemy<2.1"
-python3 src/socratic/prepare.py
-python3 src/socratic/train.py --skip-plausibility-gate --batch 1 --grad-accum 8 --max-len 1024 \
-  --max-examples 6000 --epochs 1 --eval-steps 75
+python3 src/socratic/gerar_dialogos.py --n 800
+python3 src/socratic/train.py
 src/socratic/export.sh                 # no Git Bash, com o Ollama no PATH
-NOME=with-without src/socratic/avaliar.sh
+NOME=pt-dialogues src/socratic/avaliar.sh
 ```
 
-No Windows o `llama.cpp` não compila com MinGW. Baixe o release oficial `llama-<tag>-bin-win-cpu-x64.zip` e copie o conteúdo para `data/model/socratic/llama.cpp/build/bin/` antes do `export.sh`; ele usa o `llama-quantize.exe` de lá. O Ollama só quantiza safetensors em int4/int8, não em Q4_K_M. `--skip-plausibility-gate` pula a checagem humana da plausibilidade, então o modelo resultante não vale como entrega até a planilha ser rotulada. Treino e avaliação usam a mesma GPU: não rode junto com outro trabalho de GPU (o Ollama das embeddings, por exemplo).
+No Windows o `llama.cpp` não compila com MinGW. Baixe o release oficial `llama-<tag>-bin-win-cpu-x64.zip` e copie o conteúdo para `data/model/socratic/llama.cpp/build/bin/` antes do `export.sh`; ele usa o `llama-quantize.exe` de lá. O Ollama só quantiza safetensors em int4/int8, não em Q4_K_M. Treino e avaliação usam a mesma GPU: não rode junto com outro trabalho de GPU (o Ollama das embeddings, por exemplo).
 
-**Resultado da primeira rodada (2026-11-24, sintético, não é entrega).** Perda de validação 0,90 (200 exemplos). Na avaliação com e sem (60 cenários do ENEM 2024, temperatura 0), o modelo ajustado fez 0,0% de turnos válidos contra 68,3% do Qwen3-1.7B base (McNemar exato, p < 0,001, a favor do base). A causa é a língua: o SocraticChat é em inglês e sem documento de apoio, então o modelo responde em inglês em 80% dos casos (só 20% em português) e muitas perguntas são genéricas ("What is the best way to learn about the stock market?"), sem relação com a questão. Em uma resposta ele repetiu o marcador `BEGIN_NOTE_DOCUMENT` do prompt. Antes de publicar é preciso treinar com conversas em português e ancoradas na questão (ver a issue #26).
+**Resultado da rodada (2026-11-24, sintético, ainda não é entrega).** 789 conversas aceitas (710 no treino, 79 na validação), 2.853 perguntas do tutor no treino, 1 época, 52 minutos, perda de validação 1,20. Na avaliação com e sem (60 cenários do ENEM 2024, temperatura 0, aluno roteirizado), o modelo ajustado fez 100% de turnos válidos contra 68,3% do Qwen3-1.7B base (pergunta em 100% contra 83,3%, revela a resposta em 0% contra 23,3%, português em 100% contra 96,7%; McNemar exato p < 0,001, 19 pares a favor do ajustado e nenhum a favor do base). Duas ressalvas: os critérios do eval também filtraram os dados de treino, e a mensagem do aluno do eval é uma das aberturas do treino, então o número mede o formato, não a utilidade pedagógica; o que vale é a nota cega de duas pessoas em `data/socratic-blind.csv`, que ainda não foi feita. Por isso o modelo não foi publicado.
 
 **Avaliação com e sem (RF10).** Com o Ollama rodando e os dois modelos baixados (`ollama pull hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M` e `ollama pull qwen3:1.7b`):
 

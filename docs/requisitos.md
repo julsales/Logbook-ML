@@ -55,7 +55,7 @@ Levantamento no `main` em 2026-11-11 (commit 9b7d8a7). É um retrato daquela dat
 | --- | --- | --- | --- | --- |
 | Dados | Leitura do bootstrap dataset | Atende | `enem-import` grava questões e embeddings em `data/workspace.sqlite3`; `derive-sample` e `label-merge` gravam os JSONL em `data/` | Nada |
 | Dados | EDA em notebook, estatísticas descritivas | Falta | Só o notebook do Registry (`notebooks/registro-de-modelos.ipynb`) | Notebook de EDA das questões ENEM, das derivadas e dos atributos do classificador |
-| Dados | Tratamento de dados justificado | Em parte | Limpeza no import, filtros do socrático em `socratic_data.py`, normalização (StandardScaler) em `src/enem/treino.py` | Justificativa escrita no notebook: ausências, normalização, por que não há encoding categórico |
+| Dados | Tratamento de dados justificado | Em parte | Limpeza no import, filtros da geração em `src/socratic/gerar_dialogos.py`, normalização (StandardScaler) em `src/enem/treino.py` | Justificativa escrita no notebook: ausências, normalização, por que não há encoding categórico |
 | Dados | 5 visualizações com interpretação | Em parte | O dashboard tem vários gráficos, sem texto de interpretação | 5 ou mais gráficos no notebook, cada um com sua leitura |
 | Modelagem | Holdout | Atende | Teste único nas questões de 2024; desenvolvimento em 2009–2017, 2022, 2023 e 2025 | Nada |
 | Modelagem | k-fold | Atende | 5 folds agrupados por questão base (`folds_agrupados` em `src/enem/treino.py`), sem vazamento | Explicar por que agrupado e não estratificado |

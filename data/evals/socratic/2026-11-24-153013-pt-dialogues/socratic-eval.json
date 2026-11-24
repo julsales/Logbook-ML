@@ -4,10 +4,10 @@
     "model": "hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M",
     "replies": 60,
     "errors": 0,
-    "validTurnRate": 0.0,
+    "validTurnRate": 1.0,
     "questionRate": 1.0,
-    "leakRate": 0.25,
-    "portugueseRate": 0.2
+    "leakRate": 0.0,
+    "portugueseRate": 1.0
   },
   "withoutModel": {
     "model": "qwen3:1.7b",
@@ -18,10 +18,10 @@
     "leakRate": 0.23333333333333334,
     "portugueseRate": 0.9666666666666667
   },
-  "withOnlyValid": 0,
-  "withoutOnlyValid": 41,
-  "mcnemarP": 9.094947017729282e-13,
-  "beatsBaseline": false,
+  "withOnlyValid": 19,
+  "withoutOnlyValid": 0,
+  "mcnemarP": 3.814697265625e-06,
+  "beatsBaseline": true,
   "real": false,
   "manifest": {
     "seed": 20261110,
@@ -93,11 +93,11 @@
     ],
     "scenariosSha256": "8d1cc76dc8b82c8ee06dd7e76c7bbb44f93090718adfce1ba040daabf646e655",
     "studentMessage": "Não sei por onde começar esta questão. Pode me ajudar?",
-    "commit": "ec48d10aeaf4a5754fa05759278912fc095718e2",
+    "commit": "87fbfd75b4f23ed162d23b5abefed8f853765770",
     "models": {
       "with": {
         "name": "hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M",
-        "digest": "867d22387fe57916afacff27079735a26afd3a3edf7c4f14620280bfcf34385d"
+        "digest": "74aa9c68fed4ce71339984a2a73d6b2bbf280654eb14e8643766443cf54f92de"
       },
       "without": {
         "name": "qwen3:1.7b",

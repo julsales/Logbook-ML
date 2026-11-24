@@ -26,3 +26,4 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0015](0015-silver-labels-only-test-the-pipeline.md) | Silver labels only test the pipeline | 2026-11-23 | Accepted |
 | [0016](0016-the-app-serves-the-best-of-n-candidates-with-a-fallback-to-the-original-question.md) | The app serves the best of N candidates, with a fallback to the original question | 2026-11-24 | Accepted |
 | [0017](0017-the-classifier-compares-six-families-against-an-area-and-batch-prior.md) | The classifier compares six families against an area and batch prior | 2026-11-24 | Accepted |
+| [0018](0018-the-socratic-model-trains-on-portuguese-conversations-generated-from-enem-questions.md) | The Socratic model trains on Portuguese conversations generated from ENEM questions | 2026-11-24 | Accepted |

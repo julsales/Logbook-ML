@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Gera conversas socráticas em português, ancoradas em questões reais do ENEM (RF09).
 
-O SocraticChat (facat/Socratic) é em inglês e não tem documento de apoio, e o modelo
-treinado nele perdeu para o base no eval com/sem (docs/README.md). Aqui cada conversa
+O app fala português e mostra ao tutor o documento da nota; por isso cada conversa
 parte de uma questão do ENEM mostrada ao tutor como o app mostra (system prompt, instrução
 socrática, aluno e a questão entre BEGIN_NOTE_DOCUMENT e END_NOTE_DOCUMENT), e o tutor só
 faz uma pergunta por vez, sem revelar a resposta.
