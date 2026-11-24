@@ -20,7 +20,7 @@ Treino e testes, também em Docker:
 ```bash
 docker compose run --rm treino      # treina o classificador do modelo ENEM com data/features.jsonl,
                                     # avalia com e sem o modelo e registra no MLflow
-docker compose run --rm testes      # testes Python e o notebook do Model Registry
+docker compose run --rm testes      # testes Python e os notebooks
 docker compose --profile gpu run --rm treino-socratico   # modelo socrático (GPU NVIDIA + NVIDIA Container Toolkit)
 ```
 
@@ -49,7 +49,7 @@ A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requis
 ```
 Logbook-ML/
 ├── data/          # dados e resultados: dataset do ENEM, planilhas de rotulagem, dataset rotulado, relatórios, rodadas congeladas
-├── notebooks/     # EDA e o notebook do Model Registry
+├── notebooks/     # EDA, treino do classificador e Model Registry (rodam no CI)
 ├── src/           # enem/ (treino do classificador), geracao/ (geração do dataset), socratic/, mlflow/, Dockerfile
 ├── dags/          # DAGs do Apache Airflow (a criar)
 ├── api/           # API de inferência (a criar)
@@ -76,7 +76,7 @@ Precisa de Python 3.11+.
 ```bash
 pip install -r requirements.txt   # ou src/mlflow/setup.sh para usar uma .venv
 src/enem/train.sh                 # treino do modelo ENEM
-src/testes.sh                     # testes Python e notebook
+src/testes.sh                     # testes Python e notebooks
 ```
 
 **Vindo da pasta `ml/` do Logbook?** Até 2026-11-16 esta trilha ficava em `ml/` no Logbook. O que estava no git já está aqui. Para trazer o que ficou só na sua máquina (workspace, downloads, modelos, pacotes do RAG e o banco do MLflow): `python3 src/mlflow/migrar_do_logbook.py --logbook ~/Github/Logbook`. O script copia (não apaga nada do Logbook), não sobrescreve arquivos daqui e corrige no banco do MLflow os caminhos dos artefatos. O `ml/.env` (chave da OpenRouter, que a geração de questões do Logbook lê daqui) copie à mão para `.env` aqui.
@@ -179,7 +179,7 @@ python3 src/mlflow/registry.py promover enem 1 Production
 mlflow models serve -m "models:/logbook-enem-validade/Production" -p 5001 --env-manager local
 ```
 
-**Notebook.** [`notebooks/registro-de-modelos.ipynb`](notebooks/registro-de-modelos.ipynb) segue as questões Q1 a Q8 da atividade. Enquanto não há treino real, ele roda em modo EXEMPLO, com um banco separado e dados fictícios. O CI (`.github/workflows/ci.yml`) executa o notebook e os testes Python.
+**Notebooks.** [`notebooks/eda.ipynb`](notebooks/eda.ipynb) é a análise exploratória do dataset do ENEM (10 visualizações). [`notebooks/treino-enem.ipynb`](notebooks/treino-enem.ipynb) roda e explica `src/enem/treino.py`: baselines, quatro famílias com busca de hiperparâmetros, holdout em 2024, k-fold e leave-one-group-out agrupados, com e sem o modelo e exportação. Sem `data/features.jsonl` ele usa atributos aleatórios (só exemplo, sem valor de resultado). [`notebooks/registro-de-modelos.ipynb`](notebooks/registro-de-modelos.ipynb) segue as questões Q1 a Q8 da atividade. Enquanto não há treino real, ele roda em modo EXEMPLO, com um banco separado e dados fictícios. O CI (`.github/workflows/ci.yml`) executa o notebook e os testes Python.
 
 **Do Registry para a release.** O app baixa os modelos do Hugging Face, sempre fixado numa tag (`v1`, `v2`, ...). O que vira release é sempre a versão em Production:
 
