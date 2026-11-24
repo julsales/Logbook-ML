@@ -198,7 +198,7 @@ def matriz(exemplos):
     return x, y
 
 
-def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="human"):
+def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="human", nomes=None):
     """Roda o experimento e devolve (relatório, classificador exportado).
 
     label_source diz de onde vêm os rótulos: "human" (duas pessoas, às cegas) ou "silver"
@@ -210,9 +210,10 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
     teste = [e for e in exemplos if e["split"] == SPLIT_TEST]
     if not dev or not teste:
         raise ValueError(f"preciso de exemplos de desenvolvimento e de teste, recebi {len(dev)} e {len(teste)}")
+    nomes = list(nomes or FEATURE_NAMES)
     for e in exemplos:
-        if len(e["features"]) != len(FEATURE_NAMES):
-            raise ValueError(f"{e.get('itemId')}: {len(e['features'])} atributos, esperava {len(FEATURE_NAMES)}")
+        if len(e["features"]) != len(nomes):
+            raise ValueError(f"{e.get('itemId')}: {len(e['features'])} atributos, esperava {len(nomes)}")
     grupos = [e["baseId"] for e in dev]
     if not 2 <= n_folds <= len(set(grupos)):
         raise ValueError(f"preciso de 2..{len(set(grupos))} folds para {len(set(grupos))} questões-base, recebi {n_folds}")
@@ -258,7 +259,7 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
                  "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn",
                  "labelSource": label_source, "finalResult": label_source == "human"}
     classificador = exportar(modelos[selecionado["family"]][0], selecionado["family"],
-                             selecionado["params"], selecionado["threshold"])
+                             selecionado["params"], selecionado["threshold"], nomes)
     return relatorio, classificador
 
 
@@ -295,13 +296,16 @@ def main(argv=None):
     ap.add_argument("--relatorio", type=Path, default=raiz / "validity-report.json")
     ap.add_argument("--avaliacao", type=Path, default=raiz / "enem-eval.json")
     ap.add_argument("--folds", type=int, default=5)
+    ap.add_argument("--nomes", type=Path, default=None,
+                    help="arquivo com um nome de atributo por linha, quando o features.jsonl traz mais que os 8 do app")
     ap.add_argument("--semente", type=int, default=SEMENTE)
     ap.add_argument("--label-source", choices=("human", "silver"), default="human",
                     help="silver = veredito do verificador, só para testar o pipeline (nunca é resultado)")
     args = ap.parse_args(argv)
 
     exemplos = ler_exemplos(args.features)
-    relatorio, classificador = treinar(exemplos, args.folds, args.semente, label_source=args.label_source)
+    relatorio, classificador = treinar(exemplos, args.folds, args.semente, label_source=args.label_source,
+                                       nomes=args.nomes.read_text(encoding="utf-8").split() if args.nomes else None)
     gravar(args.relatorio, relatorio)
     gravar(args.modelo, classificador)
 

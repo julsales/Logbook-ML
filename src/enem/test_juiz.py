@@ -1,6 +1,8 @@
 import json
+import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import juiz
@@ -95,42 +97,6 @@ class JulgarTest(unittest.TestCase):
         self.assertIn("Questão-base", chamadas[0])
 
 
-class AmostraEComparacaoTest(unittest.TestCase):
-    def test_amostra_e_estavel_e_intercala_areas_e_rotulos(self):
-        itens = [item(i, area=a, valido=v) for i, (a, v) in enumerate(
-            [(a, v) for a in ("humanas", "natureza") for v in (True, False) for _ in range(10)])]
-        a, b = juiz.amostrar(itens, 8), juiz.amostrar(list(reversed(itens)), 8)
-        self.assertEqual([i["itemId"] for i in a], [i["itemId"] for i in b])
-        self.assertEqual(len({(i["area"], i["questaoValida"]) for i in a}), 4)
-        self.assertEqual(len(juiz.amostrar(itens, 1000)), len(itens))
-
-    def test_kappa(self):
-        self.assertEqual(juiz.kappa([True, False, True, False], [True, False, True, False]), 1.0)
-        self.assertAlmostEqual(juiz.kappa([True, True, False, False], [True, False, True, False]), 0.0)
-        self.assertIsNone(juiz.kappa([True, True], [True, True]))
-
-    def test_comparar_conta_falhas_estabilidade_e_escolhe_o_estavel_e_concordante(self):
-        def linha(modelo, rep, k, p):
-            if p is None:
-                return {"itemId": f"i{k}", "judge": modelo, "run": rep, "erro": "x", "passes": None}
-            return {"itemId": f"i{k}", "judge": modelo, "run": rep, "criterios": {"independente": p},
-                    "concordaComComando": True, "mantemAArea": True, "copiaTexto": False, "passes": p}
-
-        def linhas(modelo, rep, passes):
-            return [linha(modelo, rep, k, p) for k, p in enumerate(passes)]
-        base = [True, False, True, False, True, False, True, False]
-        exec_ = {("a/ok", 1): linhas("a/ok", 1, base), ("a/ok", 2): linhas("a/ok", 2, base),
-                 ("b/par", 1): linhas("b/par", 1, base), ("b/par", 2): linhas("b/par", 2, base),
-                 ("c/instavel", 1): linhas("c/instavel", 1, base), ("c/instavel", 2): linhas("c/instavel", 2, [not p for p in base]),
-                 ("d/falha", 1): linhas("d/falha", 1, [None] * 8)}
-        r = juiz.comparar(exec_)
-        self.assertEqual(r["models"]["d/falha"]["failureRate"], 1.0)
-        self.assertEqual(r["models"]["c/instavel"]["stability"], 0.0)
-        self.assertEqual(r["models"]["a/ok"]["stability"], 1.0)
-        self.assertIn(juiz.escolher(r), ("a/ok", "b/par"))
-        self.assertNotEqual(juiz.escolher(r, referencia="a/ok"), "a/ok")
-
-
 class AtributosTest(unittest.TestCase):
     def test_troca_so_o_rotulo_e_tira_quem_ficou_sem_veredito(self):
         atributos = [{"itemId": f"i{k}", "features": [k], "invalid": False} for k in range(3)]
@@ -138,6 +104,14 @@ class AtributosTest(unittest.TestCase):
         novos = juiz.trocar_rotulos(atributos, rotulados)
         self.assertEqual([(n["itemId"], n["invalid"], n["features"]) for n in novos], [("i0", False, [0]), ("i2", True, [2])])
         self.assertTrue(all(n["labelSource"] == "silver" for n in novos))
+
+
+class ProvedorTest(unittest.TestCase):
+    def test_opencode_usa_a_chave_e_a_url_do_plano(self):
+        with mock.patch.dict(os.environ, {"OPENCODE_KEY": "k"}):
+            c = juiz._completador("m", None, "opencode")
+        self.assertIn("opencode.ai", c.url)
+        self.assertIn("x-opencode-session", c.cabecalhos)
 
 
 class RotularTest(unittest.TestCase):
@@ -161,7 +135,7 @@ class RotularTest(unittest.TestCase):
             juiz.gravar_jsonl(d / "itens.jsonl", [item(1), item(2)])
             juiz.gravar_jsonl(d / "base.jsonl", [BASE])
             original = juiz._completador
-            juiz._completador = lambda modelo, env: Falso(veredito("B"))
+            juiz._completador = lambda modelo, env, provedor='openrouter': Falso(veredito("B"))
             try:
                 juiz.main(["rotular", "--modelo", "m/x", "--itens", str(d / "itens.jsonl"),
                            "--base", str(d / "base.jsonl"), "--saida", str(d / "out")])

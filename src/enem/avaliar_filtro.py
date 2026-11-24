@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -76,6 +77,11 @@ def pct(v, sinal=False):
     return "–" if v is None or np.isnan(v) else (f"{v:+.1%}" if sinal else f"{v:.1%}")
 
 
+def auc(invalida, proba):
+    """ROC-AUC de invalida contra a probabilidade; NaN com uma classe só."""
+    return float(roc_auc_score(invalida, proba)) if 0 < invalida.sum() < len(invalida) else float("nan")
+
+
 def ic(valores, nivel=0.95):
     v = np.array([x for x in valores if not np.isnan(x)])
     if not len(v):
@@ -104,14 +110,16 @@ def avaliar(exemplos, classificador, split="test", n_boot=1000, semente=SEMENTE)
     for nome, mascara in escopos.items():
         m = metricas_do_grupo(invalida[mascara], rejeitada[mascara])
         m["gain"] = m["validServedWith"] - m["validServedWithout"]
+        m["rocAuc"] = auc(invalida[mascara], proba[mascara])
         bases = sorted(set(base[mascara]))
         idx = [np.where(mascara & (base == b))[0] for b in bases]
-        amostras = {"validServedWith": [], "gain": [], "rejectionRate": []}
+        amostras = {"validServedWith": [], "gain": [], "rejectionRate": [], "rocAuc": []}
         for _ in range(n_boot):
             ii = np.concatenate([idx[s] for s in rng.integers(0, len(bases), len(bases))])
             r = metricas_do_grupo(invalida[ii], rejeitada[ii])
             amostras["validServedWith"].append(r["validServedWith"])
             amostras["rejectionRate"].append(r["rejectionRate"])
+            amostras["rocAuc"].append(auc(invalida[ii], proba[ii]))
             amostras["gain"].append(r["validServedWith"] - r["validServedWithout"])
         m["ci95"] = {k: ic(v) for k, v in amostras.items()}
         m["baseQuestions"] = len(bases)
@@ -153,9 +161,10 @@ def main(argv=None):
     print(f"{'escopo':12} {'geradas':>7} {'servidas':>8} {'sem modelo':>11} {'com modelo':>11} {'ganho':>8} {'rejeição':>9}   IC95% do ganho")
     for nome, m in resultado["scopes"].items():
         lo, hi = m["ci95"]["gain"] or (float("nan"), float("nan"))
+        alo, ahi = m["ci95"]["rocAuc"] or (float("nan"), float("nan"))
         print(f"{nome:12} {m['generated']:7d} {m['served']:8d} {pct(m['validServedWithout']):>11} "
               f"{pct(m['validServedWith']):>11} {pct(m['gain'], True):>8} {pct(m['rejectionRate']):>9}   "
-              f"[{pct(lo, True)}, {pct(hi, True)}]")
+              f"[{pct(lo, True)}, {pct(hi, True)}]   ROC-AUC {m['rocAuc']:.2f} [{alo:.2f}, {ahi:.2f}]")
     print(f"escreveu {a.saida}")
 
 

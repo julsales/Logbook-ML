@@ -1,6 +1,6 @@
 {
   "split": "test",
-  "classifier": "logistic_regression C=0.01",
+  "classifier": "logistic_regression C=1",
   "questions": 212,
   "invalid": 67,
   "withoutModel": {
@@ -10,11 +10,11 @@
   },
   "withModel": {
     "served": 80,
-    "invalidServed": 17,
-    "invalidRate": 0.2125
+    "invalidServed": 9,
+    "invalidRate": 0.1125
   },
-  "validKept": 0.43448275862068964,
-  "invalidBlocked": 0.746268656716418,
+  "validKept": 0.4896551724137931,
+  "invalidBlocked": 0.8656716417910447,
   "real": false,
   "labelSource": "silver"
 }

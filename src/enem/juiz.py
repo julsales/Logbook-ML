@@ -11,20 +11,16 @@ o pipeline, nunca são resultado e nunca se misturam com os rótulos humanos (AD
 
 Os prompts de geração (src/geracao/prompts.py) não mudam; este texto é só do juiz.
 
-Passos (a chave OPENROUTER_API_KEY ou OPENROUTER_KEY vem do ambiente ou do .env, e nunca é impressa):
-  python3 src/enem/juiz.py modelos --max-entrada 0.6 --max-saida 3          # recentes e baratos, da lista ao vivo
-  python3 src/enem/juiz.py julgar --modelo M --itens labelled-silver.jsonl --base base-questions.jsonl \
-      --amostra 60 --repeticoes 2 --saida data/silver/juizes
-  python3 src/enem/juiz.py comparar --pasta data/silver/juizes
-  python3 src/enem/juiz.py rotular --modelo M --itens labelled-silver.jsonl --base base-questions.jsonl \
-      --saida data/silver/lote-14b-juiz
-  python3 src/enem/juiz.py atributos --atributos data/silver/lote-14b/features.jsonl \
+Passos (a chave vem do ambiente ou do .env, nunca é impressa; --provedor opencode usa OPENCODE_KEY,
+o plano OpenCode Go; o padrão é OPENROUTER_API_KEY):
+  python3 src/enem/juiz.py rotular --modelo hy4-flash-free --provedor opencode --itens labelled-silver.jsonl \
+      --base base-questions.jsonl --saida data/silver/lote-14b-juiz
+  python3 src/enem/juiz.py atributos --atributos features-do-lote.jsonl \
       --rotulados data/silver/lote-14b-juiz/labelled-silver.jsonl --saida data/silver/lote-14b-juiz/features.jsonl
 """
 
 import argparse
 import json
-import random
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -89,21 +85,6 @@ def gravar_jsonl(caminho, linhas):
 
 def nome_de_arquivo(modelo):
     return modelo.replace("/", "_").replace(":", "_")
-
-
-def amostrar(itens, n, semente=SEMENTE):
-    """n itens estáveis entre juízes, intercalando (área, rótulo do verificador antigo)."""
-    grupos = {}
-    for item in sorted(itens, key=lambda i: i["itemId"]):
-        grupos.setdefault((item["area"], bool(item["questaoValida"])), []).append(item)
-    sorteio = random.Random(semente)
-    filas = [sorteio.sample(g, len(g)) for _, g in sorted(grupos.items())]
-    saida = []
-    while len(saida) < n and any(filas):
-        for fila in filas:
-            if fila and len(saida) < n:
-                saida.append(fila.pop())
-    return saida
 
 
 def documento(item, base):
@@ -171,66 +152,6 @@ def julgar_todos(completador, modelo, itens, bases, repeticao, trabalhadores=8):
         return list(pool.map(um, itens))
 
 
-# ---------------------------------------------------------------- comparação
-
-def kappa(a, b):
-    """Kappa de Cohen entre dois vetores booleanos; None quando indefinido."""
-    n = len(a)
-    if n == 0:
-        return None
-    observado = sum(x == y for x, y in zip(a, b)) / n
-    pa, pb = sum(a) / n, sum(b) / n
-    acaso = pa * pb + (1 - pa) * (1 - pb)
-    return None if acaso == 1 else (observado - acaso) / (1 - acaso)
-
-
-def comparar(execucoes, regra="humana"):
-    """execucoes: {(modelo, repeticao): [linhas]}. Compara taxa de falha, aprovação, estabilidade e kappa."""
-    por_modelo = {}
-    for (modelo, rep), linhas in sorted(execucoes.items()):
-        por_modelo.setdefault(modelo, {})[rep] = {l["itemId"]: l for l in linhas}
-    relatorio = {"rule": regra, "models": {}, "kappa": {}}
-    primeiros = {}
-    for modelo, reps in por_modelo.items():
-        todas = [l for r in reps.values() for l in r.values()]
-        ok = [l for l in todas if aprovado(l, regra) is not None]
-        item = {"calls": len(todas), "failureRate": 1 - len(ok) / len(todas) if todas else 0.0,
-                "passRate": sum(aprovado(l, regra) for l in ok) / len(ok) if ok else None}
-        if len(reps) >= 2:
-            a, b = (reps[k] for k in sorted(reps)[:2])
-            comuns = [i for i in a if i in b and aprovado(a[i], regra) is not None and aprovado(b[i], regra) is not None]
-            item["stability"] = sum(aprovado(a[i], regra) == aprovado(b[i], regra) for i in comuns) / len(comuns) if comuns else None
-        relatorio["models"][modelo] = item
-        primeiros[modelo] = reps[sorted(reps)[0]]
-    nomes = sorted(primeiros)
-    for i, x in enumerate(nomes):
-        for y in nomes[i + 1:]:
-            ver = lambda m, k: aprovado(primeiros[m][k], regra)
-            comuns = [k for k in primeiros[x] if k in primeiros[y] and ver(x, k) is not None and ver(y, k) is not None]
-            relatorio["kappa"][f"{x} | {y}"] = {
-                "n": len(comuns), "kappa": kappa([ver(x, k) for k in comuns], [ver(y, k) for k in comuns]),
-                "agreement": sum(ver(x, k) == ver(y, k) for k in comuns) / len(comuns) if comuns else None}
-    # concordância média de cada juiz com os outros: o mais "consensual" entre os candidatos
-    for modelo in nomes:
-        ks = [v["kappa"] for k, v in relatorio["kappa"].items() if modelo in k.split(" | ") and v["kappa"] is not None]
-        relatorio["models"][modelo]["meanKappaWithOthers"] = sum(ks) / len(ks) if ks else None
-    return relatorio
-
-
-def escolher(relatorio, referencia=None, falha_maxima=0.05, estabilidade_minima=0.85):
-    """Melhor juiz: válido (poucas falhas), estável entre repetições e o mais concordante com os outros.
-    O juiz de referência (o verificador antigo) fica de fora: é o que queremos substituir."""
-    candidatos = []
-    for modelo, m in relatorio["models"].items():
-        if modelo == referencia or m["failureRate"] > falha_maxima:
-            continue
-        if m.get("stability") is not None and m["stability"] < estabilidade_minima:
-            continue
-        candidatos.append((m["meanKappaWithOthers"] if m["meanKappaWithOthers"] is not None else -1.0,
-                           m.get("stability") or 0.0, modelo))
-    return max(candidatos)[2] if candidatos else None
-
-
 # ---------------------------------------------------------------- rotular
 
 def rotular(itens, julgamentos, modelo, regra="humana"):
@@ -258,62 +179,17 @@ def trocar_rotulos(atributos, rotulados):
 
 # ---------------------------------------------------------------- CLI
 
-def _completador(modelo, env):
+def _completador(modelo, env, provedor="openrouter"):
+    if provedor == "opencode":  # plano OpenCode Go: mesma API, outra URL e chave (OPENCODE_KEY)
+        return openrouter.OpenRouter(modelo, openrouter.ler_chave(env, openrouter.NOMES_OPENCODE), url=openrouter.URL_OPENCODE,
+                                     temperatura=0.0, max_tokens=8000,
+                                     cabecalhos={"x-opencode-session": "logbook-ml-juiz", "User-Agent": "logbook-ml/1.0"})
     return openrouter.OpenRouter(modelo, openrouter.ler_chave(env), temperatura=0.0, max_tokens=8000)
-
-
-def _cmd_modelos(args):
-    import datetime
-    import urllib.request
-    dados = json.load(urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=60))["data"]
-    linhas = []
-    for m in dados:
-        try:
-            pin, pout = (float(m["pricing"][k]) * 1e6 for k in ("prompt", "completion"))
-        except (KeyError, TypeError, ValueError):
-            continue
-        if pin <= args.max_entrada and pout <= args.max_saida and "text" in (m.get("architecture", {}).get("output_modalities") or ["text"]):
-            linhas.append((m.get("created") or 0, m["id"], pin, pout, "structured_outputs" in (m.get("supported_parameters") or [])))
-    for criado, i, pin, pout, estruturado in sorted(linhas, reverse=True)[:args.n]:
-        data = datetime.datetime.fromtimestamp(criado, datetime.timezone.utc).strftime("%Y-%m-%d")
-        print(f"{data} {i:50} entrada {pin:.3f} saida {pout:.3f} schema {'sim' if estruturado else 'nao'}")
-
-
-def _cmd_julgar(args):
-    itens = amostrar(ler_jsonl(args.itens), args.amostra) if args.amostra else ler_jsonl(args.itens)
-    bases = ler_jsonl(args.base)
-    completador = _completador(args.modelo, args.env)
-    for rep in range(1, args.repeticoes + 1):
-        linhas = julgar_todos(completador, args.modelo, itens, bases, rep, args.trabalhadores)
-        destino = Path(args.saida) / f"juiz-{nome_de_arquivo(args.modelo)}-r{rep}.jsonl"
-        gravar_jsonl(destino, linhas)
-        ok = [l for l in linhas if aprovado(l) is not None]
-        print(f"{args.modelo} r{rep}: {len(ok)}/{len(linhas)} julgados, aprova {sum(aprovado(l) for l in ok)}/{len(ok)} (regra humana), "
-              f"{sum(aprovado(l, 'estrita') for l in ok)}/{len(ok)} (estrita) -> {destino}")
-
-
-def _cmd_comparar(args):
-    execucoes = {}
-    for arq in sorted(Path(args.pasta).glob("juiz-*-r*.jsonl")):
-        linhas = ler_jsonl(arq)
-        if linhas:
-            execucoes[(linhas[0]["judge"], linhas[0]["run"])] = linhas
-    relatorio = comparar(execucoes, args.regra)
-    relatorio["chosen"] = escolher(relatorio, args.referencia)
-    relatorio["labelSource"] = "silver"
-    (Path(args.pasta) / "comparacao.json").write_text(json.dumps(relatorio, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{'juiz':48} {'falha':>6} {'aprova':>7} {'estab.':>7} {'kappa médio':>12}")
-    for modelo, m in relatorio["models"].items():
-        f = lambda v: "-" if v is None else f"{v:.2f}"
-        print(f"{modelo:48} {m['failureRate']:6.2f} {f(m['passRate']):>7} {f(m.get('stability')):>7} {f(m['meanKappaWithOthers']):>12}")
-    for par, v in relatorio["kappa"].items():
-        print(f"  kappa {par}: {v['kappa'] if v['kappa'] is None else round(v['kappa'], 2)} (concordância {v['agreement']}, n={v['n']})")
-    print("escolhido:", relatorio["chosen"])
 
 
 def _cmd_rotular(args):
     itens, bases = ler_jsonl(args.itens), ler_jsonl(args.base)
-    completador = _completador(args.modelo, args.env)
+    completador = _completador(args.modelo, args.env, args.provedor)
     linhas = julgar_todos(completador, args.modelo, itens, bases, 1, args.trabalhadores)
     saida = Path(args.saida)
     gravar_jsonl(saida / "judgements.jsonl", linhas)
@@ -337,34 +213,21 @@ def _cmd_atributos(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    m = sub.add_parser("modelos", help="lista os modelos mais recentes até um preço")
-    m.add_argument("--max-entrada", type=float, default=0.6)
-    m.add_argument("--max-saida", type=float, default=3.0)
-    m.add_argument("-n", type=int, default=40)
-    for nome in ("julgar", "rotular"):
-        p = sub.add_parser(nome)
-        p.add_argument("--modelo", required=True)
-        p.add_argument("--itens", type=Path, required=True, help="labelled-silver.jsonl")
-        p.add_argument("--base", type=Path, required=True, help="base-questions.jsonl")
-        p.add_argument("--saida", type=Path, required=True)
-        p.add_argument("--env", default=None, help="arquivo .env com a chave (padrão: .env da raiz)")
-        p.add_argument("--trabalhadores", type=int, default=8)
-        if nome == "rotular":
-            p.add_argument("--regra", choices=REGRAS, default="humana")
-        if nome == "julgar":
-            p.add_argument("--amostra", type=int, default=0, help="n itens fixos (0 = todos)")
-            p.add_argument("--repeticoes", type=int, default=1)
+    p = sub.add_parser("rotular")
+    p.add_argument("--modelo", required=True)
+    p.add_argument("--itens", type=Path, required=True, help="labelled-silver.jsonl")
+    p.add_argument("--base", type=Path, required=True, help="base-questions.jsonl")
+    p.add_argument("--saida", type=Path, required=True)
+    p.add_argument("--env", default=None, help="arquivo .env com a chave (padrao: .env da raiz)")
+    p.add_argument("--trabalhadores", type=int, default=8)
+    p.add_argument("--provedor", choices=("openrouter", "opencode"), default="openrouter")
+    p.add_argument("--regra", choices=REGRAS, default="humana")
     a = sub.add_parser("atributos", help="troca os rótulos de um features.jsonl pelos do juiz, sem recalcular embeddings")
     a.add_argument("--atributos", type=Path, required=True, help="features.jsonl do lote")
     a.add_argument("--rotulados", type=Path, required=True, help="labelled-silver.jsonl do juiz")
     a.add_argument("--saida", type=Path, required=True)
-    c = sub.add_parser("comparar")
-    c.add_argument("--pasta", type=Path, required=True)
-    c.add_argument("--referencia", default=None, help="juiz que está sendo substituído; não pode ser escolhido")
-    c.add_argument("--regra", choices=REGRAS, default="humana")
     args = ap.parse_args(argv)
-    {"modelos": _cmd_modelos, "julgar": _cmd_julgar, "comparar": _cmd_comparar, "rotular": _cmd_rotular,
-     "atributos": _cmd_atributos}[args.cmd](args)
+    {"rotular": _cmd_rotular, "atributos": _cmd_atributos}[args.cmd](args)
 
 
 if __name__ == "__main__":
