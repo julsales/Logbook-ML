@@ -32,7 +32,7 @@ O treino do ENEM precisa de `data/features.jsonl`, os atributos das questões ro
 
 | Parte | Linguagem | Onde | Por quê |
 | --- | --- | --- | --- |
-| Treino do classificador `questao_valida` do modelo ENEM: baselines, Regressão Logística, KNN, Árvore de Decisão e Random Forest, holdout 2024, k-fold agrupado e leave-one-group-out | Python (scikit-learn) | `src/enem/` | `treino.py` lê `data/features.jsonl` e exporta `data/validity-model.json` no formato que o app lê (`exportar.py`). |
+| Treino do classificador `questao_valida` do modelo ENEM: baselines, Regressão Logística, KNN, Árvore de Decisão, Random Forest, LightGBM e XGBoost, holdout 2024, k-fold agrupado e leave-one-group-out | Python (scikit-learn) | `src/enem/` | `treino.py` lê `data/features.jsonl` e exporta `data/validity-model.json` no formato que o app lê (`exportar.py`). |
 | Treino do modelo socrático | Python | `src/socratic/` | É um ajuste fino (QLoRA) de um modelo de linguagem, e as ferramentas para isso (PyTorch, Transformers, PEFT) só existem em Python. |
 | Registro, versões e deploy dos modelos (MLflow) | Python | `src/mlflow/`, `notebooks/` | O MLflow lê os relatórios JSON do treino e os resultados que o Logbook exporta. |
 | Dashboard das métricas | Python | `app/` | Gráficos e planilhas com Streamlit e Plotly. |
@@ -102,7 +102,7 @@ Com `data/features.jsonl` (no Logbook: `go run ./cmd/logbook-ml classify-feature
 docker compose run --rm treino   # ou src/enem/train.sh
 ```
 
-Compara os baselines (classe majoritária e regra de similaridade) com Regressão Logística, KNN, Árvore de Decisão e Random Forest. A busca em grade usa k-fold agrupado (5 folds; as questões da mesma questão-base ficam no mesmo fold) no desenvolvimento, a escolha é só pela validação cruzada, o modelo escolhido ganha também uma estimativa leave-one-group-out, e 2024 é o teste único. Grava `data/validity-report.json`, `data/validity-model.json` (o classificador no formato do app) e `data/enem-eval.json` (com e sem o modelo), congela os resultados em `data/evals/enem/<data>-train/` e registra no MLflow. Para publicar, siga "Publishing the predictive models" em `docs/README.md`.
+Compara os baselines (classe majoritária e regra de similaridade) com Regressão Logística, KNN, Árvore de Decisão, Random Forest, LightGBM e XGBoost, e mostra se o modelo passa de um baseline que só conhece a taxa de inválidas de cada área em cada lote (`priorBaseline` no relatório). A busca em grade usa k-fold agrupado (5 folds; as questões da mesma questão-base ficam no mesmo fold) no desenvolvimento, a escolha é só pela validação cruzada, o modelo escolhido ganha também uma estimativa leave-one-group-out, e 2024 é o teste único. Grava `data/validity-report.json`, `data/validity-model.json` (o classificador no formato do app) e `data/enem-eval.json` (com e sem o modelo), congela os resultados em `data/evals/enem/<data>-train/` e registra no MLflow. Para publicar, siga "Publishing the predictive models" em `docs/README.md`.
 
 ### Modelo socrático (Python)
 

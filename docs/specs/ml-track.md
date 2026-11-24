@@ -11,8 +11,8 @@ The ML track has two fronts. Both run locally through Ollama and every reported 
 - **Generation:** each base question produces exactly three derived questions. They are ENEM-style multiple choice "sibling items": the base question's support text, a new command and five alternatives A–E with one key ([ADR 0004](../decisions/0004-derived-questions-are-multiple-choice.md)). The dataset is generated offline with `qwen3:14b` through OpenRouter and checked by the `deepseek/deepseek-v4.1-flash-1017` verifier; `qwen3:4b` is kept for comparison ([ADR 0007](../decisions/0007-derived-questions-are-sibling-items-generated-with-qwen3-14b.md)). In the app, the student's chat model generates them locally.
 - **Target variable:** `questao_valida` (binary, human label) is 1 only when the answer does not contradict the base question's answer key, the question covers the same content, it is answerable without seeing the base question, and it has a single correct answer.
 - **Data split:** development is 2009–2017, 2022, 2023 and 2025; the test set is 2024, the single held-out edition, evaluated exactly once after model selection. Cross-validation is 5-fold grouped by base question on the development editions only, and the chosen model also gets a leave-one-group-out estimate. No shuffling across editions.
-- **Classifier:** binary classification over features derived from the submodel's embeddings (for example similarity to the stem and to the correct alternative). Logistic Regression, KNN, Decision Tree and Random Forest are compared against two baselines.
-- **Use in the app:** approved derived questions feed the quiz (decoupled from flashcards) and become flashcards reviewed with FSRS. Questions rejected by the classifier are filtered before reaching the quiz or flashcards.
+- **Classifier:** binary classification over 8 features derived from the submodel's embeddings (for example similarity to the stem and to the correct alternative) plus 34 lexical features of the question text (command form, alternative lengths and overlap, support of the answer in the base text, area). No feature comes from a judge or from any model that produces the label. Six families are compared: Logistic Regression, KNN, Decision Tree, Random Forest, **LightGBM** and **XGBoost**, against two baselines (majority class and the similarity rule) and an area-and-batch prior that only knows each (area, batch) invalid rate ([ADR 0017](../decisions/0017-the-classifier-compares-six-families-against-an-area-and-batch-prior.md)). The family and the threshold are chosen on the development editions only; the 2024 test set is read to report, never to decide.
+- **Use in the app (Best-of-N):** for each base question the app generates N = 3 candidates, the classifier scores them, and the app serves the one with the lowest P(invalid), only if it is below the model's threshold; otherwise it serves the original ENEM question. The served question feeds the quiz (decoupled from flashcards) and becomes a flashcard reviewed with FSRS. Without the ENEM model the app serves a generated candidate unfiltered ([ADR 0016](../decisions/0016-the-app-serves-the-best-of-n-candidates-with-a-fallback-to-the-original-question.md)).
 - **Student performance:** FSRS retrievability is the learner signal; quiz accuracy per ENEM area complements it. There is no simulator.
 
 ## Front B — Socratic model
@@ -43,8 +43,10 @@ The app ships no ML dataset and never downloads one. Each front reaches the app 
 | Generation | Valid format (command, five alternatives A–E, one key) | ≥ 95% of generations |
 | Generation | Diversity: triples without near-duplicates | ≥ 90% of triples |
 | Labelling | Cohen's kappa between raters | κ ≥ 0.60 |
-| Classifier | F1 of the invalid class (primary) | beats both baselines on 2024 test |
-| Classifier | Precision, recall, PR-AUC, Brier score | invalid-class recall ≥ 0.80 |
+| Classifier | F1 of the invalid class (primary) | beats both baselines and the area-and-batch prior in development CV; reported on 2024 test |
+| Classifier | Precision, recall, PR-AUC, ROC-AUC with bootstrap CI, Brier score | invalid-class recall ≥ 0.80 |
+| Classifier | ROC-AUC over the area-and-batch prior (CV), per batch | ≥ +0.03, else the report flags `noSignalBeyondPrior` |
+| Filter | Valid rate among served questions with vs without the model, Best-of-N valid rate and fallback rate, per area and per batch | gain with 95% CI above zero |
 | Student | FSRS log loss in temporal order | lower than a constant prediction |
 | Student | Retention, mean retrievability, quiz accuracy per area | descriptive |
 | Socratic | Valid Socratic turn rate: asks a question, does not reveal the answer, in Portuguese (primary) | above baseline, McNemar p < 0.05 |
@@ -62,9 +64,9 @@ LLM-as-judge is not used for RAG metrics; human judgement replaces it.
 | RF01 | Import ENEM questions and retrieve them through the submodel | MUST | 1,662 text-only questions with area; Hit@8 ≥ 0.80 |
 | RF02 | Generate three derived questions per base question with the local LLM | MUST | format and diversity within targets |
 | RF03 | Label derived questions by the Front A criteria | MUST | two human raters, κ ≥ 0.60 |
-| RF04 | Compare baselines, Logistic Regression, KNN, Decision Tree, Random Forest | MUST | beats baselines on 2024 test |
+| RF04 | Compare baselines, Logistic Regression, KNN, Decision Tree, Random Forest, LightGBM, XGBoost | MUST | beats baselines and the area-and-batch prior in development CV; 2024 test only reported |
 | RF05 | Feed the quiz with multiple-choice derived questions, decoupled from flashcards | MUST | quiz works with ENEM questions |
-| RF06 | Filter classifier-rejected questions in the app | MUST (cut) | filter before quiz and flashcards |
+| RF06 | Serve the best of N candidates and fall back to the original ENEM question when none passes | MUST (cut) | Best-of-N before quiz and flashcards; never serve a rejected candidate |
 | RF07 | Turn approved questions into FSRS-reviewed flashcards | MUST | review history per area |
 | RF08 | Evaluate RAG with the metrics above | MUST | retrieval, faithfulness, citation, relevance report |
 | RF09 | Prepare SocraticChat and fine-tune the Socratic model | MUST | plausibility passed; model in Ollama |
