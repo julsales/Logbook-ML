@@ -3,4 +3,5 @@
 # Build a partir da raiz do repositório (o compose já faz isso).
 FROM python:3.12-slim-bookworm
 COPY src/mlflow/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY api/requirements.txt /tmp/api-requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt -r /tmp/api-requirements.txt
