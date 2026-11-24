@@ -58,8 +58,9 @@ def anos(texto):
 
 
 def amostra_cmd(a):
-    divisoes = amostra.montar_divisoes(amostra.ler_questoes(a.enem), anos(a.dev_anos), anos(a.teste_anos),
-                                       a.dev, a.teste, a.semente)
+    divisoes = amostra.montar_divisoes(
+        amostra.ler_questoes(a.enem), anos(a.dev_anos), anos(a.teste_anos), a.dev, a.teste, a.semente,
+        amostra.interpretar_cotas(a.dev_por_area), amostra.interpretar_cotas(a.teste_por_area))
     pathlib.Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
     with open(a.saida, "w", encoding="utf-8") as f:
         for d in divisoes:
@@ -133,6 +134,21 @@ def verificar_cmd(a):
     print(f"verificadas {len(tarefas)} gerações em {a.saida}")
 
 
+def selecionar_cmd(a):
+    geracoes = ler_jsonl(a.entrada)
+    escolhidas = amostra.selecionar_itens(geracoes, a.por_area, a.semente)
+    pathlib.Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
+    with open(a.saida, "w", encoding="utf-8") as f:
+        for g in escolhidas:
+            f.write(json.dumps(g, ensure_ascii=False) + "\n")
+    contagem = collections.Counter()
+    for g in escolhidas:
+        contagem[g["area"]] += len(g["pairs"])
+    for area, n in sorted(contagem.items()):
+        print(f"{area:<12}{n}")
+    print(f"{sum(contagem.values())} itens em {len(escolhidas)} gerações, gravados em {a.saida}")
+
+
 def relatorio_cmd(a):
     geracoes = ler_jsonl(a.entrada)
     por_area = collections.defaultdict(lambda: [0, 0, 0])
@@ -163,6 +179,8 @@ def main(argv=None):
     s.add_argument("--dev", type=int, default=100)
     s.add_argument("--teste", type=int, default=48)
     s.add_argument("--semente", type=int, default=20261020)
+    s.add_argument("--dev-por-area", default="", help="cotas de dev por área, ex.: humanas=80,linguagens=80,natureza=40,matematica=34 (vale no lugar de --dev)")
+    s.add_argument("--teste-por-area", default="", help="cotas de teste por área (vale no lugar de --teste)")
     s.set_defaults(funcao=amostra_cmd)
 
     g = sub.add_parser("gerar", help="gera 3 itens A-E por questão-base")
@@ -185,6 +203,13 @@ def main(argv=None):
     v.add_argument("--workers", type=int, default=2)
     v.add_argument("--env", default=None)
     v.set_defaults(funcao=verificar_cmd)
+
+    c = sub.add_parser("selecionar", help="fica com até N itens aprovados por área, para a rotulagem")
+    c.add_argument("--entrada", default=str(PASTA / "derived-verified.jsonl"))
+    c.add_argument("--saida", default=str(PASTA / "derived-selected.jsonl"))
+    c.add_argument("--por-area", type=int, default=100)
+    c.add_argument("--semente", type=int, default=20261020)
+    c.set_defaults(funcao=selecionar_cmd)
 
     r = sub.add_parser("relatorio", help="contagens por área e motivo de descarte")
     r.add_argument("--entrada", default=str(PASTA / "derived-verified.jsonl"))
