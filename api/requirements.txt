@@ -1,0 +1,4 @@
+# API de inferência (src/mlflow/requirements.txt traz MLflow e SQLAlchemy).
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1  # só para os testes (TestClient)

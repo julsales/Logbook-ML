@@ -44,6 +44,18 @@ services:
       # Os relatórios do treino e os resultados que o Logbook exporta, só leitura.
       - ./data:/data:ro
 
+  # API de inferência (POST /predict, GET /predictions): o classificador em Production no
+  # Model Registry (mlruns/), a mesma conta do app. Sem modelo registrado, responde 503.
+  api:
+    <<: *repo
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: logbook-ml-api
+    command: sh -c "uvicorn main:app --app-dir api --host 0.0.0.0 --port 8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+
   # Treino do classificador questao_valida: só Python, a partir de
   # data/features.jsonl (que o Logbook escreve). Não precisa do Logbook nem do Ollama.
   treino:
