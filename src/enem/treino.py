@@ -14,7 +14,8 @@ Regressão Logística, KNN, Árvore de Decisão e Random Forest:
   da mesma questão-base sempre no mesmo fold, para a busca em grade e o
   limiar de decisão;
 - leave-one-group-out (deixa uma questão-base de fora por vez) no
-  desenvolvimento, como estimativa extra do modelo escolhido.
+  desenvolvimento, como estimativa extra da melhor configuração de cada família
+  (`logo` no relatório; a grade inteira fica em `grid`).
 
 O modelo escolhido pela validação cruzada sai em data/validity-model.json,
 no formato que o app lê (validity.Classifier). O Logbook empacota esse
@@ -219,20 +220,28 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
     x_dev, y_dev = matriz(dev)
     x_teste, y_teste = matriz(teste)
     folds = folds_agrupados(grupos, n_folds, semente)
+    # Leave-one-group-out: cada questão-base fica de fora uma vez.
+    logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
 
     resultados, modelos = [], {}
     for familia in familias_ or familias(semente):
-        melhor = None
+        melhor, grade = None, []
         for params, fabrica in familia["configs"]:
             r = validar(fabrica, x_dev, y_dev, folds, not familia["baseline"])
+            grade.append({"params": params, "cvF1Mean": r["cvF1Mean"], "cvF1Std": r["cvF1Std"],
+                          "threshold": r["threshold"]})
             if melhor is None or r["cvF1Mean"] > melhor[1]["cvF1Mean"]:
                 melhor = (params, r, fabrica)
         params, r, fabrica = melhor
         modelo = fabrica().fit(x_dev, y_dev)
         proba_teste = modelo.predict_proba(x_teste)[:, 1]
         resultado = {"family": familia["nome"], "baseline": familia["baseline"], "params": params, **r,
-                     "test": metricas(y_teste, proba_teste, r["threshold"]),
+                     "grid": grade, "test": metricas(y_teste, proba_teste, r["threshold"]),
                      "beatsBaselines": False, "meetsRecall": False}
+        if not familia["baseline"]:
+            # LOO agrupado da melhor configuração de cada família, comparável ao k-fold.
+            oof = fora_do_fold(fabrica, x_dev, y_dev, logo_folds)
+            resultado["logo"] = metricas(y_dev, oof, r["threshold"])
         resultados.append(resultado)
         modelos[familia["nome"]] = (modelo, fabrica)
 
@@ -246,12 +255,6 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
         # A escolha usa só a validação cruzada, nunca a edição de teste.
         if r["cvF1Mean"] > melhor_cv:
             selecionado, melhor_cv = r, r["cvF1Mean"]
-
-    # Leave-one-group-out do escolhido: cada questão-base fica de fora uma vez.
-    logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
-    _, fabrica = modelos[selecionado["family"]]
-    oof = fora_do_fold(fabrica, x_dev, y_dev, logo_folds)
-    selecionado["logo"] = metricas(y_dev, oof, selecionado["threshold"])
 
     relatorio = {"devExamples": len(dev), "testExamples": len(teste), "folds": n_folds, "seed": semente,
                  "results": resultados, "selected": selecionado["family"],

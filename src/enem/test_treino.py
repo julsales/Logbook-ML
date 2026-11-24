@@ -31,6 +31,11 @@ class TreinoTest(unittest.TestCase):
         nao_baselines = [r for r in relatorio["results"] if not r["baseline"]]
         self.assertEqual(escolhido["cvF1Mean"], max(r["cvF1Mean"] for r in nao_baselines))
         self.assertIn("logo", escolhido)
+        for r in relatorio["results"]:
+            self.assertEqual("logo" in r, not r["baseline"])
+            self.assertIn(r["params"], [g["params"] for g in r["grid"]])
+        grade_rf = next(r for r in relatorio["results"] if r["family"] == "random_forest")["grid"]
+        self.assertEqual(len(grade_rf), 4)
         self.assertEqual(classificador["family"], relatorio["selected"])
         self.assertEqual(classificador["featureNames"], FEATURE_NAMES)
         self.assertGreater(escolhido["test"]["f1"], 0.6)
