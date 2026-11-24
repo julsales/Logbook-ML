@@ -1,6 +1,7 @@
 """Inferência em lote pela API: lê arquivos novos de uma caixa de entrada e grava os resultados.
 
-Usado pela DAG inferencia_enem. Cada linha de entrada é {"itemId": "...", "features": [8 números]},
+Usado pela DAG inferencia_enem. Cada linha de entrada é {"itemId": "...", "features": [8 números]} (e, se o modelo usa os atributos lexicais,
+"item" e "base" com o texto do item e da questão-base, de onde a API os calcula),
 o que o `classify-features` do Logbook escreve. O arquivo processado vai para `processados/`,
 para não ser lido duas vezes. Só biblioteca padrão (a DAG roda no Airflow, que não precisa do scikit-learn aqui).
 """
@@ -33,7 +34,9 @@ def processar(caixa, saida, api, postar=postar_http):
                 continue
             try:
                 item = json.loads(texto)
-                resp = postar(api, "/predict", {"itemId": item.get("itemId"), "features": item["features"]})
+                corpo = {"itemId": item.get("itemId"), "features": item["features"]}
+                corpo.update({k: item[k] for k in ("item", "base") if item.get(k) is not None})
+                resp = postar(api, "/predict", corpo)
                 linhas.append(resp)
             except (OSError, ValueError, KeyError, urllib.error.URLError) as erro:
                 erros += 1

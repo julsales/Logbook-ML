@@ -23,6 +23,14 @@ from models import FEATURE_NAMES, ValidityClassifier  # noqa: E402
 REGISTRY_NAME = "logbook-enem-validade"
 
 
+def atributos_lexicais(item, base):
+    """Os atributos lexicais (src/enem/atributos_lexicais.py) de um item derivado e da sua questão-base."""
+    sys.path.insert(0, str(REPO / "src" / "enem"))
+    import atributos_lexicais as lexicais
+
+    return lexicais.atributos(item, base)
+
+
 class Predictor:
     """Devolve (p_invalida, invalida) para uma lista de atributos."""
 
@@ -73,11 +81,40 @@ class Predictor:
                 return cls.from_file(padrao)
             raise RuntimeError(f"sem modelo: {erro}; defina VALIDITY_MODEL_PATH ou treine e registre") from erro
 
-    def predict(self, features):
-        if len(features) != len(FEATURE_NAMES):
-            raise ValueError(f"esperava {len(FEATURE_NAMES)} atributos ({', '.join(FEATURE_NAMES)}), recebi {len(features)}")
-        invalida, p = self.classifier.invalid([float(v) for v in features])
-        return float(p), bool(invalida)
+    @property
+    def feature_names(self):
+        """Os atributos que o modelo espera, na ordem: os do próprio modelo (featureNames) ou os 8 de embedding."""
+        return list(self.classifier.data.get("featureNames") or FEATURE_NAMES)
+
+    def completar(self, features, item=None, base=None):
+        """Vetor completo do modelo. Se o modelo usa os atributos lexicais e a chamada trouxe só os 8 de embedding,
+        calcula os lexicais a partir do texto do item (`item`) e da questão-base (`base`)."""
+        features = [float(v) for v in features]
+        if len(features) == len(FEATURE_NAMES) < len(self.feature_names) and item and base:
+            try:
+                features += atributos_lexicais(item, base)
+            except (KeyError, ValueError, IndexError, TypeError) as erro:
+                raise ValueError(f"não consegui calcular os atributos lexicais do item: {erro!r}") from erro
+        return features
+
+    def predict(self, features, item=None, base=None):
+        """(p_invalida, invalida, vetor completo usado)."""
+        features = self.completar(features, item, base)
+        nomes = self.feature_names
+        if len(features) != len(nomes):
+            raise ValueError(f"esperava {len(nomes)} atributos ({', '.join(nomes)}), recebi {len(features)}")
+        invalida, p = self.classifier.invalid(features)
+        return float(p), bool(invalida), features
+
+    @staticmethod
+    def melhor_de_n(probas, limiar):
+        """Best-of-N (ADR 0016): o índice da candidata de menor P(inválida) (empate: a primeira) e se ela passa do
+        limiar. Se nenhuma passa, o app serve a questão original do ENEM (chosenIndex None)."""
+        if not probas:
+            raise ValueError("preciso de ao menos uma candidata")
+        melhor = min(range(len(probas)), key=lambda i: (probas[i], i))
+        servida = probas[melhor] < limiar
+        return (melhor if servida else None), not servida
 
 
 class Store:
