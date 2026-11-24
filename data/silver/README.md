@@ -30,9 +30,15 @@ NOME=final-silver src/enem/avaliar_filtro.sh data/silver/lote-14b-py-juiz
 
 Os rótulos commitados de `lote-14b-juiz` e `lote-py-juiz` vieram de `tencent/hy4-flash` pela OpenRouter; `hy4-flash-free` pela OpenCode Go deu o mesmo veredito em 24 de 24 itens de uma amostra, então é o caminho barato para repetir.
 
-### Resultado no teste de 2024 (212 itens silver)
+### Resultado (212 itens silver no teste de 2024, só relatado)
 
-ROC-AUC 0,77 (IC95% 0,68 a 0,85); questões válidas servidas sobem de 68,4% para 88,8% (+20,4 pontos, IC95% +12,4 a +28,4), rejeitando 62%. Na validação cruzada agrupada por questão-base (589 itens de 2025, 5 dobras, média de 3 sorteios) o ROC-AUC é 0,74. Por área, matemática 0,90 e linguagens 0,76; natureza 0,66 e humanas 0,45 (sem sinal). O limiar é o da regra do projeto (recall de inválidas ≥ 0,8), por isso a rejeição é alta.
+Famílias comparadas: regressão logística, KNN, árvore, floresta, LightGBM e XGBoost, mais a maioria e a regra de similaridade. A escolha é só pela validação cruzada agrupada por questão-base nos 589 itens de desenvolvimento (5 dobras, uma semente); o teste de 2024 não decide nada. Ganhou a regressão logística (C = 1), com ROC-AUC de CV 0,72. Os modelos de boosting ficaram um pouco abaixo (F1 de CV 0,46 contra 0,49) com esse tamanho de amostra.
+
+No teste de 2024: ROC-AUC 0,77 (IC95% 0,68 a 0,85); questões válidas servidas sobem de 68,4% para 88,2% (+19,8 pontos, IC95% +11,7 a +28,0), rejeitando 64%. Por área, matemática 0,90, linguagens 0,76, natureza 0,66 e humanas 0,45 (sem sinal). O limiar é o da regra do projeto (recall de inválidas ≥ 0,8), por isso a rejeição é alta.
+
+**Cuidado com a leitura.** Um baseline que não lê o texto e só conhece a taxa de inválidas de cada área em cada lote chega a ROC-AUC 0,68 na CV e 0,76 no teste. O modelo passa dele por 0,04 na CV e por 0,01 no teste, então boa parte do 0,77 é composição de área e lote (os dois lotes foram gerados por versões diferentes do gerador e têm taxas diferentes de inválidas). Por lote, no teste: lote-14b ROC-AUC 0,76 e ganho de +25,1 pontos; lote-py (gerador mais novo) ROC-AUC 0,64 (IC95% 0,43 a 0,85) e ganho de +5,0 pontos (IC95% −1,0 a +10,9), sem diferença clara de zero. O `validity-report.json` traz esse baseline e o diagnóstico `noSignalBeyondPrior`.
+
+**Best-of-N (o uso no app).** Cada questão-base tem N candidatas (3 no lote-14b, 1,9 em média no lote-py); o classificador escolhe a de menor probabilidade de inválida e, se ela ainda passa do limiar, o app serve a questão original do ENEM. Nas 71 questões-base do teste: a escolhida é válida em 81,7% dos casos contra 72,6% de uma candidata sorteada (+9,1 pontos), com 38% de queda para a questão original; contando a original como válida, 94,4% do que o aluno vê é válido. Por lote: +14,2 pontos no lote-14b e +4,6 no lote-py. O arquivo `filtro-eval.json` guarda os ICs.
 
 O modelo usa 8 atributos de embedding e 34 lexicais de `atributos_lexicais.py` (forma do comando, comprimento e sobreposição das alternativas, apoio da resposta no texto-base, área). Nenhum atributo vem do juiz, porque o rótulo vem dele. O app (Go) só calcula os 8 de embedding: para usar este modelo, os lexicais precisam ser portados para `internal/ml` com um teste de paridade (`paridade.py`).
 
@@ -42,6 +48,6 @@ O modelo usa 8 atributos de embedding e 34 lexicais de `atributos_lexicais.py` (
 - A primeira versão do prompt pôs "comando cortado" dentro de `independente` (que para as pessoas é "se resolve sozinha") e reprovava 75 a 80% por isso; o comando completo passou a ser o critério `concorda_com_comando`.
 - A regra estrita aprova só 38 dos 438 itens do lote-14b, porque ele foi gerado antes da correção de concordância do comando com as alternativas.
 - Segundo juiz `glm-5.3-flash` (OpenCode): concorda 82% com o `hy4-flash` e é mais permissivo (77% de válidos no lote-14b). Rótulo por consenso dos dois ficou mais difícil de aprender (ROC-AUC de CV 0,70 contra 0,74), então ficou o `hy4-flash` sozinho.
-- O lote-py sozinho não tem sinal (ROC-AUC de CV 0,52, p = 0,61): só 15% dos itens são inválidos depois do filtro do DeepSeek. Junto com o lote-14b, o ROC-AUC de CV cai de 0,75 (só 14b, com 8 atributos) para 0,68, e os atributos lexicais o levam a 0,74.
-- Seis atributos lexicais a mais (primeira palavra comum, infinitivos, forma do comando) não melhoraram. Um atributo extra "um segundo modelo resolve a questão sem ver o gabarito" (`deepseek-v4.1-flash`, acerta o gabarito em 94%) levou o teste a 0,81, mas pede uma chamada de LLM por questão e o app não tem como calculá-lo, então ficou fora.
-
+- O lote-py sozinho não tem sinal (ROC-AUC de CV 0,52, p = 0,61): só 15% dos itens são inválidos depois do filtro do DeepSeek. Junto com o lote-14b e só com os 8 atributos de embedding, o ROC-AUC de CV cai de 0,75 (só 14b) para 0,68; com os lexicais volta a 0,72 a 0,74, conforme o sorteio das dobras.
+- Seis atributos lexicais a mais (primeira palavra comum, infinitivos, forma do comando) não melhoraram. Um atributo extra "um segundo modelo resolve a questão sem ver o gabarito" (`deepseek-v4.1-flash`, acerta o gabarito em 94%) melhorou o ROC-AUC, mas a medida foi olhando o teste, que não deve decidir nada, e ele pede uma chamada de LLM por questão que o app não tem como calcular; ficou fora.
+- LightGBM e XGBoost entraram na comparação por pedido do projeto; com 589 itens de desenvolvimento e 42 atributos não passaram da regressão logística na CV.

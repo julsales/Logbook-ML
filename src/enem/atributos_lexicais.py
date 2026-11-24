@@ -110,8 +110,9 @@ def atributos(item, base):
     ]
 
 
-def aumentar(linhas, itens, bases):
-    """Junta, por itemId, os atributos lexicais ao vetor de cada linha. Linhas sem item saem."""
+def aumentar(linhas, itens, bases, lote=""):
+    """Junta, por itemId, os atributos lexicais ao vetor de cada linha e marca o lote de origem.
+    Linhas sem item saem. O lote nao entra no vetor: serve ao baseline area x lote e ao relatorio por lote."""
     por_item = {i["itemId"]: i for i in itens}
     por_base = {b["question"]["id"]: b["question"] for b in bases}
     saida = []
@@ -120,6 +121,7 @@ def aumentar(linhas, itens, bases):
         if item is None:
             continue
         novo = dict(linha)
+        novo["lote"] = lote
         novo["features"] = list(linha["features"]) + atributos(item, por_base[item["baseId"]])
         saida.append(novo)
     return saida
@@ -140,7 +142,7 @@ def main():
     from exportar import FEATURE_NAMES
     linhas = []
     for pasta in a.lote:
-        linhas += aumentar(_ler(pasta / "features.jsonl"), _ler(pasta / "labelled-silver.jsonl"), _ler(pasta / "base-questions.jsonl"))
+        linhas += aumentar(_ler(pasta / "features.jsonl"), _ler(pasta / "labelled-silver.jsonl"), _ler(pasta / "base-questions.jsonl"), pasta.name)
     with open(a.saida, "w", encoding="utf-8", newline="\n") as f:
         for linha in linhas:
             f.write(json.dumps(linha, ensure_ascii=False) + "\n")

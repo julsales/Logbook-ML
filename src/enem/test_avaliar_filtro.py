@@ -1,4 +1,4 @@
-import json
+﻿import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +10,7 @@ from exportar import FEATURE_NAMES
 
 
 def classificador():
-    """Regressão logística que só olha cos_answer_correct (atributo 1): baixo = inválida."""
+    """RegressÃ£o logÃ­stica que sÃ³ olha cos_answer_correct (atributo 1): baixo = invÃ¡lida."""
     return {"family": "logistic_regression", "threshold": 0.5, "featureNames": FEATURE_NAMES,
             "logistic": {"scaler": {"mean": [0.0] * 8, "scale": [1.0] * 8},
                          "weights": [0, -8, 0, 0, 0, 0, 0, 0], "bias": 4.0}}
@@ -40,6 +40,35 @@ class FiltroTest(unittest.TestCase):
         self.assertGreater(total["gain"], 0)
         self.assertLessEqual(total["ci95"]["gain"][0], total["gain"] + 1e-9)
         self.assertEqual(set(r["scopes"]), {"all", "humanas", "natureza"})
+
+    def test_best_of_n_escolhe_a_melhor_e_cai_para_a_original(self):
+        # 3 candidatas por base; o modelo perfeito escolhe uma valida quando existe e, quando todas sao
+        # invalidas, a escolhida ainda e rejeitada e o app serve a questao original (fallback).
+        r = af.avaliar(exemplos(), classificador(), n_boot=50)
+        b = r["bestOfN"]["all"]
+        self.assertEqual(b["baseQuestions"], 40)
+        self.assertEqual(b["meanCandidates"], 3.0)
+        self.assertEqual(b["validAmongServedGenerated"], 1.0)
+        self.assertEqual(b["validWithFallback"], 1.0)
+        self.assertGreaterEqual(b["bestPickValid"], b["randomPickValid"])
+        self.assertAlmostEqual(b["fallbackRate"], 1 - b["anyCandidateValid"])
+        self.assertLessEqual(b["ci95"]["withFallbackGain"][0], b["withFallbackGain"] + 1e-9)
+
+    def test_best_of_n_sem_modelo_util_nao_ganha_do_sorteio(self):
+        c = classificador()
+        c["logistic"]["weights"] = [0] * 8  # probabilidade igual para todas: escolhe a primeira
+        b = af.avaliar(exemplos(), c, n_boot=20)["bestOfN"]["all"]
+        self.assertLess(abs(b["bestPickGain"]), 0.2)
+
+    def test_escopos_por_lote(self):
+        ex = exemplos()
+        for e in ex:
+            e["lote"] = "lote-a" if e["baseId"] < "b2" else "lote-b"
+        r = af.avaliar(ex, classificador(), n_boot=20)
+        self.assertIn("batch-lote-a", r["scopes"])
+        self.assertIn("batch-lote-b", r["scopes"])
+        self.assertEqual(r["scopes"]["batch-lote-a"]["generated"] + r["scopes"]["batch-lote-b"]["generated"], 120)
+        self.assertIn("batch-lote-a", r["bestOfN"])
 
     def test_repetivel_com_a_mesma_semente(self):
         a = af.avaliar(exemplos(), classificador(), n_boot=50)

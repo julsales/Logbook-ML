@@ -8,7 +8,11 @@ para testar o pipeline). Por área e no total:
 
 - válidas servidas: fração das questões servidas que são válidas (sem e com o modelo) e o ganho;
 - rejeição: fração das questões que o modelo bloqueia;
-- válidas mantidas e inválidas bloqueadas.
+- válidas mantidas e inválidas bloqueadas;
+- por lote de geração (escopos batch-NOME), porque lotes feitos por geradores diferentes têm taxas diferentes;
+- Best-of-N, o uso real no app: cada questão-base tem N candidatas, o classificador escolhe a de menor
+  probabilidade de inválida e, se ela ainda passa do limiar, o app serve a questão original do ENEM
+  (fallback). Compara com escolher uma candidata ao acaso (o que o app faria sem o modelo).
 
 O IC de 95% sorteia questões-base inteiras (bootstrap com semente fixa). O manifesto guarda o
 hash das entradas, a semente e o commit, para repetir a rodada com o modelo final trocando só os
@@ -90,6 +94,39 @@ def ic(valores, nivel=0.95):
     return [float(np.percentile(v, cauda)), float(np.percentile(v, 100 - cauda))]
 
 
+def por_base(invalida, proba, base, mascara):
+    """Uma linha por questão-base: nº de candidatas, a escolhida (menor probabilidade de inválida), se ela
+    é inválida, a probabilidade dela e a fração de candidatas inválidas (o que um sorteio serviria)."""
+    linhas = []
+    for b in sorted(set(base[mascara])):
+        i = np.where(mascara & (base == b))[0]
+        k = i[int(np.argmin(proba[i]))]
+        linhas.append((len(i), bool(invalida[k]), float(proba[k]), float(invalida[i].mean()), bool((~invalida[i]).any())))
+    return np.array(linhas, dtype=float)
+
+
+def metricas_best_of_n(linhas, limiar):
+    """Best-of-N com fallback à questão original sobre as bases em `linhas` (saída de por_base)."""
+    if not len(linhas):
+        return None
+    n, escolhida_invalida, p_escolhida, frac_invalida, ha_valida = linhas.T
+    fallback = p_escolhida >= limiar
+    servida_gerada = ~fallback
+    sorteio = float(1 - frac_invalida.mean())
+    escolha = float(1 - escolhida_invalida.mean())
+    com_fallback = float(((fallback) | (escolhida_invalida == 0)).mean())  # a original do ENEM conta como válida
+    return {
+        "baseQuestions": int(len(linhas)), "meanCandidates": float(n.mean()),
+        "randomPickValid": sorteio,
+        "bestPickValid": escolha, "bestPickGain": escolha - sorteio,
+        "fallbackRate": float(fallback.mean()),
+        "validAmongServedGenerated": (float(1 - escolhida_invalida[servida_gerada].mean())
+                                      if servida_gerada.any() else float("nan")),
+        "validWithFallback": com_fallback, "withFallbackGain": com_fallback - sorteio,
+        "anyCandidateValid": float(ha_valida.mean()),
+    }
+
+
 def avaliar(exemplos, classificador, split="test", n_boot=1000, semente=SEMENTE):
     linhas = [e for e in exemplos if e["split"] == split]
     if not linhas:
@@ -100,13 +137,17 @@ def avaliar(exemplos, classificador, split="test", n_boot=1000, semente=SEMENTE)
     rejeitada = proba >= limiar
     area = np.array([e.get("area", "") for e in linhas])
     base = np.array([e["baseId"] for e in linhas])
+    lote = np.array([e.get("lote", "") for e in linhas])
     rng = np.random.default_rng(semente)
 
     escopos = {"all": np.ones(len(linhas), dtype=bool)}
     for a in AREAS:
         if (area == a).any():
             escopos[a] = area == a
+    for nome_lote in sorted(set(lote) - {""}):
+        escopos[f"batch-{nome_lote}"] = lote == nome_lote
     saida = {}
+    best = {}
     for nome, mascara in escopos.items():
         m = metricas_do_grupo(invalida[mascara], rejeitada[mascara])
         m["gain"] = m["validServedWith"] - m["validServedWithout"]
@@ -124,8 +165,20 @@ def avaliar(exemplos, classificador, split="test", n_boot=1000, semente=SEMENTE)
         m["ci95"] = {k: ic(v) for k, v in amostras.items()}
         m["baseQuestions"] = len(bases)
         saida[nome] = m
+
+        tabela = por_base(invalida, proba, base, mascara)
+        b = metricas_best_of_n(tabela, limiar)
+        if b is not None:
+            ic_b = {"bestPickGain": [], "withFallbackGain": [], "fallbackRate": []}
+            for _ in range(n_boot):
+                r = metricas_best_of_n(tabela[rng.integers(0, len(tabela), len(tabela))], limiar)
+                for k in ic_b:
+                    ic_b[k].append(r[k])
+            b["ci95"] = {k: ic(v) for k, v in ic_b.items()}
+            best[nome] = b
     return {"split": split, "threshold": float(limiar), "family": classificador.get("family", ""),
-            "bootstrap": {"resamples": n_boot, "seed": semente, "unit": "base question"}, "scopes": saida}
+            "bootstrap": {"resamples": n_boot, "seed": semente, "unit": "base question"}, "scopes": saida,
+            "bestOfN": best}
 
 
 def main(argv=None):
@@ -165,6 +218,12 @@ def main(argv=None):
         print(f"{nome:12} {m['generated']:7d} {m['served']:8d} {pct(m['validServedWithout']):>11} "
               f"{pct(m['validServedWith']):>11} {pct(m['gain'], True):>8} {pct(m['rejectionRate']):>9}   "
               f"[{pct(lo, True)}, {pct(hi, True)}]   ROC-AUC {m['rocAuc']:.2f} [{alo:.2f}, {ahi:.2f}]")
+    print("\nBest-of-N (a escolhida é a candidata de menor P(inválida); passando do limiar, serve a original do ENEM)")
+    print(f"{'escopo':26} {'bases':>5} {'cand.':>5} {'sorteio':>8} {'escolha':>8} {'ganho':>8} {'fallback':>9} {'c/ fallback':>11}")
+    for nome, b in resultado["bestOfN"].items():
+        print(f"{nome:26} {b['baseQuestions']:5d} {b['meanCandidates']:5.1f} {pct(b['randomPickValid']):>8} "
+              f"{pct(b['bestPickValid']):>8} {pct(b['bestPickGain'], True):>8} {pct(b['fallbackRate']):>9} "
+              f"{pct(b['validWithFallback']):>11}")
     print(f"escreveu {a.saida}")
 
 
