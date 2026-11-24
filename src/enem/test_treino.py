@@ -35,6 +35,15 @@ class TreinoTest(unittest.TestCase):
         self.assertEqual(classificador["featureNames"], FEATURE_NAMES)
         self.assertGreater(escolhido["test"]["f1"], 0.6)
 
+    def test_rotulos_silver_ficam_marcados_e_nao_sao_resultado(self):
+        relatorio, _ = treino.treinar(exemplos_sinteticos(), label_source="silver")
+        self.assertEqual(relatorio["labelSource"], "silver")
+        self.assertFalse(relatorio["finalResult"])
+        humano, _ = treino.treinar(exemplos_sinteticos())
+        self.assertEqual(humano["labelSource"], "human")
+        with self.assertRaises(ValueError):
+            treino.treinar(exemplos_sinteticos(), label_source="outro")
+
     def test_folds_agrupados_nao_separam_uma_questao_base(self):
         grupos = [f"b{i // 3}" for i in range(60)]
         folds = treino.folds_agrupados(grupos, 5)

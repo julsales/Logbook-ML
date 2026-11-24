@@ -198,8 +198,14 @@ def matriz(exemplos):
     return x, y
 
 
-def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None):
-    """Roda o experimento e devolve (relatório, classificador exportado)."""
+def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="human"):
+    """Roda o experimento e devolve (relatório, classificador exportado).
+
+    label_source diz de onde vêm os rótulos: "human" (duas pessoas, às cegas) ou "silver"
+    (veredito do verificador, só para testar o pipeline; veja silver.py).
+    """
+    if label_source not in ("human", "silver"):
+        raise ValueError(f"label_source deve ser human ou silver, recebi {label_source!r}")
     dev = [e for e in exemplos if e["split"] == SPLIT_DEV]
     teste = [e for e in exemplos if e["split"] == SPLIT_TEST]
     if not dev or not teste:
@@ -249,7 +255,8 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None):
 
     relatorio = {"devExamples": len(dev), "testExamples": len(teste), "folds": n_folds, "seed": semente,
                  "results": resultados, "selected": selecionado["family"],
-                 "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn"}
+                 "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn",
+                 "labelSource": label_source, "finalResult": label_source == "human"}
     classificador = exportar(modelos[selecionado["family"]][0], selecionado["family"],
                              selecionado["params"], selecionado["threshold"])
     return relatorio, classificador
@@ -289,10 +296,12 @@ def main(argv=None):
     ap.add_argument("--avaliacao", type=Path, default=raiz / "enem-eval.json")
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--semente", type=int, default=SEMENTE)
+    ap.add_argument("--label-source", choices=("human", "silver"), default="human",
+                    help="silver = veredito do verificador, só para testar o pipeline (nunca é resultado)")
     args = ap.parse_args(argv)
 
     exemplos = ler_exemplos(args.features)
-    relatorio, classificador = treinar(exemplos, args.folds, args.semente)
+    relatorio, classificador = treinar(exemplos, args.folds, args.semente, label_source=args.label_source)
     gravar(args.relatorio, relatorio)
     gravar(args.modelo, classificador)
 
@@ -300,6 +309,7 @@ def main(argv=None):
     avaliacao = avaliar_com_e_sem(lambda x: np.array([proba_exportado(classificador, r) for r in x]),
                                   classificador["threshold"],
                                   f"{classificador['family']} {classificador['params']}", exemplos)
+    avaliacao["labelSource"] = args.label_source
     gravar(args.avaliacao, avaliacao)
 
     print(f"desenvolvimento {relatorio['devExamples']} / teste {relatorio['testExamples']}, {relatorio['folds']} folds agrupados")
@@ -308,6 +318,8 @@ def main(argv=None):
         t = r["test"]
         print(f"{r['family']:20} {r['params']:38} {r['cvF1Mean']:6.3f}±{r['cvF1Std']:.3f}  "
               f"{t['f1']:6.3f} {t['precision']:6.3f} {t['recall']:6.3f} {t['prAuc']:6.3f}")
+    if args.label_source == "silver":
+        print("ATENÇÃO: rótulos silver (veredito do verificador). Teste do pipeline, não é resultado do projeto.")
     print(f"escolhido pela validação cruzada: {relatorio['selected']} → {args.modelo}")
     print(f"com o modelo: {avaliacao['withModel']['invalidRate']:.1%} de inválidas servidas "
           f"(sem: {avaliacao['withoutModel']['invalidRate']:.1%})")
