@@ -1,0 +1,176 @@
+{
+  "split": "test",
+  "threshold": 0.1420171460190542,
+  "family": "logistic_regression",
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 20261124,
+    "unit": "base question"
+  },
+  "scopes": {
+    "all": {
+      "generated": 212,
+      "invalidServedWithout": 0.3160377358490566,
+      "validServedWithout": 0.6839622641509434,
+      "served": 80,
+      "validServedWith": 0.8875,
+      "rejectionRate": 0.6226415094339622,
+      "validKept": 0.4896551724137931,
+      "invalidBlocked": 0.8656716417910447,
+      "gain": 0.20353773584905654,
+      "rocAuc": 0.7710756562017499,
+      "ci95": {
+        "validServedWith": [
+          0.8095063025210084,
+          0.9538805970149254
+        ],
+        "gain": [
+          0.12375032702559005,
+          0.28401351656009177
+        ],
+        "rejectionRate": [
+          0.5273433556853415,
+          0.7116454284804077
+        ],
+        "rocAuc": [
+          0.6790763724717626,
+          0.8460208333333332
+        ]
+      },
+      "baseQuestions": 71
+    },
+    "linguagens": {
+      "generated": 50,
+      "invalidServedWithout": 0.2,
+      "validServedWithout": 0.8,
+      "served": 17,
+      "validServedWith": 0.9411764705882353,
+      "rejectionRate": 0.66,
+      "validKept": 0.4,
+      "invalidBlocked": 0.9,
+      "gain": 0.14117647058823524,
+      "rocAuc": 0.755,
+      "ci95": {
+        "validServedWith": [
+          0.7997368421052634,
+          1.0
+        ],
+        "gain": [
+          0.024480869270785317,
+          0.25
+        ],
+        "rejectionRate": [
+          0.5,
+          0.8076923076923077
+        ],
+        "rocAuc": [
+          0.6447863747205852,
+          0.8937746710526316
+        ]
+      },
+      "baseQuestions": 20
+    },
+    "humanas": {
+      "generated": 53,
+      "invalidServedWithout": 0.1509433962264151,
+      "validServedWithout": 0.8490566037735849,
+      "served": 38,
+      "validServedWith": 0.868421052631579,
+      "rejectionRate": 0.2830188679245283,
+      "validKept": 0.7333333333333333,
+      "invalidBlocked": 0.375,
+      "gain": 0.019364448857994043,
+      "rocAuc": 0.45,
+      "ci95": {
+        "validServedWith": [
+          0.7272159090909092,
+          0.9737010796221323
+        ],
+        "gain": [
+          -0.03426534247012976,
+          0.08350006814774429
+        ],
+        "rejectionRate": [
+          0.1508932155760739,
+          0.42309322033898306
+        ],
+        "rocAuc": [
+          0.15313769342359795,
+          0.7174052396878484
+        ]
+      },
+      "baseQuestions": 22
+    },
+    "natureza": {
+      "generated": 55,
+      "invalidServedWithout": 0.43636363636363634,
+      "validServedWithout": 0.5636363636363636,
+      "served": 8,
+      "validServedWith": 0.75,
+      "rejectionRate": 0.8545454545454545,
+      "validKept": 0.1935483870967742,
+      "invalidBlocked": 0.9166666666666666,
+      "gain": 0.1863636363636364,
+      "rocAuc": 0.6586021505376344,
+      "ci95": {
+        "validServedWith": [
+          0.42857142857142855,
+          1.0
+        ],
+        "gain": [
+          -0.1570014552388598,
+          0.4528301886792453
+        ],
+        "rejectionRate": [
+          0.74,
+          0.94
+        ],
+        "rocAuc": [
+          0.45525132275132296,
+          0.835558182447238
+        ]
+      },
+      "baseQuestions": 14
+    },
+    "matematica": {
+      "generated": 54,
+      "invalidServedWithout": 0.46296296296296297,
+      "validServedWithout": 0.5370370370370371,
+      "served": 17,
+      "validServedWith": 0.9411764705882353,
+      "rejectionRate": 0.6851851851851852,
+      "validKept": 0.5517241379310345,
+      "invalidBlocked": 0.96,
+      "gain": 0.4041394335511982,
+      "rocAuc": 0.9006896551724138,
+      "ci95": {
+        "validServedWith": [
+          0.8571428571428571,
+          1.0
+        ],
+        "gain": [
+          0.218792118323103,
+          0.6170212765957447
+        ],
+        "rejectionRate": [
+          0.4904230989136651,
+          0.8863636363636364
+        ],
+        "rocAuc": [
+          0.7936437074829933,
+          0.9755648148148147
+        ]
+      },
+      "baseQuestions": 15
+    }
+  },
+  "labelSource": "silver",
+  "finalResult": false,
+  "real": false,
+  "manifest": {
+    "featuresSha256": "ca4f4291ec83afca3cd8f777a0304b19a6ae46d19a68a179b7ff4df594572f65",
+    "modelSha256": "a0dae22a55a8eb7cca457ff5a9aaef1ddefee278091a6362cb131bb3c4c8bef7",
+    "commit": "6504a2dff71d14045460e83f4f47a30fe14edf2e",
+    "seed": 20261124
+  }
+}
