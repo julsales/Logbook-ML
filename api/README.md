@@ -5,6 +5,7 @@ Serve o classificador `questao_valida` (modelo ENEM) do Model Registry, estágio
 | Rota | O que faz |
 | --- | --- |
 | `POST /predict` | Recebe `{"itemId": "...", "features": [8 números]}` e devolve `pInvalid`, `invalid` (bloquear ou não), `threshold`, de onde veio o modelo (`modelSource`, `modelVersion`) e `labelSource`. Grava a inferência. |
+| `POST /best-of-n` | Recebe `{"baseId": "...", "candidates": [{"itemId": "...", "features": [...]}, ...]}` (as N candidatas da mesma questão-base) e devolve a pontuação de cada uma, `chosenIndex` (a de menor `pInvalid`, se passa do limiar) e `fallbackToOriginal` (verdadeiro quando nenhuma passa: o app serve a questão original do ENEM, [ADR 0016](../docs/decisions/0016-the-app-serves-the-best-of-n-candidates-with-a-fallback-to-the-original-question.md)). |
 | `GET /predictions?limit=50&offset=0` | Lista as inferências gravadas, as mais recentes primeiro. |
 | `GET /health` | Estado do modelo e quantas inferências há. |
 
@@ -26,3 +27,5 @@ curl -s localhost:8000/predict -H 'content-type: application/json' \
 ```
 
 Testes: `cd api && python3 -m unittest -v` (rodam também em `src/testes.sh`).
+
+Os atributos seguem o `featureNames` do modelo. Um modelo com os atributos lexicais (42 no modelo silver) aceita o vetor completo ou só os 8 de embedding mais `item` e `base` (o item derivado e a questão-base), de onde a API calcula os lexicais com `src/enem/atributos_lexicais.py`; o vetor completo fica gravado em `/predictions`.

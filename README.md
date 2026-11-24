@@ -52,7 +52,7 @@ Logbook-ML/
 ├── notebooks/     # EDA, treino do classificador e Model Registry (rodam no CI)
 ├── src/           # enem/ (treino do classificador), geracao/ (geração do dataset), socratic/, mlflow/, Dockerfile
 ├── dags/          # DAGs do Apache Airflow (a criar)
-├── api/           # API de inferência (a criar)
+├── api/           # API de inferência (FastAPI): /predict, /best-of-n, /predictions
 ├── app/           # dashboard Streamlit, com Dockerfile
 ├── mlruns/        # banco e artefatos do MLflow (fora do git)
 ├── reports/       # relatório em PDF no template SBC
