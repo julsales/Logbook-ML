@@ -57,18 +57,17 @@ python3 src/geracao/geracao.py verificar --workers 4
 python3 src/geracao/geracao.py relatorio
 ```
 
+To draw a labeling batch balanced by area, give quotas instead of totals: `amostra --dev-por-area humanas=330,linguagens=170 --teste-por-area humanas=0,linguagens=0`. After `verificar`, `selecionar --por-area 100` keeps up to 100 approved items per area (drawn with `--semente`) from `derived-verified.jsonl` into `derived-selected.jsonl`, which `label-export` reads. Humanas and linguagens approve far fewer items than matematica and natureza (about 0.3 and 0.4 items per base question, against 1.8 for matematica in the same run), so draw more base questions for them.
+
 Files go to `data/geracao/` (`base-questions.jsonl`, `derived.jsonl`, `derived-verified.jsonl`), in the same JSON format as the Logbook's generator: one generation per line with `baseId`, `split`, `area`, `model`, `pairs`, `rejected` (with `reason`), `formatValid`, `diverse` and `synthetic`. Every flag has a default; `--help` lists them. Use `--limit 2` for a cheap trial. `--similarity` (default 0.93) uses `nomic-embed-text` in a local Ollama when one is running and is skipped otherwise. The sample comes from Python's random generator, so it is not the same draw as `derive-sample` for the same seed. Tests: `cd src/geracao && python3 -m unittest`.
 
 ### Generating with the app's Go code (older batches)
 
-The Logbook's own commands below still work, and produced the earlier batches such as `lote-14b`.
+The Logbook's `derive-generate` and `derive-verify` were removed in Logbook (ADR 0032); the earlier batches such as `lote-14b` came from them, and the stages below describe what both generators do. `derive-sample` and `derive-report` still exist in the Logbook.
 
 ```bash
 # 1. Draw the base questions: 100 from the development editions (2009–2017, 2022, 2023, 2025) and 48 from 2024 (test), stratified by area
 go run ./cmd/logbook-ml derive-sample
-
-# 2. Generate three derived questions per base question with each model (resumable; Ctrl-C keeps progress)
-go run ./cmd/logbook-ml derive-generate -models qwen3:4b,qwen3:1.7b
 
 # 3. Format (≥95%), diversity (≥90%), and latency (median ≤30 s) per model
 go run ./cmd/logbook-ml derive-report
