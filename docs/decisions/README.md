@@ -21,3 +21,4 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0010](0010-the-socratic-model-evaluation-lives-here.md) | The Socratic model evaluation lives here | 2026-11-16 | Accepted |
 | [0011](0011-record-decisions-as-adrs.md) | Record decisions as ADRs | 2026-11-16 | Accepted |
 | [0012](0012-conventional-commits-in-english.md) | Conventional Commits in English | 2026-11-16 | Accepted |
+| [0013](0013-dataset-generation-lives-here-prompts-are-sourced-here.md) | Dataset generation lives here; the prompts are sourced here | 2026-11-23 | Accepted |
