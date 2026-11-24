@@ -161,6 +161,8 @@ As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os 
 
 **Avaliação do modelo ENEM com e sem.** `src/enem/avaliar_filtro.sh <pasta>` (ou `docker compose run --rm avaliacao-filtro <pasta>`) compara servir tudo o que o gerador produz só com o prompt com servir só o que o classificador aprova, por área e no total, com IC de 95% por bootstrap sobre as questões-base (semente fixa). A pasta tem `features.jsonl` e `validity-model.json`; a rodada fica congelada em `data/evals/enem-filtro/<data>-<nome>/` e vai para o MLflow. Rótulos silver saem marcados como não finais. Para o modelo final: `NOME=final src/enem/avaliar_filtro.sh <pasta-final>`.
 
+**Avaliação repetível.** `src/socratic/avaliar.sh` (ou `docker compose run --rm avaliacao-socratica`) roda a avaliação com e sem o modelo com cenários, semente e temperatura fixos, congela a rodada em `data/evals/socratic/<data>-<nome>/` e registra no MLflow. O `socratic-eval.json` traz um `manifest` (ids e hash dos cenários, digests dos modelos, versão do Ollama, commit). Para repetir com o modelo final: `NOME=final src/socratic/avaliar.sh --com <modelo-final>`; os cenários são os mesmos e os manifestos são comparáveis. No classificador, `src/enem/train.sh` já é determinístico (semente fixa) e congela a rodada do mesmo jeito.
+
 **Modelos.** Os dois modelos são registrados como pyfunc (`src/mlflow/models.py`):
 
 - O ENEM refaz em Python a mesma conta que o app faz em Go. `test_models.py` confere essa conta contra previsões geradas pelo código Go.

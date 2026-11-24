@@ -147,5 +147,35 @@ class PlanilhaCega(unittest.TestCase):
         self.assertIn("'=HYPERLINK(1)", [c for linha in planilha for c in linha])
 
 
+class ManifestoTest(unittest.TestCase):
+    def args(self, **kw):
+        base = dict(semente=7, ano=2024, n=2, temperatura=0.0, com="a", sem="b")
+        base.update(kw)
+        return type("A", (), base)
+
+    def test_mesmos_cenarios_dao_o_mesmo_hash_e_a_ordem_importa(self):
+        qs = [{"id": "q1"}, {"id": "q2"}]
+        m1 = av.manifesto(qs, self.args(), url="http://127.0.0.1:9")
+        m2 = av.manifesto(qs, self.args(), url="http://127.0.0.1:9")
+        self.assertEqual(m1, m2)
+        self.assertEqual(m1["scenarioIds"], ["q1", "q2"])
+        self.assertNotEqual(m1["scenariosSha256"], av.manifesto(qs[::-1], self.args(), url="http://127.0.0.1:9")["scenariosSha256"])
+        self.assertEqual(m1["temperature"], 0.0)
+
+    def test_chamada_ao_ollama_fixa_temperatura_e_seed(self):
+        import io
+        from unittest import mock
+        capturado = {}
+
+        def falso(pedido, timeout=0):
+            capturado.update(json.loads(pedido.data))
+            return io.BytesIO(json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode())
+
+        with mock.patch.object(av.urllib.request, "urlopen", falso):
+            self.assertEqual(av.ollama("m", [], seed=5), "ok")
+        self.assertEqual(capturado["temperature"], 0.0)
+        self.assertEqual(capturado["seed"], 5)
+
+
 if __name__ == "__main__":
     unittest.main()
