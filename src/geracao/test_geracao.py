@@ -338,5 +338,52 @@ class Amostra(unittest.TestCase):
             amostra.montar_divisoes(qs, [2022], [2024], 9, 1, 7)
 
 
+class AmostraPorCota(unittest.TestCase):
+    def registro(self, ident, area, exam):
+        return {"id": ident, "exam": exam, "area": area, "question": "Enunciado " + ident,
+                "alternatives": list("abcde"), "label": "c"}
+
+    def questoes(self):
+        regs = [self.registro(f"{a}{ano}_{i}", a, str(ano)) for a in amostra.AREAS for ano in (2022, 2024) for i in range(6)]
+        return [amostra.questao_do_registro(r) for r in regs]
+
+    def test_interpreta_cotas_e_recusa_area_invalida(self):
+        self.assertEqual(amostra.interpretar_cotas("humanas=3, natureza=2"), {"humanas": 3, "natureza": 2})
+        self.assertEqual(amostra.interpretar_cotas(""), {})
+        for ruim in ("fisica=3", "humanas=x", "humanas"):
+            with self.subTest(ruim):
+                with self.assertRaises(ValueError):
+                    amostra.interpretar_cotas(ruim)
+
+    def test_divisoes_com_cotas_dao_a_quantidade_por_area(self):
+        d = amostra.montar_divisoes(self.questoes(), [2022], [2024], 0, 0, 5,
+                                    {"humanas": 3, "matematica": 2}, {"humanas": 1, "natureza": 2})
+        contagem = {}
+        for x in d:
+            contagem[(x["split"], x["question"]["area"])] = contagem.get((x["split"], x["question"]["area"]), 0) + 1
+        self.assertEqual(contagem, {("dev", "humanas"): 3, ("dev", "matematica"): 2,
+                                    ("test", "humanas"): 1, ("test", "natureza"): 2})
+        self.assertEqual(d, amostra.montar_divisoes(self.questoes(), [2022], [2024], 0, 0, 5,
+                                                    {"humanas": 3, "matematica": 2}, {"humanas": 1, "natureza": 2}))
+
+    def test_cota_maior_que_o_disponivel_falha(self):
+        with self.assertRaises(ValueError):
+            amostra.montar_divisoes(self.questoes(), [2022], [2024], 0, 0, 5, {"humanas": 7}, {})
+
+    def test_selecionar_limita_por_area_e_mantem_so_os_aprovados(self):
+        def geracao(base, area, n, rejeitados=1):
+            pares = [{"question": f"{base}-{k}", "alternatives": [], "answer": "x"} for k in range(n)]
+            return {"baseId": base, "area": area, "pairs": pares, "rejected": [{"reason": "r"}] * rejeitados}
+        geracoes = [geracao("a", "humanas", 3), geracao("b", "humanas", 3), geracao("c", "natureza", 2), geracao("d", "natureza", 0)]
+        saida = amostra.selecionar_itens(geracoes, 4, 9)
+        por_area = {}
+        for g in saida:
+            por_area[g["area"]] = por_area.get(g["area"], 0) + len(g["pairs"])
+            self.assertEqual(g["rejected"], [])
+        self.assertEqual(por_area, {"humanas": 4, "natureza": 2})
+        self.assertNotIn("d", [g["baseId"] for g in saida])
+        self.assertEqual(saida, amostra.selecionar_itens(geracoes, 4, 9))
+
+
 if __name__ == "__main__":
     unittest.main()

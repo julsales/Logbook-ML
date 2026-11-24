@@ -54,7 +54,7 @@ MODELS = {
 
 
 def silver_bloqueia(tags, stage):
-    """Modelo treinado com rótulos silver (ADR 0014) nunca vai para Production."""
+    """Modelo treinado com rótulos silver (ADR 0015) nunca vai para Production."""
     return stage == "Production" and tags.get("label_source") == "silver"
 
 
@@ -213,7 +213,7 @@ def main(argv=None):
         version = client.get_model_version(spec["name"], args.versao)
         if silver_bloqueia(client.get_run(version.run_id).data.tags, args.estagio):
             sys.exit(f"não promovi a versão {args.versao} para Production: foi treinada com rótulos silver "
-                     "(veredito do verificador), que só testam o pipeline (ADR 0014)")
+                     "(veredito do verificador), que só testam o pipeline (ADR 0015)")
         ok, why = rule(args.modelo, args.estagio, run_metrics(client, args.modelo, version.run_id))
         if not ok:
             sys.exit(f"não promovi a versão {args.versao} para {args.estagio}: {why}")

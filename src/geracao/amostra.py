@@ -72,11 +72,65 @@ def amostra_estratificada(questoes, n, semente):
     return escolhidas
 
 
-def montar_divisoes(questoes, anos_dev, anos_teste, n_dev, n_teste, semente):
+def interpretar_cotas(texto):
+    """'humanas=80,natureza=40' -> {'humanas': 80, 'natureza': 40}; área desconhecida é erro."""
+    cotas = {}
+    for parte in filter(None, (p.strip() for p in texto.split(","))):
+        area, _, n = parte.partition("=")
+        if area.strip() not in AREAS or not n.strip().isdigit():
+            raise ValueError(f"cota inválida {parte!r}; use área=número com área em {', '.join(AREAS)}")
+        cotas[area.strip()] = int(n)
+    return cotas
+
+
+def amostra_por_cota(questoes, cotas, semente):
+    """Sorteia, por área, a quantidade pedida (ordem por área, depois sorteio fixo pela semente)."""
+    rng = random.Random(semente)
+    escolhidas = []
+    for area in AREAS:
+        pool = sorted((q for q in questoes if q["area"] == area), key=lambda q: q["id"])
+        rng.shuffle(pool)
+        n = cotas.get(area, 0)
+        if len(pool) < n:
+            raise ValueError(f"{area}: só há {len(pool)} questões para a cota {n}")
+        escolhidas += pool[:n]
+    return escolhidas
+
+
+def montar_divisoes(questoes, anos_dev, anos_teste, n_dev, n_teste, semente, cotas_dev=None, cotas_teste=None):
+    """Dev dos anos de dev e teste dos anos de teste. Com cotas por área, elas valem no lugar do total."""
     if set(anos_dev) & set(anos_teste):
         raise ValueError("as edições de dev e de teste não podem se sobrepor")
-    dev = amostra_estratificada([q for q in questoes if q["year"] in anos_dev], n_dev, semente)
-    teste = amostra_estratificada([q for q in questoes if q["year"] in anos_teste], n_teste, semente)
-    if len(dev) < n_dev or len(teste) < n_teste:
-        raise ValueError(f"amostra curta: dev {len(dev)}/{n_dev}, teste {len(teste)}/{n_teste}")
+    do_dev = [q for q in questoes if q["year"] in anos_dev]
+    do_teste = [q for q in questoes if q["year"] in anos_teste]
+    if cotas_dev or cotas_teste:
+        dev = amostra_por_cota(do_dev, cotas_dev or {}, semente)
+        teste = amostra_por_cota(do_teste, cotas_teste or {}, semente)
+    else:
+        dev = amostra_estratificada(do_dev, n_dev, semente)
+        teste = amostra_estratificada(do_teste, n_teste, semente)
+        if len(dev) < n_dev or len(teste) < n_teste:
+            raise ValueError(f"amostra curta: dev {len(dev)}/{n_dev}, teste {len(teste)}/{n_teste}")
     return [{"split": "dev", "question": q} for q in dev] + [{"split": "test", "question": q} for q in teste]
+
+
+def selecionar_itens(geracoes, por_area, semente):
+    """Fica com até `por_area` itens aprovados de cada área, sorteados com a semente.
+
+    Devolve as gerações só com os itens escolhidos (sem os descartados), na ordem original."""
+    rng = random.Random(semente)
+    candidatos = {}
+    for i, g in enumerate(geracoes):
+        for j in range(len(g["pairs"])):
+            candidatos.setdefault(g["area"], []).append((i, j))
+    escolhidos = set()
+    for area in AREAS:
+        itens = sorted(candidatos.get(area, []))
+        rng.shuffle(itens)
+        escolhidos.update(itens[:por_area])
+    saida = []
+    for i, g in enumerate(geracoes):
+        pares = [p for j, p in enumerate(g["pairs"]) if (i, j) in escolhidos]
+        if pares:
+            saida.append(dict(g, pairs=pares, rejected=[]))
+    return saida

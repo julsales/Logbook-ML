@@ -1,4 +1,4 @@
-# 0014. Silver labels only test the pipeline
+# 0015. Silver labels only test the pipeline
 
 - Status: Accepted
 - Date: 2026-11-23

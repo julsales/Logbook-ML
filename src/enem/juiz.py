@@ -7,7 +7,7 @@ da área; aprova ~87% dos itens e o classificador treinado com esses rótulos n�
 critérios das duas pessoas que rotulam (consistente_gabarito, mesmo_conteudo, independente,
 resposta_unica), mais a concordância do comando, a habilidade da área e a nota de qualidade 1-3.
 Cópia do texto-base é checada em código, não pelo modelo. Os rótulos continuam silver: só testam
-o pipeline, nunca são resultado e nunca se misturam com os rótulos humanos (ADR 0014).
+o pipeline, nunca são resultado e nunca se misturam com os rótulos humanos (ADR 0015).
 
 Os prompts de geração (src/geracao/prompts.py) não mudam; este texto é só do juiz.
 
