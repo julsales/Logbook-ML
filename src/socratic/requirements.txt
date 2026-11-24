@@ -1,8 +1,12 @@
-# Treino do modelo socrático. Precisa de GPU NVIDIA com CUDA.
+# Treino do modelo socratico. Precisa de GPU NVIDIA com CUDA.
+# Instale o torch com CUDA antes (ex.: pip install torch --index-url https://download.pytorch.org/whl/cu128);
+# no Windows o PyPI so tem o torch de CPU. Testado com torch 2.11, transformers 5.24, trl 1.18, peft 0.22.
 torch>=2.4
-transformers>=4.51   # suporte ao Qwen3
+transformers>=5.0    # suporte ao Qwen3; warmup_steps fracionario e dtype= no lugar de torch_dtype=
 datasets>=3.0
 peft>=0.13
-trl>=0.20            # prompt/completion conversacional
-bitsandbytes>=0.44
+trl>=1.0             # prompt/completion conversacional
+bitsandbytes>=0.44   # tem wheel para Windows desde a 0.43
 accelerate>=1.0
+gguf                 # conversor do llama.cpp (export.sh)
+sentencepiece
