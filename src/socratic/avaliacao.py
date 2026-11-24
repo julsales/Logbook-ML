@@ -24,6 +24,7 @@ Uso (com o Ollama rodando e os dois modelos baixados):
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
@@ -138,13 +139,49 @@ def instrucao_socratica(mensagem_aluno):
     return ESTILO_SOCRATICO + "\n\n" + mensagem_aluno
 
 
-def ollama(modelo, msgs, url=None, timeout=600):
-    """Uma resposta do Ollama pela API compatível com OpenAI, a mesma que o app usa."""
-    corpo = json.dumps({"model": modelo, "messages": msgs, "stream": False}).encode()
+def ollama(modelo, msgs, url=None, timeout=600, temperatura=0.0, seed=None):
+    """Uma resposta do Ollama pela API compatível com OpenAI, a mesma que o app usa.
+
+    Temperatura 0 e seed fixa, para repetir a avaliação com o mesmo resultado.
+    """
+    pedido_json = {"model": modelo, "messages": msgs, "stream": False, "temperature": temperatura}
+    if seed is not None:
+        pedido_json["seed"] = seed
+    corpo = json.dumps(pedido_json).encode()
     pedido = urllib.request.Request((url or OLLAMA).rstrip("/") + "/v1/chat/completions", data=corpo,
                                     headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(pedido, timeout=timeout) as r:
         return json.load(r)["choices"][0]["message"]["content"]
+
+
+# ---------------------------------------------------------------- manifesto da rodada
+
+def _get_json(url, caminho, timeout=10):
+    with urllib.request.urlopen(url.rstrip("/") + caminho, timeout=timeout) as r:
+        return json.load(r)
+
+
+def manifesto(cenarios, a, url=None, commit=""):
+    """O que foi avaliado, para repetir a rodada com outro modelo (por exemplo, o final).
+
+    Guarda a semente, o ano, os ids dos cenários (e o hash deles), a temperatura, o commit
+    e, quando o Ollama responde, a versão dele e o digest de cada modelo.
+    """
+    ids = [q["id"] for q in cenarios]
+    out = {
+        "seed": a.semente, "year": a.ano, "n": a.n, "temperature": a.temperatura, "ollamaSeed": a.semente,
+        "scenarioIds": ids, "scenariosSha256": hashlib.sha256("\n".join(ids).encode()).hexdigest(),
+        "studentMessage": MENSAGEM_ALUNO, "commit": commit,
+        "models": {"with": {"name": a.com}, "without": {"name": a.sem}},
+    }
+    try:
+        out["ollamaVersion"] = _get_json(url or OLLAMA, "/api/version").get("version", "")
+        digests = {m["name"]: m.get("digest", "") for m in _get_json(url or OLLAMA, "/api/tags").get("models", [])}
+        for lado, nome in (("with", a.com), ("without", a.sem)):
+            out["models"][lado]["digest"] = digests.get(nome, "")
+    except (OSError, ValueError, KeyError):
+        pass  # sem o Ollama no ar, o manifesto fica sem versões; a rodada também falharia
+    return out
 
 
 # ---------------------------------------------------------------- nota automática
@@ -299,6 +336,7 @@ def main(argv=None):
     ap.add_argument("--ano", type=int, default=2024, help="edição do ENEM dos cenários (2024 fica de fora do treino)")
     ap.add_argument("--semente", type=int, default=20261110, help="semente da amostra e da ordem cega")
     ap.add_argument("--ollama", default=OLLAMA, help="endereço do Ollama")
+    ap.add_argument("--temperatura", type=float, default=0.0, help="temperatura das respostas (0 = repetível)")
     ap.add_argument("--saida", default=str(DADOS / "socratic-eval.json"))
     ap.add_argument("--planilha", default=str(DADOS / "socratic-blind.csv"))
     ap.add_argument("--chave", default=str(DADOS / "socratic-blind-key.csv"))
@@ -310,12 +348,19 @@ def main(argv=None):
     cenarios = amostra_estratificada(questoes, a.n, a.semente)
 
     def perguntar(modelo, msgs):
-        return ollama(modelo, msgs, url=a.ollama)
+        return ollama(modelo, msgs, url=a.ollama, temperatura=a.temperatura, seed=a.semente)
 
     try:
         relatorio, linhas = comparar(cenarios, perguntar, a.com, a.sem)
     except RuntimeError as erro:
         sys.exit(str(erro))
+    sys.path.insert(0, str(RAIZ / "src"))
+    from git_head import head
+    try:
+        commit = head(RAIZ)
+    except (OSError, IndexError, SystemExit):
+        commit = ""
+    relatorio["manifest"] = manifesto(cenarios, a, url=a.ollama, commit=commit)
     Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
     Path(a.saida).write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     planilha_cega(a.planilha, a.chave, cenarios, linhas, a.semente)

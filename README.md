@@ -159,6 +159,8 @@ O banco fica em `mlruns/mlflow.db` e os artefatos em `mlruns/artifacts`, os dois
 
 As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os tipos são `derive`, `labels`, `enem-train`, `enem-eval`, `socratic-train`, `socratic-eval`, `rag` e `bench`. `enem-train` e `enem-eval` saem do treino do modelo ENEM, `socratic-train` do treino socrático e `socratic-eval` de `src/socratic/avaliacao.py`; os outros são os resultados que o Logbook grava em `data/`. Em cada rodada, números viram métricas, textos viram parâmetros e o JSON vai como artefato. A rodada leva também o commit deste repositório e a marca de dado real ou sintético.
 
+**Avaliação repetível.** `src/socratic/avaliar.sh` (ou `docker compose run --rm avaliacao-socratica`) roda a avaliação com e sem o modelo com cenários, semente e temperatura fixos, congela a rodada em `data/evals/socratic/<data>-<nome>/` e registra no MLflow. O `socratic-eval.json` traz um `manifest` (ids e hash dos cenários, digests dos modelos, versão do Ollama, commit). Para repetir com o modelo final: `NOME=final src/socratic/avaliar.sh --com <modelo-final>`; os cenários são os mesmos e os manifestos são comparáveis. No classificador, `src/enem/train.sh` já é determinístico (semente fixa) e congela a rodada do mesmo jeito.
+
 **Modelos.** Os dois modelos são registrados como pyfunc (`src/mlflow/models.py`):
 
 - O ENEM refaz em Python a mesma conta que o app faz em Go. `test_models.py` confere essa conta contra previsões geradas pelo código Go.
