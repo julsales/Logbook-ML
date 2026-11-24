@@ -34,7 +34,12 @@ class Predictor:
 
     @classmethod
     def from_file(cls, path):
-        return cls(ValidityClassifier.load(path), source=f"file:{Path(path).name}")
+        """O validity-report.json ao lado do modelo diz de onde vêm os rótulos (silver ou human)."""
+        relatorio = Path(path).with_name("validity-report.json")
+        origem = ""
+        if relatorio.is_file():
+            origem = json.loads(relatorio.read_text(encoding="utf-8")).get("labelSource", "")
+        return cls(ValidityClassifier.load(path), source=f"file:{Path(path).name}", label_source=origem)
 
     @classmethod
     def from_registry(cls, name=REGISTRY_NAME, stage="Production"):

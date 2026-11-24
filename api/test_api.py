@@ -36,6 +36,13 @@ class ServiceTest(unittest.TestCase):
             self.assertEqual([r["itemId"] for r in s.list(limit=1, offset=1)], ["a"])
             self.assertEqual((id1, id2), (1, 2))
 
+    def test_origem_dos_rotulos_vem_do_relatorio_ao_lado(self):
+        with tempfile.TemporaryDirectory() as d:
+            caminho = classificador_de_teste(d)
+            self.assertEqual(service.Predictor.from_file(caminho).label_source, "")
+            (Path(d) / "validity-report.json").write_text(json.dumps({"labelSource": "silver"}), encoding="utf-8")
+            self.assertEqual(service.Predictor.from_file(caminho).label_source, "silver")
+
     def test_parity_fixture_exists(self):
         self.assertTrue(PARIDADE.is_file())
 
