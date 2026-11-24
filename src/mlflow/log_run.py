@@ -33,6 +33,7 @@ KINDS = {
     "labels": ("logbook-rotulagem", ["label-agreement.json"]),
     "enem-train": ("logbook-modelo-enem", ["validity-report.json", "enem-eval.json"]),
     "enem-eval": ("logbook-modelo-enem", ["enem-eval.json"]),
+    "enem-filter": ("logbook-modelo-enem", ["filtro-eval.json"]),
     "socratic-train": ("logbook-modelo-socratico", ["socratic-train.json", "socratic-plausibility.json",
                                                     "socratic-data-stats.json"]),
     "socratic-eval": ("logbook-modelo-socratico", ["socratic-eval.json"]),

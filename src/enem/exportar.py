@@ -43,9 +43,9 @@ def _arvore(estimador):
     return no(0)
 
 
-def exportar(modelo, familia, params, limiar):
+def exportar(modelo, familia, params, limiar, nomes=None):
     """Converte o modelo treinado (Escalado, árvore ou floresta) em validity.Classifier."""
-    c = {"family": familia, "params": params, "threshold": float(limiar), "featureNames": FEATURE_NAMES}
+    c = {"family": familia, "params": params, "threshold": float(limiar), "featureNames": list(nomes or FEATURE_NAMES)}
     if familia == "logistic_regression":
         lr = modelo.modelo
         positivo = list(lr.classes_).index(True)

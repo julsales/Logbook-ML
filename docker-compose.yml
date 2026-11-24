@@ -66,6 +66,13 @@ services:
       sh -c "python3 src/socratic/avaliacao.py &&
       python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv"
 
+  # Avaliação com e sem o modelo auxiliar ENEM, repetível e congelada em data/evals/enem-filtro/.
+  # docker compose run --rm avaliacao-filtro data/silver/lote-14b
+  avaliacao-filtro:
+    <<: *repo
+    profiles: [avaliacao]
+    entrypoint: ["src/enem/avaliar_filtro.sh"]
+
   treino-socratico:
     image: logbook-ml-socratico
     build:
