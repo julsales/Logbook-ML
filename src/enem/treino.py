@@ -156,8 +156,23 @@ def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO):
 
 # ---------------------------------------------------------------- validação
 
-def folds_agrupados(grupos, k, semente=SEMENTE):
-    """Distribui as questões-base em k folds, embaralhadas com a semente."""
+def folds_agrupados(grupos, k, semente=SEMENTE, y=None):
+    """Distribui as questões-base em k folds, embaralhadas com a semente.
+
+    Com y, os folds ficam estratificados pela classe (StratifiedGroupKFold): cada fold recebe uma
+    parte parecida das inválidas, que são poucas, e as questões da mesma base nunca se separam.
+    """
+    if y is not None:
+        from sklearn.model_selection import StratifiedGroupKFold
+
+        grupos_ = np.asarray(grupos)
+        folds = np.zeros(len(grupos_), dtype=int)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # classes raras: o scikit-learn avisa e segue
+            divisor = StratifiedGroupKFold(n_splits=k, shuffle=True, random_state=semente)
+            for i, (_, teste) in enumerate(divisor.split(np.zeros(len(grupos_)), np.asarray(y, dtype=int), grupos_)):
+                folds[teste] = i
+        return folds
     unicos = sorted(set(grupos))
     random.Random(semente).shuffle(unicos)
     fold_de = {g: i % k for i, g in enumerate(unicos)}
@@ -186,6 +201,62 @@ def validar(fabrica, x, y, folds, ajustar_limiar):
             "cv": metricas(y, oof, limiar)}
 
 
+def cv_aninhada(configs, x, y, grupos, n_externo=5, n_interno=3, semente=SEMENTE, ajustar_limiar=True):
+    """Estimativa de generalização de uma família sem usar a mesma validação para escolher e medir.
+
+    Em cada fold externo, a busca de hiperparâmetros e o limiar saem só dos folds internos do treino
+    externo; o fold externo só mede. Devolve a média e o desvio entre os folds externos.
+    """
+    grupos = np.asarray(grupos)
+    externos = folds_agrupados(grupos, n_externo, semente, y)
+    por_fold = []
+    for f in sorted(set(externos)):
+        treino, teste = externos != f, externos == f
+        xt, yt, gt = x[treino], y[treino], grupos[treino]
+        internos = folds_agrupados(gt, max(2, min(n_interno, len(set(gt)))), semente + f + 1, yt)
+        melhor = None
+        for _, fabrica in configs:
+            r = validar(fabrica, xt, yt, internos, ajustar_limiar)
+            if melhor is None or r["cvF1Mean"] > melhor[0]["cvF1Mean"]:
+                melhor = (r, fabrica)
+        r, fabrica = melhor
+        if len(set(yt)) < 2:
+            proba = np.full(int(teste.sum()), float(np.mean(yt)))
+        else:
+            proba = fabrica().fit(xt, yt).predict_proba(x[teste])[:, 1]
+        por_fold.append(metricas(y[teste], proba, r["threshold"]))
+    resumo = {"outerFolds": len(por_fold), "innerFolds": n_interno}
+    for chave, nome in (("f1", "f1"), ("precision", "precision"), ("recall", "recall")):
+        valores = [m[chave] for m in por_fold]
+        resumo[nome + "Mean"] = float(np.mean(valores))
+        resumo[nome + "Std"] = float(np.std(valores, ddof=1)) if len(valores) > 1 else 0.0
+    return resumo
+
+
+def ic_bootstrap(y, proba, grupos, limiar, n=1000, semente=SEMENTE, nivel=0.95):
+    """Intervalo de confiança do teste: sorteia questões-base (com reposição), não questões soltas."""
+    y, proba, grupos = np.asarray(y, dtype=bool), np.asarray(proba, dtype=float), np.asarray(grupos)
+    rng = np.random.default_rng(semente)
+    bases = sorted(set(grupos))
+    indices = [np.where(grupos == g)[0] for g in bases]
+    valores = {"f1": [], "precision": [], "recall": [], "prAuc": []}
+    for _ in range(n):
+        sorteadas = rng.integers(0, len(bases), len(bases))
+        ii = np.concatenate([indices[s] for s in sorteadas])
+        if not y[ii].any():
+            continue
+        m = metricas(y[ii], proba[ii], limiar)
+        for chave in valores:
+            valores[chave].append(m[chave])
+    if not valores["f1"]:
+        return {"resamples": 0}
+    cauda = (1 - nivel) / 2 * 100
+    out = {"resamples": len(valores["f1"]), "level": nivel}
+    for chave, v in valores.items():
+        out[chave] = [float(np.percentile(v, cauda)), float(np.percentile(v, 100 - cauda))]
+    return out
+
+
 # ---------------------------------------------------------------- experimento
 
 def ler_exemplos(caminho):
@@ -199,7 +270,7 @@ def matriz(exemplos):
     return x, y
 
 
-def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="human"):
+def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="human", aninhada=True, n_boot=1000):
     """Roda o experimento e devolve (relatório, classificador exportado).
 
     label_source diz de onde vêm os rótulos: "human" (duas pessoas, às cegas) ou "silver"
@@ -219,7 +290,8 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
         raise ValueError(f"preciso de 2..{len(set(grupos))} folds para {len(set(grupos))} questões-base, recebi {n_folds}")
     x_dev, y_dev = matriz(dev)
     x_teste, y_teste = matriz(teste)
-    folds = folds_agrupados(grupos, n_folds, semente)
+    folds = folds_agrupados(grupos, n_folds, semente, y_dev)
+    grupos_teste = [e["baseId"] for e in teste]
     # Leave-one-group-out: cada questão-base fica de fora uma vez.
     logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
 
@@ -238,6 +310,11 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
         resultado = {"family": familia["nome"], "baseline": familia["baseline"], "params": params, **r,
                      "grid": grade, "test": metricas(y_teste, proba_teste, r["threshold"]),
                      "beatsBaselines": False, "meetsRecall": False}
+        if n_boot:
+            resultado["testCi"] = ic_bootstrap(y_teste, proba_teste, grupos_teste, r["threshold"], n_boot, semente)
+        if aninhada:
+            resultado["nestedCv"] = cv_aninhada(familia["configs"], x_dev, y_dev, grupos, n_folds, 3, semente,
+                                                not familia["baseline"])
         if not familia["baseline"]:
             # LOO agrupado da melhor configuração de cada família, comparável ao k-fold.
             oof = fora_do_fold(fabrica, x_dev, y_dev, logo_folds)
@@ -301,10 +378,13 @@ def main(argv=None):
     ap.add_argument("--semente", type=int, default=SEMENTE)
     ap.add_argument("--label-source", choices=("human", "silver"), default="human",
                     help="silver = veredito do verificador, só para testar o pipeline (nunca é resultado)")
+    ap.add_argument("--sem-aninhada", action="store_true", help="pula a validação cruzada aninhada (mais rápido)")
+    ap.add_argument("--n-boot", type=int, default=1000, help="reamostragens do IC do teste (0 = sem IC)")
     args = ap.parse_args(argv)
 
     exemplos = ler_exemplos(args.features)
-    relatorio, classificador = treinar(exemplos, args.folds, args.semente, label_source=args.label_source)
+    relatorio, classificador = treinar(exemplos, args.folds, args.semente, label_source=args.label_source,
+                                       aninhada=not args.sem_aninhada, n_boot=args.n_boot)
     gravar(args.relatorio, relatorio)
     gravar(args.modelo, classificador)
 

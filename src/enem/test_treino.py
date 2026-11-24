@@ -22,7 +22,7 @@ def exemplos_sinteticos():
 
 class TreinoTest(unittest.TestCase):
     def test_escolhe_pela_validacao_cruzada_e_exporta_para_o_app(self):
-        relatorio, classificador = treino.treinar(exemplos_sinteticos())
+        relatorio, classificador = treino.treinar(exemplos_sinteticos(), aninhada=False, n_boot=0)
         familias = [r["family"] for r in relatorio["results"]]
         self.assertEqual(familias, ["majority", "similarity_rule", "logistic_regression", "knn",
                                     "decision_tree", "random_forest"])
@@ -48,6 +48,35 @@ class TreinoTest(unittest.TestCase):
         self.assertEqual(humano["labelSource"], "human")
         with self.assertRaises(ValueError):
             treino.treinar(exemplos_sinteticos(), label_source="outro")
+    def test_folds_estratificados_nao_separam_bases_e_repartem_as_invalidas(self):
+        grupos = [f"b{i // 3}" for i in range(150)]
+        y = np.random.default_rng(1).uniform(size=150) < 0.15  # ~15% inválidas, misturadas dentro das bases
+        folds = treino.folds_agrupados(grupos, 5, semente=1, y=y)
+        por_base = {}
+        for g, f in zip(grupos, folds):
+            por_base.setdefault(g, set()).add(f)
+        self.assertTrue(all(len(v) == 1 for v in por_base.values()))
+        invalidas = [int(y[folds == f].sum()) for f in range(5)]
+        self.assertEqual(sum(invalidas), int(y.sum()))
+        self.assertLessEqual(max(invalidas) - min(invalidas), 2)
+
+    def test_validacao_aninhada_e_ic_do_teste_no_relatorio(self):
+        relatorio, _ = treino.treinar(exemplos_sinteticos(), n_boot=50)
+        for r in relatorio["results"]:
+            n = r["nestedCv"]
+            self.assertEqual(n["outerFolds"], 5)
+            self.assertTrue(0 <= n["f1Mean"] <= 1)
+            lo, hi = r["testCi"]["f1"]
+            self.assertLessEqual(lo, hi)
+        relatorio, _ = treino.treinar(exemplos_sinteticos(), aninhada=False, n_boot=0)
+        self.assertTrue(all("nestedCv" not in r and "testCi" not in r for r in relatorio["results"]))
+
+    def test_ic_bootstrap_sorteia_bases_inteiras(self):
+        y = np.array([True, False] * 20)
+        proba = np.where(y, 0.9, 0.1)
+        grupos = np.array([f"b{i // 2}" for i in range(40)])
+        ic = treino.ic_bootstrap(y, proba, grupos, 0.5, n=100)
+        self.assertEqual(ic["f1"], [1.0, 1.0])
 
     def test_folds_agrupados_nao_separam_uma_questao_base(self):
         grupos = [f"b{i // 3}" for i in range(60)]
@@ -84,7 +113,7 @@ class TreinoTest(unittest.TestCase):
             d = Path(d)
             (d / "features.jsonl").write_text("".join(json.dumps(e) + "\n" for e in exemplos_sinteticos()))
             treino.main(["--features", str(d / "features.jsonl"), "--modelo", str(d / "m.json"),
-                         "--relatorio", str(d / "r.json"), "--avaliacao", str(d / "a.json")])
+                         "--relatorio", str(d / "r.json"), "--avaliacao", str(d / "a.json"), "--sem-aninhada", "--n-boot", "0"])
             modelo = json.loads((d / "m.json").read_text())
             self.assertEqual(json.loads((d / "r.json").read_text())["selected"], modelo["family"])
             self.assertIn("withModel", json.loads((d / "a.json").read_text()))
