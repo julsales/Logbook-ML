@@ -74,6 +74,7 @@ go run ./cmd/logbook-ml label-export -annotators a,b
 #    consistente_gabarito, mesmo_conteudo, independente, resposta_unica
 #    The sheet shows the derived question, its alternatives A–E and the alternative the model marked as correct;
 #    resposta_unica = 1 only when exactly one alternative is correct and it is the marked one.
+#    Instead of editing the CSV by hand, open tools/rotulagem/index.html in Chrome or Edge (see its README).
 
 # 3. Agreement on questao_valida and per criterion (target κ ≥ 0.60; works on partly filled sheets).
 #    Kappa is undefined when chance agreement is 1 (for example, both raters use only one constant label);
