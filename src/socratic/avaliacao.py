@@ -350,6 +350,13 @@ def main(argv=None):
     def perguntar(modelo, msgs):
         return ollama(modelo, msgs, url=a.ollama, temperatura=a.temperatura, seed=a.semente)
 
+    # Uma chamada descartada por modelo: a primeira resposta de um modelo recém-carregado pode diferir
+    # das seguintes (cache e carga), e a avaliação tem que dar o mesmo resultado em qualquer rodada.
+    for modelo in dict.fromkeys((a.com, a.sem)):
+        try:
+            perguntar(modelo, mensagens(instrucao_socratica(MENSAGEM_ALUNO), documento(cenarios[0])))
+        except Exception:  # noqa: BLE001 - a rodada de verdade conta o erro
+            pass
     try:
         relatorio, linhas = comparar(cenarios, perguntar, a.com, a.sem)
     except RuntimeError as erro:
