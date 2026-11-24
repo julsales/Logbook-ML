@@ -28,27 +28,50 @@ import sys, torch
 from peft import AutoPeftModelForCausalLM
 from transformers import AutoTokenizer
 adapter, merged = sys.argv[1], sys.argv[2]
-model = AutoPeftModelForCausalLM.from_pretrained(adapter, torch_dtype=torch.float16)
+model = AutoPeftModelForCausalLM.from_pretrained(adapter, dtype=torch.float16)
 model.merge_and_unload().save_pretrained(merged, safe_serialization=True)
 AutoTokenizer.from_pretrained(adapter).save_pretrained(merged)
 PY
 
 if [ ! -d "$LLAMA" ]; then
-  echo "==> Baixando e compilando o llama.cpp"
+  echo "==> Baixando o llama.cpp"
   git clone --depth 1 https://github.com/ggml-org/llama.cpp "$LLAMA"
-  pip install -q -r "$LLAMA/requirements/requirements-convert_hf_to_gguf.txt"
-  cmake -S "$LLAMA" -B "$LLAMA/build" -DGGML_CUDA=OFF >/dev/null
+fi
+# So o conversor Python do llama.cpp: nao reinstalamos o torch (o do treino, com CUDA, ja esta aqui).
+python3 -m pip install -q gguf sentencepiece
+
+# O llama-quantize compila no Linux e no macOS. No Windows com MinGW o llama.cpp nao
+# compila (faltam tipos do Windows SDK): baixe o release oficial win-cpu-x64 em
+# https://github.com/ggml-org/llama.cpp/releases e copie o conteudo para
+# $LLAMA/build/bin (o Ollama so quantiza safetensors em int4/int8, nao em Q4_K_M).
+QUANTIZE=""
+for c in "$LLAMA/build/bin/llama-quantize" "$LLAMA/build/bin/llama-quantize.exe"; do
+  [ -x "$c" ] && QUANTIZE="$c" && break
+done
+if [ -z "$QUANTIZE" ]; then
+  echo "==> Compilando o llama-quantize"
+  cmake -S "$LLAMA" -B "$LLAMA/build" -DGGML_CUDA=OFF -DLLAMA_CURL=OFF >/dev/null
   cmake --build "$LLAMA/build" --target llama-quantize -j >/dev/null
+  for c in "$LLAMA/build/bin/llama-quantize" "$LLAMA/build/bin/llama-quantize.exe"; do
+    [ -x "$c" ] && QUANTIZE="$c" && break
+  done
 fi
 
 echo "==> Convertendo para GGUF e quantizando em Q4_K_M"
 python3 "$LLAMA/convert_hf_to_gguf.py" "$MERGED" --outtype f16 --outfile "$GGUF_F16"
-"$LLAMA/build/bin/llama-quantize" "$GGUF_F16" "$GGUF" Q4_K_M
+"$QUANTIZE" "$GGUF_F16" "$GGUF" Q4_K_M
 rm -f "$GGUF_F16"
 sha256sum "$GGUF" | tee "$ROOT/socratic-gguf.sha256"
 
 echo "==> Registrando no Ollama como $OLLAMA_TAG"
-printf 'FROM %s\n' "$GGUF" > "$OUT/Modelfile"
+# O template e os parametros vem do Qwen3 base do Ollama, para o chat funcionar igual.
+# No Git Bash do Windows o Ollama precisa do caminho no formato do Windows (cygpath).
+GGUF_PATH="$(cygpath -w "$GGUF" 2>/dev/null || echo "$GGUF")"
+if ollama show qwen3:1.7b --modelfile >/dev/null 2>&1; then
+  ollama show qwen3:1.7b --modelfile | F="$GGUF_PATH" awk '/^FROM /{print "FROM " ENVIRON["F"]; next} 1' > "$OUT/Modelfile"
+else
+  printf 'FROM %s\n' "$GGUF_PATH" > "$OUT/Modelfile"
+fi
 ollama create "$OLLAMA_TAG" -f "$OUT/Modelfile"
 
 if [ "${1:-}" = "--publish" ]; then
