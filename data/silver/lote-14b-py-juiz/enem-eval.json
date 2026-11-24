@@ -1,0 +1,20 @@
+{
+  "split": "test",
+  "classifier": "logistic_regression C=0.01",
+  "questions": 212,
+  "invalid": 67,
+  "withoutModel": {
+    "served": 212,
+    "invalidServed": 67,
+    "invalidRate": 0.3160377358490566
+  },
+  "withModel": {
+    "served": 80,
+    "invalidServed": 17,
+    "invalidRate": 0.2125
+  },
+  "validKept": 0.43448275862068964,
+  "invalidBlocked": 0.746268656716418,
+  "real": false,
+  "labelSource": "silver"
+}
