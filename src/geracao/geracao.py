@@ -16,6 +16,7 @@ import argparse
 import collections
 import concurrent.futures
 import json
+import math
 import pathlib
 import sys
 import threading
@@ -165,6 +166,40 @@ def relatorio_cmd(a):
         print(f"{area:<12}{ok:>10}{no:>13}{formato:>18}")
     for motivo, n in motivos.most_common():
         print(f"  {n:>4}  {motivo}")
+    print()
+    print(f"{'modelo':<28}{'split':<6}{'n':>5}{'formato(>=95%)':>16}{'diversidade(>=90%)':>20}{'mediana s':>11}{'p90 s':>8}")
+    for (modelo, split), linhas in sorted(tabela_por_modelo(geracoes).items()):
+        print(f"{modelo:<28}{split:<6}{linhas['n']:>5}{linhas['formato']:>15.1f}%{linhas['diversidade']:>19.1f}%{linhas['mediana']:>11.1f}{linhas['p90']:>8.1f}")
+
+
+def percentil(valores, p):
+    """Posto mais próximo, como o relatório do Go."""
+    if not valores:
+        return 0.0
+    ordenado = sorted(valores)
+    return ordenado[max(0, min(math.ceil(p * len(ordenado)) - 1, len(ordenado) - 1))]
+
+
+def tabela_por_modelo(geracoes):
+    """Formato, diversidade e latência por modelo e split (o derive-report do Logbook).
+
+    A diversidade só conta as gerações de formato válido, que são as que têm trio para comparar.
+    """
+    grupos = collections.defaultdict(list)
+    for g in geracoes:
+        grupos[(g["model"], g["split"])].append(g)
+    saida = {}
+    for chave, itens in grupos.items():
+        validas = [g for g in itens if g["formatValid"]]
+        segundos = [g.get("seconds", 0.0) for g in itens]
+        saida[chave] = {
+            "n": len(itens),
+            "formato": 100 * len(validas) / len(itens),
+            "diversidade": 100 * sum(1 for g in validas if g.get("diverse")) / len(validas) if validas else 0.0,
+            "mediana": percentil(segundos, 0.5),
+            "p90": percentil(segundos, 0.9),
+        }
+    return saida
 
 
 def main(argv=None):
