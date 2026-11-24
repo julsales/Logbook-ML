@@ -53,6 +53,11 @@ MODELS = {
 }
 
 
+def silver_bloqueia(tags, stage):
+    """Modelo treinado com rótulos silver (ADR 0014) nunca vai para Production."""
+    return stage == "Production" and tags.get("label_source") == "silver"
+
+
 def rule(model, stage, metrics):
     """Devolve (passou, motivo) para levar uma versão ao estágio."""
     m = metrics
@@ -206,6 +211,9 @@ def main(argv=None):
         print(f"{spec['name']} versão {version.version} (rodada {run.run_id})")
     elif args.cmd == "promover":
         version = client.get_model_version(spec["name"], args.versao)
+        if silver_bloqueia(client.get_run(version.run_id).data.tags, args.estagio):
+            sys.exit(f"não promovi a versão {args.versao} para Production: foi treinada com rótulos silver "
+                     "(veredito do verificador), que só testam o pipeline (ADR 0014)")
         ok, why = rule(args.modelo, args.estagio, run_metrics(client, args.modelo, version.run_id))
         if not ok:
             sys.exit(f"não promovi a versão {args.versao} para {args.estagio}: {why}")
