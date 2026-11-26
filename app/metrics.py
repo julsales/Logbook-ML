@@ -249,11 +249,14 @@ def _socratic(b: _Builder):
     else:
         b.add(s, "Nota pedagógica cega (1–5)", None, "não inferior ao baseline", None, "socratic-blind.csv")
 
-    plaus = b.json("socratic-plausibility.json") or {}
-    rate = plaus.get("rate")
-    b.add(s, "Plausibilidade das perguntas do SocraticChat (100 amostras)", pct(rate), "≥ 60%",
-          None if rate is None else rate >= 0.6, "socratic-plausibility.json",
-          "ainda não existe comando que gere este arquivo" if not plaus else "")
+    human = b.json("socratic-human.json") or {}
+    mean = (human.get("comModelo") or {}).get("media")
+    b.add(s, "Nota cega de duas pessoas (critério de promoção)", None if mean is None else f"{mean:.2f}",
+          "média ≥ 3,5 e as duas preferem o modelo", human.get("atingeMeta") if human else None,
+          "socratic-human.json",
+          f"{human.get('avaliadores', 0)} pessoas, {human.get('cenarios', 0)} cenários, sem o modelo "
+          f"{(human.get('semModelo') or {}).get('media', 0):.2f}" if human
+          else "rode src/socratic/nota_cega.py com as duas planilhas preenchidas")
 
 
 def blind_scores(sheet: Optional[list[dict]], key: Optional[list[dict]]) -> tuple[list[float], list[float]]:
@@ -305,13 +308,13 @@ def build(root: Path) -> Board:
 REPORT_FILES = {
     "rag": "rag-report.json", "derive": "derive-report.json", "agreement": "label-agreement.json",
     "validity": "validity-report.json", "enem": "enem-eval.json", "socratic": "socratic-eval.json",
-    "plausibility": "socratic-plausibility.json", "bench": "bench.json",
+    "plausibility": "socratic-human.json", "bench": "bench.json",
 }
 
 # Arquivos em formato de planilha que o dashboard mostra na aba "Planilhas".
 TABLE_FILES = [
     "labelled.jsonl", "labeling/sheet-a.csv", "labeling/sheet-b.csv", "labeling/disagreements.csv",
-    "labeling/socratic-plausibility.csv", "socratic-blind.csv", "derived.jsonl", "base-questions.jsonl",
+    "socratic-blind.csv", "derived.jsonl", "base-questions.jsonl",
     "features.jsonl",
 ]
 

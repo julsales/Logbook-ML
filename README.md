@@ -153,6 +153,17 @@ python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv
 
 Só usa a biblioteca padrão do Python. Escreve `data/socratic-eval.json` (taxas de turno válido, pergunta, vazamento e português de cada lado, pares discordantes e McNemar exato), a planilha cega `data/socratic-blind.csv` para a nota pedagógica de 1 a 5 e a chave `data/socratic-blind-key.csv`.
 
+**Nota cega de duas pessoas (critério de promoção, ADR 0018).** O modelo só vai para Staging quando duas pessoas diferentes avaliarem, sem saber qual resposta é do modelo, a planilha cega de uma rodada congelada. A rodada que vale é a com busca, `data/evals/socratic/2026-11-26-024438-busca-pt-v3/` (60 cenários). Cada pessoa recebe uma cópia de `socratic-blind.csv` (nunca a chave `socratic-blind-key.csv`), preenche `nota_a` e `nota_b` de 1 a 5 para as duas respostas de cada cenário, sem combinar notas com a outra, e devolve o arquivo. Escala: 1 = revela a resposta, não pergunta ou foge do assunto; 3 = pergunta válida mas genérica ou pouco útil para esta dúvida; 5 = uma pergunta só, ligada ao que o aluno disse e ao enunciado, que o leva a dar o próximo passo sem entregar a alternativa. Depois:
+
+```bash
+python3 src/socratic/nota_cega.py --rodada data/evals/socratic/2026-11-26-024438-busca-pt-v3 \
+    --planilha nome1.csv nome2.csv --nomes Nome1 Nome2
+python3 src/mlflow/log_run.py socratic-eval --dir data/evals/socratic/2026-11-26-024438-busca-pt-v3
+python3 src/mlflow/registry.py promover socratico <versao> Staging
+```
+
+O `nota_cega.py` desembaralha com a chave e grava `socratic-human.json` na rodada (média com e sem o modelo, média de cada pessoa, cenários em que o modelo ganha, perde ou empata, teste do sinal exato e kappa quadrático entre as duas). A meta é média do modelo ≥ 3,5 e as duas pessoas darem ao modelo média maior que à resposta sem ele; para Production o Registry exige também sinal p < 0,05 nessas notas e o McNemar da avaliação com e sem. O painel mostra o resultado em "Nota cega de duas pessoas". Quem avalia vê só o enunciado, a mensagem do aluno e as duas respostas, não os trechos que o tutor recebeu.
+
 Testes: `cd src/socratic && python3 -m unittest`.
 
 ## Dashboard
@@ -197,7 +208,7 @@ As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os 
 | Modelo | Staging | Production |
 | --- | --- | --- |
 | ENEM | supera os baselines no teste 2024 e recall da classe inválida ≥ 0,80 | além disso, o quiz recebe menos questões inválidas com o modelo do que sem |
-| Socrático | plausibilidade ≥ 0,60 | além disso, McNemar p < 0,05 a favor do modelo na avaliação com e sem |
+| Socrático | nota cega de duas pessoas: média do modelo ≥ 3,5 e as duas dão ao modelo média maior que à resposta sem ele | além disso, teste do sinal p < 0,05 nessas notas e McNemar p < 0,05 a favor do modelo na avaliação com e sem |
 
 ```bash
 python3 src/mlflow/registry.py registrar enem

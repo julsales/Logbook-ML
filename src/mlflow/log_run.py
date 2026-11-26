@@ -35,7 +35,7 @@ KINDS = {
     "enem-eval": ("logbook-modelo-enem", ["enem-eval.json"]),
     "enem-filter": ("logbook-modelo-enem", ["filtro-eval.json"]),
     "socratic-train": ("logbook-modelo-socratico", ["socratic-train.json", "socratic-pt-stats.json"]),
-    "socratic-eval": ("logbook-modelo-socratico", ["socratic-eval.json"]),
+    "socratic-eval": ("logbook-modelo-socratico", ["socratic-eval.json", "socratic-human.json"]),
     "rag": ("logbook-rag", ["rag-report.json"]),
     "bench": ("logbook-desempenho", ["bench.json"]),
 }
@@ -105,9 +105,6 @@ def summary_metrics(kind, base):
             if isinstance(ev.get(side, {}).get("invalidRate"), (int, float)):
                 out[f"invalidas_servidas_{name}"] = float(ev[side]["invalidRate"])
     if kind == "socratic-train":
-        plaus = _read(base / "socratic-plausibility.json") or {}
-        if "rate" in plaus:
-            out["plausibilidade"] = float(plaus["rate"])
         train = _read(base / "socratic-train.json") or {}
         if isinstance(train.get("eval_loss"), (int, float)):
             out["eval_loss"] = float(train["eval_loss"])
@@ -118,6 +115,15 @@ def summary_metrics(kind, base):
         for side, name in (("withModel", "com_modelo"), ("withoutModel", "sem_modelo")):
             if isinstance(ev.get(side, {}).get("validTurnRate"), (int, float)):
                 out[f"turno_valido_{name}"] = float(ev[side]["validTurnRate"])
+        # Nota cega de duas pessoas (src/socratic/nota_cega.py), junto da rodada congelada que elas avaliaram.
+        human = _read(base / "socratic-human.json") or {}
+        if "atingeMeta" in human:
+            out["nota_cega_atinge_meta"] = float(bool(human["atingeMeta"]))
+            out["nota_cega_avaliadores"] = float(human.get("avaliadores", 0))
+            out["nota_cega_sinal_p"] = float(human.get("sinalP", 1.0))
+            for side, name in (("comModelo", "com_modelo"), ("semModelo", "sem_modelo")):
+                if isinstance(human.get(side, {}).get("media"), (int, float)):
+                    out[f"nota_cega_{name}"] = float(human[side]["media"])
     return out
 
 

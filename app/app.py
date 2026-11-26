@@ -289,12 +289,16 @@ def tab_socratic() -> None:
                 ("McNemar exato", f"p = {p:.3f}" if p is not None else "—", "meta: p < 0,05 a favor do modelo"),
                 ("Pares discordantes", f"{rep.get('withOnlyValid', 0)} × {rep.get('withoutOnlyValid', 0)}",
                  "só o modelo válido × só o base válido")]), unsafe_allow_html=True)
-        if plaus and plaus.get("rate") is not None:
-            st.markdown(stat_html([("Plausibilidade do SocraticChat", f"{plaus['rate']:.0%}",
-                                    f"{plaus.get('plausible')} de {plaus.get('judged')} perguntas · meta 60%")]),
+        mean = ((plaus or {}).get("comModelo") or {}).get("media")
+        if mean is not None:
+            sem = ((plaus.get("semModelo") or {}).get("media") or 0)
+            verdict = "meta atingida" if plaus.get("atingeMeta") else "meta não atingida"
+            st.markdown(stat_html([("Nota cega de duas pessoas", f"{mean:.2f} × {sem:.2f}",
+                                    f"com × sem o modelo, {plaus.get('cenarios', 0)} cenários · {verdict} "
+                                    f"(média ≥ 3,5 e as duas preferem o modelo)")]),
                         unsafe_allow_html=True)
         else:
-            empty("socratic-plausibility.json (training/socratic/plausibility.py)")
+            empty("socratic-human.json (src/socratic/nota_cega.py, com as planilhas preenchidas por duas pessoas)")
     if ws:
         fig = go.Figure()
         for scores, name, color in ((wos, "sem o modelo", WITHOUT), (ws, "com o modelo", WITH)):
