@@ -241,14 +241,22 @@ def main(argv=None, cliente=None):
     p.add_argument("--max-chars", type=int, default=2600, help="tamanho maximo da questao com alternativas")
     p.add_argument("--enem", default=str(av.DADOS / "enem"))
     p.add_argument("--ano-do-eval", type=int, default=ANO_DO_EVAL)
-    p.add_argument("--saida", default=str(av.DADOS / "data" / "socratic-pt" / "dialogos.jsonl"))
-    p.add_argument("--stats", default=str(av.DADOS / "socratic-pt-stats.json"))
+    p.add_argument("--saida", default=None, help="padrao: data/data/socratic-pt[-busca]/dialogos.jsonl")
+    p.add_argument("--stats", default=None, help="padrao: data/socratic-pt[-busca]-stats.json")
     p.add_argument("--modelo", default=MODELO)
     p.add_argument("--url", default=URL)
     p.add_argument("--env", default=None, help="arquivo .env com OPENCODE_KEY (padrao: .env da raiz)")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--validacao", type=float, default=0.1, help="fracao das questoes para validation.jsonl")
+    p.add_argument("--busca", action="store_true",
+                   help="conversas no formato do chat geral: o tutor ve os trechos que a busca devolve (gerar_busca.py)")
+    p.add_argument("--sem-cobertura", type=float, default=0.15,
+                   help="com --busca, fracao das conversas em que a propria questao sai da busca")
+    p.add_argument("--ollama", default=av.OLLAMA, help="Ollama que embute os trechos (nomic-embed-text)")
     args = p.parse_args(argv)
+    pasta = "socratic-pt-busca" if args.busca else "socratic-pt"
+    args.saida = args.saida or str(av.DADOS / "data" / pasta / "dialogos.jsonl")
+    args.stats = args.stats or str(av.DADOS / f"{pasta}-stats.json")
 
     todas = questoes_do_treino(args.enem, args.ano_do_eval, args.max_chars)
     alvo = av.amostra_estratificada(todas, args.n, args.semente)
@@ -261,10 +269,16 @@ def main(argv=None, cliente=None):
     print(f"{len(todas)} questoes elegiveis, {len(alvo)} no alvo, {len(feitas)} ja feitas, {len(pendentes)} a gerar", flush=True)
 
     cliente = cliente or OpenCode(ler_chave(args.env), args.modelo, args.url)
+    if args.busca:
+        import gerar_busca
+        fazer = gerar_busca.preparar(args, todas, cliente, embed=lambda ts: gerar_busca.busca.embedar(ts, args.ollama))
+    else:
+        def fazer(q):
+            return gerar_uma(cliente, q, f"{args.semente}-{q['id']}", args.turnos)
     recusadas = {}
     novas = 0
     with saida.open("a", encoding="utf-8") as f, concurrent.futures.ThreadPoolExecutor(args.workers) as pool:
-        futuros = {pool.submit(gerar_uma, cliente, q, f"{args.semente}-{q['id']}", args.turnos): q for q in pendentes}
+        futuros = {pool.submit(fazer, q): q for q in pendentes}
         for fut in concurrent.futures.as_completed(futuros):
             try:
                 rec, motivo = fut.result()
@@ -296,6 +310,8 @@ def main(argv=None, cliente=None):
              "train": len(registros) - n_val, "validation": n_val, "novas": novas, "recusadas": recusadas,
              "porArea": {a: sum(r["area"] == a for r in registros) for a in av.AREAS},
              "turnosDoTutor": args.turnos}
+    if args.busca:
+        stats.update(gerar_busca.estatisticas(registros))
     Path(args.stats).write_text(json.dumps(stats, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(stats, indent=2, ensure_ascii=False))
 

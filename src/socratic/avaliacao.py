@@ -337,6 +337,8 @@ def main(argv=None):
     ap.add_argument("--semente", type=int, default=20261110, help="semente da amostra e da ordem cega")
     ap.add_argument("--ollama", default=OLLAMA, help="endereço do Ollama")
     ap.add_argument("--temperatura", type=float, default=0.0, help="temperatura das respostas (0 = repetível)")
+    ap.add_argument("--busca", action="store_true",
+                    help="chat geral: o tutor ve os trechos que a busca devolve (avaliacao_busca.py)")
     ap.add_argument("--saida", default=str(DADOS / "socratic-eval.json"))
     ap.add_argument("--planilha", default=str(DADOS / "socratic-blind.csv"))
     ap.add_argument("--chave", default=str(DADOS / "socratic-blind-key.csv"))
@@ -357,16 +359,23 @@ def main(argv=None):
             perguntar(modelo, mensagens(instrucao_socratica(MENSAGEM_ALUNO), documento(cenarios[0])))
         except Exception:  # noqa: BLE001 - a rodada de verdade conta o erro
             pass
-    try:
-        relatorio, linhas = comparar(cenarios, perguntar, a.com, a.sem)
-    except RuntimeError as erro:
-        sys.exit(str(erro))
     sys.path.insert(0, str(RAIZ / "src"))
     from git_head import head
     try:
         commit = head(RAIZ)
     except (OSError, IndexError, SystemExit):
         commit = ""
+    if a.busca:
+        import avaliacao_busca
+        try:
+            avaliacao_busca.executar(a, cenarios, perguntar, commit)
+        except RuntimeError as erro:
+            sys.exit(str(erro))
+        return
+    try:
+        relatorio, linhas = comparar(cenarios, perguntar, a.com, a.sem)
+    except RuntimeError as erro:
+        sys.exit(str(erro))
     relatorio["manifest"] = manifesto(cenarios, a, url=a.ollama, commit=commit)
     Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
     Path(a.saida).write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

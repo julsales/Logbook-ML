@@ -34,7 +34,7 @@ cat > "$RUN/NOTES.md" <<NOTES
 - Comando: NOME=$NOME src/socratic/avaliar.sh $*
 - SHA-256 do socratic-eval.json: $(sha256sum "$ROOT/socratic-eval.json" | cut -d' ' -f1)
 - Modelos, cenários, semente e temperatura: veja "manifest" em socratic-eval.json.
-- O aluno é roteirizado (uma mensagem fixa), então o resultado é sintético.
+- O aluno é roteirizado (uma mensagem fixa, ou tirada do enunciado com --busca), então o resultado é sintético.
 NOTES
 echo "==> Rodada congelada em data/${RUN#$ROOT/}"
 

@@ -31,7 +31,8 @@ def to_prompt_completion(conversations):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--data", default="data/data/socratic-pt")
+    p.add_argument("--data", nargs="+", default=["data/data/socratic-pt", "data/data/socratic-pt-busca"],
+                   help="pastas com train.jsonl e validation.jsonl; as conversas de todas entram juntas")
     p.add_argument("--out", default="data/model/socratic/adapter")
     p.add_argument("--report", default="data/socratic-train.json")
     p.add_argument("--base", default=BASE_MODEL)
@@ -39,7 +40,7 @@ def main():
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--batch", type=int, default=1)
     p.add_argument("--grad-accum", type=int, default=8)
-    p.add_argument("--max-len", type=int, default=1280)
+    p.add_argument("--max-len", type=int, default=2560)
     p.add_argument("--lora-r", type=int, default=16)
     p.add_argument("--lora-alpha", type=int, default=32)
     p.add_argument("--lora-dropout", type=float, default=0.05)
@@ -75,7 +76,8 @@ def main():
     from trl import SFTConfig, SFTTrainer
 
     data = load_dataset("json", data_files={
-        "train": f"{args.data}/train.jsonl", "validation": f"{args.data}/validation.jsonl"})
+        "train": [f"{d}/train.jsonl" for d in args.data],
+        "validation": [f"{d}/validation.jsonl" for d in args.data]})
     # Um exemplo por pergunta do tutor: o prompt é a conversa até ali e a
     # perda cai só na pergunta (completion), não nas falas do aluno.
     data = data.map(lambda batch: to_prompt_completion(batch["messages"]), batched=True,
