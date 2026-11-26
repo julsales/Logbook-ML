@@ -1,0 +1,70 @@
+{
+  "run_id": "d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093",
+  "revision": "abc1234",
+  "embedding_model": "nomic-embed-text",
+  "chat_model": "qwen3:1.7b",
+  "output_language": "pt-BR",
+  "corpus_kind": "synthetic",
+  "corpus_fingerprints": {
+    "chat": "c1",
+    "enem": "e1"
+  },
+  "corpus_sizes": {
+    "chat": 120,
+    "enem": 393
+  },
+  "query_fingerprint": "qf",
+  "chat_preprompt_fingerprint": "pf",
+  "enem": {
+    "queries": 40,
+    "real_queries": 0,
+    "synthetic_queries": 40,
+    "hit_at_8": 0.875,
+    "mrr": 0.6123456789,
+    "results": [
+      {
+        "id": "q1",
+        "ranking": [
+          "x",
+          "y"
+        ],
+        "hit_at_8": 1,
+        "reciprocal_rank": 0.5
+      },
+      {
+        "id": "q2",
+        "ranking": null,
+        "hit_at_8": 0,
+        "reciprocal_rank": 0
+      },
+      {
+        "id": "q3",
+        "ranking": [
+          "a\u003cb"
+        ],
+        "hit_at_8": 1,
+        "reciprocal_rank": 0.3333333333333333
+      }
+    ]
+  },
+  "general_chat": {
+    "queries": 20,
+    "real_queries": 5,
+    "synthetic_queries": 15,
+    "hit_at_8": 0.85,
+    "mrr": 0.5,
+    "results": []
+  },
+  "human": {
+    "answers": 20,
+    "faithfulness_both_raters": 0.5,
+    "citation_precision": 0.5789473684210527,
+    "mean_relevance": 4,
+    "cited_sources": 19,
+    "retrieved_sources": 40,
+    "human_aligned_reference_judgments": 24,
+    "faithfulness_disagreements": 10
+  },
+  "targets_met": false,
+  "citation_protocol": "turn-reference-human-alignment-v2: two humans independently align displayed turn-level references to verbatim answer claims and source excerpts. Precision measures reference support under human alignment, not model-produced inline citation accuracy or claim coverage. Unaligned references are unsupported; retrieved-only sources are excluded from the denominator."
+}

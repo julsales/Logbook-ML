@@ -1,0 +1,40 @@
+run_id,answer_id,rater,kind,source_id,sentence,faithful,relevance,supported,source_excerpt
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a00,rater-a,answer,,,false,3,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a00,rater-a,citation,s1-00,Resposta com <tag> & ação,,,false,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a00,rater-a,citation,s2-00,,,,false,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a01,rater-a,answer,,,true,4,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a01,rater-a,citation,s1-01,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a02,rater-a,answer,,,true,5,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a02,rater-a,citation,s1-02,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a03,rater-a,answer,,,true,3,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a04,rater-a,answer,,,false,4,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a04,rater-a,citation,s1-04,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a05,rater-a,answer,,,true,5,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a05,rater-a,citation,s1-05,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a05,rater-a,citation,s2-05,,,,false,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a06,rater-a,answer,,,true,3,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a07,rater-a,answer,,,true,4,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a07,rater-a,citation,s1-07,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a08,rater-a,answer,,,false,5,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a08,rater-a,citation,s1-08,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a09,rater-a,answer,,,true,3,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a10,rater-a,answer,,,true,4,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a10,rater-a,citation,s1-10,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a10,rater-a,citation,s2-10,,,,false,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a11,rater-a,answer,,,true,5,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a11,rater-a,citation,s1-11,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a12,rater-a,answer,,,false,3,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a13,rater-a,answer,,,true,4,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a13,rater-a,citation,s1-13,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a14,rater-a,answer,,,true,5,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a14,rater-a,citation,s1-14,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a15,rater-a,answer,,,true,3,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a15,rater-a,citation,s1-15,Resposta com <tag> & ação,,,false,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a15,rater-a,citation,s2-15,,,,false,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a16,rater-a,answer,,,false,4,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a16,rater-a,citation,s1-16,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a17,rater-a,answer,,,true,5,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a17,rater-a,citation,s1-17,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a18,rater-a,answer,,,true,3,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a19,rater-a,answer,,,true,4,,
+d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093,a19,rater-a,citation,s1-19,Resposta com <tag> & ação,,,true,Trecho de apoio <x> & detalhe

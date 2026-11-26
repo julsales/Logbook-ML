@@ -20,6 +20,11 @@ URL = "https://openrouter.ai/api/v1/chat/completions"
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 
 
+def local(url):
+    """Endpoint no próprio computador (Ollama): não precisa de chave."""
+    return url.startswith(("http://127.0.0.1", "http://localhost"))
+
+
 class SemChave(RuntimeError):
     pass
 
@@ -100,12 +105,15 @@ class OpenRouter:
         fio, fixo = objeto_para_lista_fixa(esquema)
         limpar = lambda t: t.replace(prompts.INICIO_DOCUMENTO, "").replace(prompts.FIM_DOCUMENTO, "")
         usuario = f"{limpar(instrucoes)}\n\n{prompts.INICIO_DOCUMENTO}\n{limpar(documento)}\n{prompts.FIM_DOCUMENTO}"
-        corpo = json.dumps({
+        pedido = {
             "model": self.modelo, "temperature": self.temperatura, "max_tokens": self.max_tokens,
             "messages": [{"role": "system", "content": prompts.PROMPT_SISTEMA}, {"role": "user", "content": usuario}],
             "response_format": {"type": "json_schema", "json_schema": {"name": "saida", "strict": True, "schema": esquema_estrito(fio)}},
             "reasoning": {"enabled": bool(pensar)},
-        }).encode("utf-8")
+        }
+        if local(self.url):  # Ollama liga e desliga o raciocínio por reasoning_effort
+            pedido["reasoning_effort"] = "medium" if pensar else "none"
+        corpo = json.dumps(pedido).encode("utf-8")
         conteudo = extrair_json(self._enviar(corpo))
         if not _valido(conteudo):
             if pensar:  # alguns provedores vazam o raciocínio no conteúdo: pede de novo sem ele
@@ -118,8 +126,10 @@ class OpenRouter:
         for tentativa in range(4):
             if tentativa:
                 self.dormir(2 << tentativa)
-            pedido = urllib.request.Request(self.url, data=corpo, method="POST", headers={
-                "Authorization": f"Bearer {self.chave}", "Content-Type": "application/json"})
+            cabecalhos = {"Content-Type": "application/json"}
+            if self.chave:
+                cabecalhos["Authorization"] = f"Bearer {self.chave}"
+            pedido = urllib.request.Request(self.url, data=corpo, method="POST", headers=cabecalhos)
             try:
                 with urllib.request.urlopen(pedido, timeout=self.timeout) as resposta:
                     dados = json.loads(resposta.read(8 << 20))
