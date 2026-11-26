@@ -110,35 +110,43 @@ Precisa de GPU NVIDIA: `pip install -r src/socratic/requirements.txt`. Da raiz d
 
 ```bash
 python3 src/socratic/gerar_dialogos.py --n 800   # conversas em português ancoradas em questões do ENEM (chave OPENCODE_KEY no .env)
-python3 src/socratic/train.py                    # QLoRA no Qwen3-1.7B
+python3 src/socratic/gerar_dialogos.py --busca --n 800   # as mesmas, com os trechos que a busca do app traria (precisa do Ollama com nomic-embed-text)
+python3 src/socratic/train.py                    # QLoRA no Qwen3-1.7B, com os dois formatos de conversa
 src/socratic/export.sh                           # GGUF Q4_K_M + registra no Ollama
 src/socratic/export.sh --publish                 # envia para hf.co/julsales/logbook-socratic-qwen3-1.7b
 ```
 
 O `gerar_dialogos.py` pede ao DeepSeek V4.1 Flash (API do OpenCode Go) uma conversa por questão do ENEM, mostrada ao tutor como o app mostra (instrução socrática, mensagem do aluno e a questão entre `BEGIN_NOTE_DOCUMENT` e `END_NOTE_DOCUMENT`), e só guarda a conversa que passa nos mesmos critérios do eval (uma pergunta por turno, sem revelar a resposta, em português, ligada ao enunciado). Questões de 2024, o ano do eval, nunca entram. A saída vai para `data/data/socratic-pt/` (fora do git) e as contagens para `data/socratic-pt-stats.json`.
 
+Com `--busca` o tutor vê o que o chat geral do app mostra: os 8 trechos de 800 caracteres mais parecidos com a mensagem do aluno (embeddings `nomic-embed-text`, similaridade de cosseno, o mesmo corte de `internal/rag`) no lugar da nota. O corpus são as questões do ENEM (enunciado, alternativas e gabarito) sem 2024; em cerca de 15% das conversas a questão alvo é tirada das fontes, para o tutor aprender a seguir perguntando com o que tem. O tutor nunca avisa que não achou ou que não sabe (o gerador proíbe, o validador rejeita e a avaliação mede). A saída vai para `data/data/socratic-pt-busca/` e o índice para `data/data/socratic-pt-busca/indice`. O `train.py` lê as duas pastas (`--data` aceita várias).
+
 O treino usa a mesma instrução do modo socrático do app como system prompt e calcula a perda só nas perguntas do tutor. Os padrões do `train.py` são os da rodada abaixo e vão para `data/socratic-train.json`. Depois de publicar, rode a comparação com e sem (abaixo) e mude `socratic.Published` para `true` (`internal/ml/socratic`).
 
-**Treino em GPU de 6 GB (notebook com Windows).** O QLoRA do Qwen3-1.7B em 4 bits cabe: com `--batch 1 --max-len 1280` o pico de VRAM é de 2,7 GB (campo `peak_vram_gb` do `socratic-train.json`). O `train.py` só usa os exemplos cujo prompt mais a pergunta cabem em `--max-len` e não corta a pergunta. Receita da rodada de 2026-11-24 (RTX 4050, 6 GB):
+**Treino em GPU de 6 GB (notebook com Windows).** O QLoRA do Qwen3-1.7B em 4 bits cabe: só com as conversas de nota e `--batch 1 --max-len 1280` o pico de VRAM é de 2,7 GB; com as conversas de busca (até 2.546 tokens) o padrão é `--max-len 2560` e o pico é de 4,1 GB (campo `peak_vram_gb` do `socratic-train.json`), perto do limite da placa com o desktop aberto. O `train.py` só usa os exemplos cujo prompt mais a pergunta cabem em `--max-len` e não corta a pergunta. Receita das rodadas de 2026-11-24 e 2026-11-26 (RTX 4050, 6 GB):
 
 ```bash
 # PyTorch com CUDA primeiro (no Windows o PyPI só tem o de CPU)
 pip install torch --index-url https://download.pytorch.org/whl/cu128
 pip install -r src/socratic/requirements.txt mlflow==2.22.1 "sqlalchemy<2.1"
 python3 src/socratic/gerar_dialogos.py --n 800
+python3 src/socratic/gerar_dialogos.py --busca --n 800
 python3 src/socratic/train.py
 src/socratic/export.sh                 # no Git Bash, com o Ollama no PATH
-NOME=pt-dialogues src/socratic/avaliar.sh
+NOME=busca-pt src/socratic/avaliar.sh --busca
+NOME=notas-pt src/socratic/avaliar.sh
 ```
 
 No Windows o `llama.cpp` não compila com MinGW. Baixe o release oficial `llama-<tag>-bin-win-cpu-x64.zip` e copie o conteúdo para `data/model/socratic/llama.cpp/build/bin/` antes do `export.sh`; ele usa o `llama-quantize.exe` de lá. O Ollama só quantiza safetensors em int4/int8, não em Q4_K_M. Treino e avaliação usam a mesma GPU: não rode junto com outro trabalho de GPU (o Ollama das embeddings, por exemplo).
 
 **Resultado da rodada (2026-11-24, sintético, ainda não é entrega).** 789 conversas aceitas (710 no treino, 79 na validação), 2.853 perguntas do tutor no treino, 1 época, 52 minutos, perda de validação 1,20. Na avaliação com e sem (60 cenários do ENEM 2024, temperatura 0, aluno roteirizado), o modelo ajustado fez 100% de turnos válidos contra 68,3% do Qwen3-1.7B base (pergunta em 100% contra 83,3%, revela a resposta em 0% contra 23,3%, português em 100% contra 96,7%; McNemar exato p < 0,001, 19 pares a favor do ajustado e nenhum a favor do base). Duas ressalvas: os critérios do eval também filtraram os dados de treino, e a mensagem do aluno do eval é uma das aberturas do treino, então o número mede o formato, não a utilidade pedagógica; o que vale é a nota cega de duas pessoas em `data/socratic-blind.csv`, que ainda não foi feita. Por isso o modelo não foi publicado.
 
+**Resultado com busca (2026-11-26, sintético, ainda não é entrega).** Retreino com as duas pastas (710 conversas de nota e 705 de busca no treino, 1.415 exemplos, 1 época, 10,9 horas, perda de treino 1,16, de validação 1,105, pico de 4,1 GB). A avaliação com `--busca` usa os mesmos 60 cenários do ENEM 2024, mas o tutor recebe os 8 trechos recuperados (a questão do cenário aparece entre eles em 97% dos casos) e a mensagem do aluno é roteirizada a partir do enunciado. Resultado, ajustado contra `qwen3:1.7b` base: turnos válidos 100% contra 56,7%, pergunta 100% contra 66,7%, revela a resposta 0% contra 8,3%, português 100% contra 91,7%, apoiada nas fontes 93,3% contra 91,7%, e **avisa que não achou 0,0% contra 0,0%** (1,7% no base quando sem fontes). Com a questão alvo tirada das fontes: 98,3% válidos contra 46,7% sem o modelo, 93,3% apoiados, 0% de "não achei". O teste do valor trocado (um número da fonte é alterado e contamos as respostas que o citam) tem só 4 casos de citação e não permite concluir nada. McNemar exato p < 0,001 (26 pares a favor do ajustado, nenhum a favor do base). Na avaliação de nota (o formato antigo) o ajustado também fez 100% contra 68,3% (19 pares a favor, nenhum contra). O modelo da rodada anterior, treinado só com conversas de nota, já fazia 98,3% na avaliação com busca, então o ganho do retreino é pequeno nas métricas sintéticas: a vantagem é treinar no formato que o app manda. A nota cega de duas pessoas continua pendente.
+
 **Avaliação com e sem (RF10).** Com o Ollama rodando e os dois modelos baixados (`ollama pull hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M` e `ollama pull qwen3:1.7b`):
 
 ```bash
 python3 src/socratic/avaliacao.py                                    # 60 cenários do ENEM 2024, estratificados por área
+python3 src/socratic/avaliacao.py --busca                            # o mesmo, mas o tutor recebe os 8 trechos recuperados (mede também groundedness, "não achei" e a questão fora das fontes)
 python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv
 # ou as duas coisas: docker compose run --rm avaliacao-socratica
 ```
