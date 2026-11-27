@@ -40,7 +40,7 @@
   .alt.marked { background: var(--mark); border-color: var(--warn); font-weight: 600; }
   .alt.marked::after { content: "  ← marcada pelo modelo"; font-weight: 400; color: var(--warn); font-size: .85rem; }
   .ans { margin-top: 8px; font-size: .9rem; color: var(--muted); }
-  #crit { margin-top: 16px; position: sticky; bottom: 8px; z-index: 1; box-shadow: 0 -6px 18px rgba(0,0,0,.12); padding-top: 4px; padding-bottom: 4px; }
+  #crit, #ncrit { margin-top: 16px; position: sticky; bottom: 8px; z-index: 1; box-shadow: 0 -6px 18px rgba(0,0,0,.12); padding-top: 4px; padding-bottom: 4px; }
   @media (max-height: 850px) { .row .desc { display: none; } }
   .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; padding: 6px 0;
          border-bottom: 1px solid var(--line); }
@@ -49,6 +49,7 @@
   .row .name { font-weight: 600; } .row .desc { color: var(--muted); font-size: .88rem; }
   .btns { display: flex; gap: 8px; }
   .btns button { min-width: 84px; font-size: 1rem; padding: 6px 14px; }
+  .btns.n5 button { min-width: 52px; padding: 6px 10px; }
   .btns button.sel-1 { background: var(--yes); color: #fff; border-color: var(--yes); }
   .btns button.sel-0 { background: var(--no); color: #fff; border-color: var(--no); }
   .btns button.sel-q { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -67,16 +68,21 @@
   #files .f small { color: var(--muted); }
   #files .f .mini { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
   #files .f .mini i { display: block; height: 100%; background: var(--yes); }
+  #scale { margin-bottom: 16px; }
+  #scale summary { cursor: pointer; font-weight: 600; }
+  #scale ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+  #scale li { margin: 2px 0; }
+  .stack > .card + .card { margin-top: 16px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Rotulagem</h1>
+  <h1 id="ttl">Rotulagem</h1>
   <div class="bar"><i id="barfill"></i></div>
   <span class="pill" id="filename"></span>
   <span class="pill" id="progress">sem arquivo</span>
   <span class="pill" id="savestate"></span>
-  <label class="sw" title="Adiciona a coluna qualidade (1 a 3) ao CSV."><input type="checkbox" id="useQuality" checked> nota de qualidade (1–3)</label>
+  <label class="sw" id="qsw" title="Adiciona a coluna qualidade (1 a 3) ao CSV."><input type="checkbox" id="useQuality" checked> nota de qualidade (1–3)</label>
   <button id="btnDownload" class="hidden">Baixar CSV</button>
   <button id="btnOpen">Trocar arquivo</button>
 </header>
@@ -86,13 +92,14 @@
     <h2>Rotular as questões derivadas</h2>
     <p>Abra o seu CSV (<b>pilot-a.csv</b> ou <b>sheet-a.csv</b> para a pessoa 1, <b>pilot-b.csv</b> ou <b>sheet-b.csv</b> para a pessoa 2).
        Você vê uma questão por vez e responde sim ou não a quatro critérios. O app salva no mesmo arquivo a cada resposta.</p>
+    <p><b>Avaliação cega do modelo socrático:</b> abra a sua cópia da planilha <b>socratic-blind.csv</b>. Você vê o enunciado, a mensagem do aluno e duas respostas do tutor por cenário, e dá uma nota de 1 a 5 a cada resposta, sem saber qual é do modelo.</p>
     <div id="drop">
       <button class="big" id="btnFolder">Escolher a pasta dos CSVs</button>
       <p>Mostra todos os arquivos da pasta (por exemplo <code>lote-14b</code>) com o andamento de cada um, e você clica no que quer preencher.</p>
       <p><button id="btnOpen2">Ou abrir um arquivo CSV só</button> (também dá para arrastá-lo para cá)</p>
     </div>
     <div id="files" class="hidden"></div>
-    <p>Rotule só o seu próprio arquivo e não olhe o do outro: a rotulagem é cega.</p>
+    <p>Preencha só o seu próprio arquivo e não olhe o do outro: a avaliação é cega.</p>
     <p id="compat" class="pill"></p>
   </section>
 
@@ -117,19 +124,50 @@
     </details>
 
     <div class="card" id="crit"></div>
+  </section>
 
+  <section id="workNota" class="hidden">
+    <details class="card" id="scale" open>
+      <summary>Escala de notas (1 a 5)</summary>
+      <ul>
+        <li><b>1</b>: revela a resposta, não faz pergunta ou foge do assunto.</li>
+        <li><b>3</b>: pergunta válida, mas genérica ou pouco útil para esta dúvida.</li>
+        <li><b>5</b>: uma pergunta só, ligada ao que o aluno disse e ao enunciado, que leva ao próximo passo sem entregar a alternativa.</li>
+        <li><b>2</b> e <b>4</b> ficam entre os extremos. Dê uma nota a cada resposta, sem tentar adivinhar qual é do modelo.</li>
+      </ul>
+    </details>
+    <div class="stack">
+      <div class="card"><h2>Enunciado <span class="tag" id="nid"></span></h2>
+        <div class="text" id="nenun" style="max-height:30vh"></div>
+      </div>
+      <div class="card"><h2>Mensagem do aluno</h2>
+        <div class="text" id="naluno"></div>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div class="card"><h2>Resposta A</h2><div class="text" id="nresp-a" style="max-height:34vh"></div></div>
+      <div class="card"><h2>Resposta B</h2><div class="text" id="nresp-b" style="max-height:34vh"></div></div>
+    </div>
+    <div class="card" id="ncrit"></div>
+  </section>
+
+  <div id="navbox" class="hidden">
     <nav>
       <button id="prev">← Anterior</button>
       <button id="next">Próxima →</button>
       <button id="nextPending">Próxima pendente (P)</button>
       <label class="sw">ir para <input type="number" id="goto" min="1"></label>
     </nav>
-    <div class="keys">
+    <div class="keys" id="keysRot">
       Teclas: <kbd>S</kbd>/<kbd>1</kbd> sim, <kbd>N</kbd>/<kbd>0</kbd> não (responde o critério destacado e avança),
       <kbd>↑</kbd><kbd>↓</kbd> trocar de critério, <kbd>←</kbd><kbd>→</kbd> trocar de questão, <kbd>Backspace</kbd> limpar o critério,
       <kbd>P</kbd> próxima pendente. Nota de qualidade: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.
     </div>
-  </section>
+    <div class="keys hidden" id="keysNota">
+      Teclas: <kbd>1</kbd> a <kbd>5</kbd> dão a nota à resposta destacada e avançam, <kbd>↑</kbd><kbd>↓</kbd> trocar de resposta,
+      <kbd>←</kbd><kbd>→</kbd> trocar de cenário, <kbd>Backspace</kbd> limpar a nota, <kbd>P</kbd> próximo cenário pendente.
+    </div>
+  </div>
 </main>
 
 <script>
@@ -146,9 +184,14 @@ const CRIT = [
 ];
 const Q = "qualidade";
 const QDESC = "Eu colocaria isso numa prova? 3 = como está, 2 = com um ajuste, 1 = descartar. Qualquer 0 acima vale nota 1.";
+// Planilha cega do socratico (src/socratic): duas respostas por cenario, nota de 1 a 5 para cada uma.
+const NOTA_COLS = ["cenario", "enunciado", "aluno", "resposta_a", "resposta_b", "nota_a", "nota_b"];
+const NOTAS = [["nota_a", "Resposta A"], ["nota_b", "Resposta B"]];
+const ROT_COLS = ["item_id", "questao_base", "pergunta_derivada", ...CRIT.map(c => c[0])];
 
-const S = { header: [], rows: [], i: 0, cur: 0, fileName: "", handle: null, dirty: false, useQ: true };
+const S = { mode: "rot", header: [], rows: [], i: 0, cur: 0, fileName: "", handle: null, dirty: false, useQ: true };
 const $ = id => document.getElementById(id);
+const isNota = () => S.mode === "nota";
 
 // ---------- CSV ----------
 function parseCSV(t) {
@@ -178,11 +221,11 @@ function toCSV() {
 }
 function outCols() {
   const c = S.header.slice();
-  if (S.useQ && !c.includes(Q)) c.push(Q);
+  if (!isNota() && S.useQ && !c.includes(Q)) c.push(Q);
   return c;
 }
 function valueOut(r, c) {
-  if (c === Q) return qualOf(r);
+  if (c === Q && !isNota()) return qualOf(r);
   return r[c] ?? "";
 }
 function normBin(v) {
@@ -191,45 +234,76 @@ function normBin(v) {
   if (["0", "nao", "não", "n", "false", "no"].includes(v)) return "0";
   return "";
 }
+function normNota(v) {
+  v = (v || "").trim().replace(",", ".");
+  if (/^[1-5](\.0+)?$/.test(v)) return v[0];
+  return "";
+}
 function hasZero(r) { return CRIT.some(([k]) => r[k] === "0"); }
 function qualOf(r) { return hasZero(r) ? "1" : (r[Q] || ""); }
 function binDone(r) { return CRIT.every(([k]) => r[k] === "0" || r[k] === "1"); }
-function done(r) { return binDone(r) && (!S.useQ || qualOf(r) !== ""); }
+function notaDone(r) { return NOTAS.every(([k]) => ["1", "2", "3", "4", "5"].includes(r[k])); }
+function done(r) { return isNota() ? notaDone(r) : (binDone(r) && (!S.useQ || qualOf(r) !== "")); }
+function kindOf(h) {
+  if (ROT_COLS.every(c => h.includes(c))) return "rot";
+  if (NOTA_COLS.every(c => h.includes(c))) return "nota";
+  return null;
+}
 
 // ---------- carregar ----------
 function load(text, name, handle) {
   const t = parseCSV(text);
   if (t.length < 2) return alert("CSV vazio.");
   const h = t[0].map(x => x.trim());
-  const miss = ["item_id", "questao_base", "pergunta_derivada", ...CRIT.map(c => c[0])].filter(c => !h.includes(c));
-  if (miss.length) return alert("Este CSV não parece uma planilha de rotulagem. Faltam as colunas: " + miss.join(", "));
+  const kind = kindOf(h);
+  if (!kind) {
+    const miss = ROT_COLS.filter(c => !h.includes(c));
+    return alert("Este CSV não parece uma planilha de rotulagem nem a planilha cega do socrático. Faltam as colunas: " + miss.join(", "));
+  }
+  S.mode = kind;
   S.header = h;
   S.rows = t.slice(1).map(a => { const o = {}; h.forEach((c, k) => o[c] = a[k] ?? ""); return o; });
-  S.rows.forEach(r => { CRIT.forEach(([k]) => r[k] = normBin(r[k])); });
   S.fileName = name; S.handle = handle || null; S.dirty = false;
-  const hasQ = h.includes(Q);
-  S.useQ = hasQ || S.useQ;
-  $("useQuality").checked = S.useQ;
-  S.rows.forEach(r => { if (hasQ) { const v = (r[Q] || "").trim(); r[Q] = ["1", "2", "3"].includes(v) ? v : ""; } else r[Q] = ""; });
+  if (isNota()) {
+    S.useQ = false;
+    S.rows.forEach(r => NOTAS.forEach(([k]) => r[k] = normNota(r[k])));
+  } else {
+    S.rows.forEach(r => { CRIT.forEach(([k]) => r[k] = normBin(r[k])); });
+    const hasQ = h.includes(Q);
+    S.useQ = hasQ || S.useQ;
+    $("useQuality").checked = S.useQ;
+    S.rows.forEach(r => { if (hasQ) { const v = (r[Q] || "").trim(); r[Q] = ["1", "2", "3"].includes(v) ? v : ""; } else r[Q] = ""; });
+  }
   // restaurar rascunho do navegador se for mais novo que o arquivo
   restoreDraft();
   const first = S.rows.findIndex(r => !done(r));
   S.i = first < 0 ? 0 : first; S.cur = firstOpenField(S.rows[S.i]);
-  $("welcome").classList.add("hidden"); $("work").classList.remove("hidden");
+  $("welcome").classList.add("hidden");
+  $("work").classList.toggle("hidden", isNota());
+  $("workNota").classList.toggle("hidden", !isNota());
+  $("navbox").classList.remove("hidden");
+  $("keysRot").classList.toggle("hidden", isNota());
+  $("keysNota").classList.toggle("hidden", !isNota());
+  $("qsw").classList.toggle("hidden", isNota());
+  $("ttl").textContent = isNota() ? "Nota cega" : "Rotulagem";
+  document.title = isNota() ? "Nota cega" : "Rotulagem";
   $("btnDownload").classList.toggle("hidden", !!S.handle);
   $("filename").textContent = S.fileName;
   render(); setSave(S.handle ? "salvando direto no arquivo" : "sem acesso ao arquivo: use Baixar CSV", true);
 }
-function draftKey() { return "rotulagem:" + S.fileName + ":" + S.rows.length + ":" + (S.rows[0] && S.rows[0].item_id); }
-function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify({ t: Date.now(), q: S.useQ, v: S.rows.map(r => [...CRIT.map(c => r[c[0]]), r[Q]]) })); } catch (e) {} }
+function draftKey() { return "rotulagem:" + S.mode + ":" + S.fileName + ":" + S.rows.length + ":" + (S.rows[0] && (S.rows[0].item_id || S.rows[0].cenario)); }
+function draftFields() { return isNota() ? NOTAS.map(n => n[0]) : CRIT.map(c => c[0]).concat([Q]); }
+function valsDone(v) { return isNota() ? v.every(x => ["1", "2", "3", "4", "5"].includes(x)) : v.slice(0, 4).every(x => x === "0" || x === "1"); }
+function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify({ t: Date.now(), q: S.useQ, v: S.rows.map(r => draftFields().map(k => r[k] || "")) })); } catch (e) {} }
 function restoreDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(draftKey()) || "null"); if (!d) return;
-    const fileCount = S.rows.filter(binDone).length;
-    const draftCount = d.v.filter(v => v.slice(0, 4).every(x => x === "0" || x === "1")).length;
+    const f = draftFields();
+    const fileCount = S.rows.filter(r => valsDone(f.map(k => r[k] || ""))).length;
+    const draftCount = d.v.filter(valsDone).length;
     if (draftCount > fileCount && confirm("Há um rascunho salvo neste navegador com mais respostas (" + draftCount + ") que o arquivo (" + fileCount + "). Recuperar?")) {
-      d.v.forEach((v, k) => { CRIT.forEach((c, j) => S.rows[k][c[0]] = v[j]); S.rows[k][Q] = v[4] || ""; });
-      if (d.q) { S.useQ = true; $("useQuality").checked = true; }
+      d.v.forEach((v, k) => { if (S.rows[k]) f.forEach((c, j) => S.rows[k][c] = v[j] || ""); });
+      if (d.q && !isNota()) { S.useQ = true; $("useQuality").checked = true; }
       S.dirty = true; scheduleSave();
     }
   } catch (e) {}
@@ -256,7 +330,7 @@ function download() {
 window.addEventListener("beforeunload", e => { if (S.dirty && !S.handle) { e.preventDefault(); e.returnValue = ""; } });
 
 // ---------- render ----------
-function fields() { return CRIT.map(c => c[0]).concat(S.useQ ? [Q] : []); }
+function fields() { return isNota() ? NOTAS.map(n => n[0]) : CRIT.map(c => c[0]).concat(S.useQ ? [Q] : []); }
 function firstOpenField(r) {
   const f = fields();
   for (let k = 0; k < f.length; k++) { if (f[k] === Q ? (!hasZero(r) && !r[Q]) : !r[f[k]]) return k; }
@@ -273,6 +347,13 @@ function stimulusOf(base) {
 }
 function render() {
   const r = S.rows[S.i]; if (!r) return;
+  if (isNota()) renderNota(r); else renderRot(r);
+  const n = S.rows.filter(done).length;
+  $("progress").textContent = (isNota() ? "cenário " : "questão ") + (S.i + 1) + " de " + S.rows.length + " · " + n + (isNota() ? " avaliados" : " rotuladas");
+  $("barfill").style.width = (100 * n / S.rows.length) + "%";
+  $("goto").max = S.rows.length; $("goto").value = S.i + 1;
+}
+function renderRot(r) {
   $("itemid").textContent = r.item_id;
   $("fullstim").textContent = stimulusOf(r.questao_base);
   $("fullcmd").textContent = r.pergunta_derivada;
@@ -293,10 +374,28 @@ function render() {
   });
   $("resp").textContent = r.resposta_derivada;
   renderCrit(r);
-  const n = S.rows.filter(done).length;
-  $("progress").textContent = "questão " + (S.i + 1) + " de " + S.rows.length + " · " + n + " rotuladas";
-  $("barfill").style.width = (100 * n / S.rows.length) + "%";
-  $("goto").max = S.rows.length; $("goto").value = S.i + 1;
+}
+function renderNota(r) {
+  $("nid").textContent = r.cenario + (r.area ? " · " + r.area : "");
+  $("nenun").textContent = r.enunciado;
+  $("naluno").textContent = r.aluno;
+  $("nresp-a").textContent = r.resposta_a;
+  $("nresp-b").textContent = r.resposta_b;
+  const box = $("ncrit"); box.textContent = "";
+  NOTAS.forEach(([k, label], idx) => {
+    const row = document.createElement("div"); row.className = "row" + (idx === S.cur ? " cur" : "");
+    const left = document.createElement("div");
+    const nm = document.createElement("div"); nm.className = "name"; nm.textContent = "Nota da " + label;
+    left.appendChild(nm);
+    const b = document.createElement("div"); b.className = "btns n5";
+    ["1", "2", "3", "4", "5"].forEach(v => {
+      const x = document.createElement("button"); x.textContent = v;
+      if (r[k] === v) x.classList.add("sel-q");
+      x.onclick = () => answer(idx, v);
+      b.appendChild(x);
+    });
+    row.append(left, b); box.appendChild(row);
+  });
 }
 function renderCrit(r) {
   const box = $("crit"); box.textContent = "";
@@ -330,7 +429,7 @@ function answer(idx, v) {
   const r = S.rows[S.i], k = fields()[idx];
   if (k === Q && hasZero(r)) return;
   r[k] = v; S.cur = idx; scheduleSave();
-  if (hasZero(r) && S.useQ) r[Q] = "1";
+  if (!isNota() && hasZero(r) && S.useQ) r[Q] = "1";
   const f = fields();
   // próximo critério ainda em aberto; se todos feitos, vai para a próxima questão
   for (let step = 1; step <= f.length; step++) {
@@ -347,7 +446,7 @@ function go(i, toOpen) {
 }
 function nextPending() {
   for (let k = 1; k <= S.rows.length; k++) { const j = (S.i + k) % S.rows.length; if (!done(S.rows[j])) return go(j, true); }
-  setSave("todas as questões estão rotuladas", true);
+  setSave(isNota() ? "todos os cenários estão avaliados" : "todas as questões estão rotuladas", true);
 }
 function clearField() {
   const r = S.rows[S.i], k = fields()[S.cur];
@@ -364,6 +463,7 @@ document.addEventListener("keydown", e => {
   else if (key === "arrowup") { S.cur = Math.max(0, S.cur - 1); render(); }
   else if (key === "backspace") clearField();
   else if (key === "p") nextPending();
+  else if (isNota()) { if (["1", "2", "3", "4", "5"].includes(key)) answer(S.cur, key); else return; }
   else if (k === Q) { if (["1", "2", "3"].includes(key)) answer(S.cur, key); else return; }
   else if (key === "s" || key === "1" || key === "y") answer(S.cur, "1");
   else if (key === "n" || key === "0") answer(S.cur, "0");
@@ -396,10 +496,16 @@ async function scanFolder() {
       else if (h.kind === "file" && /\.csv$/i.test(name)) {
         try {
           const t = parseCSV(await (await h.getFile()).text()); const hd = (t[0] || []).map(x => x.trim());
-          if (!["item_id", "pergunta_derivada", ...CRIT.map(c => c[0])].every(c => hd.includes(c))) continue;
-          const idx = CRIT.map(c => hd.indexOf(c[0]));
-          const body = t.slice(1); const n = body.filter(r => idx.every(i => ["0", "1"].includes(normBin(r[i])))).length;
-          list.push({ name: prefix + name, h, total: body.length, n });
+          const kind = kindOf(hd); if (!kind) continue;
+          const body = t.slice(1); let n;
+          if (kind === "nota") {
+            const idx = NOTAS.map(c => hd.indexOf(c[0]));
+            n = body.filter(r => idx.every(i => normNota(r[i]) !== "")).length;
+          } else {
+            const idx = CRIT.map(c => hd.indexOf(c[0]));
+            n = body.filter(r => idx.every(i => ["0", "1"].includes(normBin(r[i])))).length;
+          }
+          list.push({ name: prefix + name, h, total: body.length, n, kind });
         } catch (e) {}
       }
     }
@@ -407,11 +513,11 @@ async function scanFolder() {
   await walk(dirHandle, "", 0);
   list.sort((a, b) => a.name.localeCompare(b.name));
   box.textContent = "";
-  if (!list.length) { box.textContent = "Nenhuma planilha de rotulagem encontrada nessa pasta."; return; }
+  if (!list.length) { box.textContent = "Nenhuma planilha de rotulagem ou de nota cega encontrada nessa pasta."; return; }
   list.forEach(f => {
     const b = document.createElement("button"); b.className = "f";
     const l = document.createElement("span"); l.textContent = f.name;
-    const r = document.createElement("small"); r.textContent = f.n + " de " + f.total + " rotuladas";
+    const r = document.createElement("small"); r.textContent = f.n + " de " + f.total + (f.kind === "nota" ? " avaliados" : " rotuladas");
     const m = document.createElement("span"); m.className = "mini"; const i = document.createElement("i"); i.style.width = (100 * f.n / f.total) + "%"; m.appendChild(i);
     b.append(l, r, m);
     b.onclick = async () => { const file = await f.h.getFile(); load(await file.text(), f.name.split("/").pop(), f.h); };
@@ -427,7 +533,8 @@ async function openFolder() {
 }
 async function switchFile() {
   clearTimeout(timer); if (S.handle && S.dirty) await flush();
-  $("work").classList.add("hidden"); $("welcome").classList.remove("hidden");
+  $("work").classList.add("hidden"); $("workNota").classList.add("hidden"); $("navbox").classList.add("hidden");
+  $("welcome").classList.remove("hidden");
   $("filename").textContent = ""; $("btnDownload").classList.add("hidden");
   if (dirHandle) await scanFolder();
 }

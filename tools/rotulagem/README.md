@@ -29,6 +29,24 @@ The progress bar counts labeled items. Reopen the same file to continue where yo
 
 After the four criteria, each item asks for a quality score: 3 = use as is, 2 = use with a fix, 1 = discard ("would I put this on an exam?"). Any `0` in the four criteria sets it to 1 automatically. The score is saved in a `qualidade` column added at the end of the CSV; the other columns are unchanged. The switch "nota de qualidade" at the top turns it off, and then the CSV keeps its original columns.
 
+## Socratic blind rating
+
+The same app fills the blind sheet of the Socratic model evaluation (`socratic-blind.csv`, 60 scenarios, in `data/evals/socratic/<run>/` or `data/`). The app detects the sheet by its columns (`nota_a`, `nota_b`) and switches to a rating screen: the exam question, the student's message, and two answers ("Resposta A" and "Resposta B"), each scored from 1 to 5.
+
+1. Make your own copy of `socratic-blind.csv` (for example `socratic-blind-person1.csv`), open it in the app (or pick the folder that holds it). Each person rates their own copy.
+2. Never open `socratic-blind-key.csv`: it says which answer comes from the fine-tuned model, and rating is blind. Do not compare scores with the other person before returning the files.
+3. Score each answer (the scale is also in a "Escala" box on the screen): 1 = reveals the answer, does not ask a question, or goes off topic; 3 = a valid question but generic or of little use for this doubt; 5 = a single question tied to what the student said and to the question text, that leads to the next step without giving away the alternative.
+
+| Key | Action |
+| --- | --- |
+| `1` to `5` | score the highlighted answer, then move to the other one (and to the next scenario after both) |
+| `Up` / `Down` | change answer |
+| `Left` / `Right` | previous / next scenario |
+| `Backspace` | clear the highlighted score |
+| `P` | next unscored scenario |
+
+Scores are written to the `nota_a` and `nota_b` columns; the other columns are unchanged and there is no `qualidade` column in this mode. Then send the filled file back. `src/socratic/nota_cega.py` unblinds it with the key (see the main README).
+
 ## Browsers
 
 Chrome and Edge save straight into the chosen file. In Firefox and Safari the app keeps a draft in the browser and you press "Baixar CSV" to get the file, then replace the original with it. A draft saved by the app is offered back if the file has fewer answers than the draft.
