@@ -14,7 +14,8 @@ Regressão Logística, KNN, Árvore de Decisão e Random Forest:
   da mesma questão-base sempre no mesmo fold, para a busca em grade e o
   limiar de decisão;
 - leave-one-group-out (deixa uma questão-base de fora por vez) no
-  desenvolvimento, como estimativa extra do modelo escolhido.
+  desenvolvimento, como estimativa extra da melhor configuração de cada família
+  (`logo` no relatório; a grade inteira fica em `grid`).
 
 O modelo escolhido pela validação cruzada sai em data/validity-model.json,
 no formato que o app lê (validity.Classifier). O Logbook empacota esse
@@ -35,15 +36,21 @@ from pathlib import Path
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score
+from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
+from lightgbm import LGBMClassifier
+from xgboost import XGBClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from exportar import FEATURE_NAMES, exportar  # noqa: E402
 
 SPLIT_DEV, SPLIT_TEST = "dev", "test"
+AUC_MINIMA = 0.55  # abaixo disso o ROC-AUC fora do fold nao se distingue do acaso (0,5)
+REJEICAO_MAXIMA = 0.90  # filtro que rejeita mais que isso so esta descartando tudo
+MARGEM_SOBRE_PRIOR = 0.03  # o modelo precisa passar do baseline area x lote por pelo menos isso (ROC-AUC de CV)
+PRIOR_ALISAMENTO = 5.0  # pseudo-contagens da taxa global nas chaves com poucos itens
 RECALL_ALVO = 0.80  # recall mínimo da classe inválida que o filtro do app precisa
 SEMENTE = 20261020
 
@@ -122,6 +129,16 @@ def familias(semente=SEMENTE):
              lambda n=n, d=d: RandomForestClassifier(n_estimators=n, max_depth=d, min_samples_leaf=3,
                                                       random_state=semente, n_jobs=1))
             for n in (50, 200) for d in (3, 6)]),
+        grade("lightgbm", [
+            (f"n_estimators={n},max_depth={d},learning_rate=0.05",
+             lambda n=n, d=d: LGBMClassifier(n_estimators=n, max_depth=d, num_leaves=2 ** d, learning_rate=0.05,
+                                             min_child_samples=10, random_state=semente, n_jobs=1, verbose=-1))
+            for n in (100, 300) for d in (2, 3)]),
+        grade("xgboost", [
+            (f"n_estimators={n},max_depth={d},learning_rate=0.05",
+             lambda n=n, d=d: XGBClassifier(n_estimators=n, max_depth=d, learning_rate=0.05, min_child_weight=2,
+                                            tree_method="hist", random_state=semente, n_jobs=1))
+            for n in (100, 300) for d in (2, 3)]),
     ]
 
 
@@ -138,7 +155,54 @@ def metricas(y, proba, limiar):
     f1 = 2 * precisao * recall / (precisao + recall) if precisao + recall else 0.0
     pr_auc = float(average_precision_score(y, proba)) if y.any() else 0.0
     brier = float(np.mean((proba - y) ** 2)) if len(y) else 0.0
-    return {"n": int(len(y)), "f1": f1, "precision": precisao, "recall": recall, "prAuc": pr_auc, "brier": brier}
+    roc_auc = float(roc_auc_score(y, proba)) if y.any() and not y.all() else None
+    return {"n": int(len(y)), "f1": f1, "precision": precisao, "recall": recall, "prAuc": pr_auc, "brier": brier,
+            "rocAuc": roc_auc, "rejectionRate": float(np.mean(pred)) if len(y) else 0.0}
+
+
+def diagnosticar(selecionado, prior=None):
+    """Diz se o classificador escolhido tem sinal, se so esta rejeitando tudo para chegar ao recall alvo
+    e se ele ganha do baseline que so conhece a composicao do lote (area x lote), sem ler o texto."""
+    auc_cv, auc_teste = selecionado["cv"]["rocAuc"], selecionado["test"]["rocAuc"]
+    rejeicao = max(selecionado["cv"]["rejectionRate"], selecionado["test"]["rejectionRate"])
+    saida = {"cvRocAuc": auc_cv, "testRocAuc": auc_teste,
+             "cvRejectionRate": selecionado["cv"]["rejectionRate"],
+             "testRejectionRate": selecionado["test"]["rejectionRate"],
+             "noSignal": auc_cv is None or auc_cv < AUC_MINIMA,
+             "rejectsAlmostAll": rejeicao >= REJEICAO_MAXIMA}
+    if prior is not None and prior["cvRocAuc"] is not None and auc_cv is not None:
+        saida["cvRocAucOverPrior"] = auc_cv - prior["cvRocAuc"]
+        saida["noSignalBeyondPrior"] = saida["cvRocAucOverPrior"] < MARGEM_SOBRE_PRIOR
+    return saida
+
+
+def prior_por_grupo(dev, y_dev, teste, y_teste, folds, chaves=("area", "lote")):
+    """Baseline que nao le o texto: a taxa de invalidas de cada (area, lote) do treino, suavizada pela taxa global.
+
+    Um lote gerado por outra versao do gerador tem outra taxa de invalidas, entao o ROC-AUC de um modelo
+    pode medir so a composicao do lote. Se o modelo nao ganha deste baseline, nao aprendeu nada do item."""
+    chave = lambda e: tuple(e.get(c, "") for c in chaves)
+    y_dev, y_teste = np.asarray(y_dev, dtype=bool), np.asarray(y_teste, dtype=bool)
+
+    def taxas(linhas, y):
+        total, invalidas = {}, {}
+        for e, v in zip(linhas, y):
+            k = chave(e)
+            total[k], invalidas[k] = total.get(k, 0) + 1, invalidas.get(k, 0) + int(v)
+        geral = float(np.mean(y)) if len(y) else 0.0
+        return lambda e: (invalidas.get(chave(e), 0) + PRIOR_ALISAMENTO * geral) / (total.get(chave(e), 0) + PRIOR_ALISAMENTO)
+
+    oof = np.zeros(len(dev))
+    for f in sorted(set(folds)):
+        dentro = [i for i in range(len(dev)) if folds[i] != f]
+        fora = [i for i in range(len(dev)) if folds[i] == f]
+        p = taxas([dev[i] for i in dentro], y_dev[dentro])
+        for i in fora:
+            oof[i] = p(dev[i])
+    p = taxas(dev, y_dev)
+    auc = lambda y, s: float(roc_auc_score(y, s)) if y.any() and not y.all() else None
+    return {"keys": list(chaves), "cvRocAuc": auc(y_dev, oof),
+            "testRocAuc": auc(y_teste, np.array([p(e) for e in teste]))}
 
 
 def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO):
@@ -155,8 +219,23 @@ def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO):
 
 # ---------------------------------------------------------------- validação
 
-def folds_agrupados(grupos, k, semente=SEMENTE):
-    """Distribui as questões-base em k folds, embaralhadas com a semente."""
+def folds_agrupados(grupos, k, semente=SEMENTE, y=None):
+    """Distribui as questões-base em k folds, embaralhadas com a semente.
+
+    Com y, os folds ficam estratificados pela classe (StratifiedGroupKFold): cada fold recebe uma
+    parte parecida das inválidas, que são poucas, e as questões da mesma base nunca se separam.
+    """
+    if y is not None:
+        from sklearn.model_selection import StratifiedGroupKFold
+
+        grupos_ = np.asarray(grupos)
+        folds = np.zeros(len(grupos_), dtype=int)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # classes raras: o scikit-learn avisa e segue
+            divisor = StratifiedGroupKFold(n_splits=k, shuffle=True, random_state=semente)
+            for i, (_, teste) in enumerate(divisor.split(np.zeros(len(grupos_)), np.asarray(y, dtype=int), grupos_)):
+                folds[teste] = i
+        return folds
     unicos = sorted(set(grupos))
     random.Random(semente).shuffle(unicos)
     fold_de = {g: i % k for i, g in enumerate(unicos)}
@@ -185,6 +264,62 @@ def validar(fabrica, x, y, folds, ajustar_limiar):
             "cv": metricas(y, oof, limiar)}
 
 
+def cv_aninhada(configs, x, y, grupos, n_externo=5, n_interno=3, semente=SEMENTE, ajustar_limiar=True):
+    """Estimativa de generalização de uma família sem usar a mesma validação para escolher e medir.
+
+    Em cada fold externo, a busca de hiperparâmetros e o limiar saem só dos folds internos do treino
+    externo; o fold externo só mede. Devolve a média e o desvio entre os folds externos.
+    """
+    grupos = np.asarray(grupos)
+    externos = folds_agrupados(grupos, n_externo, semente, y)
+    por_fold = []
+    for f in sorted(set(externos)):
+        treino, teste = externos != f, externos == f
+        xt, yt, gt = x[treino], y[treino], grupos[treino]
+        internos = folds_agrupados(gt, max(2, min(n_interno, len(set(gt)))), semente + f + 1, yt)
+        melhor = None
+        for _, fabrica in configs:
+            r = validar(fabrica, xt, yt, internos, ajustar_limiar)
+            if melhor is None or r["cvF1Mean"] > melhor[0]["cvF1Mean"]:
+                melhor = (r, fabrica)
+        r, fabrica = melhor
+        if len(set(yt)) < 2:
+            proba = np.full(int(teste.sum()), float(np.mean(yt)))
+        else:
+            proba = fabrica().fit(xt, yt).predict_proba(x[teste])[:, 1]
+        por_fold.append(metricas(y[teste], proba, r["threshold"]))
+    resumo = {"outerFolds": len(por_fold), "innerFolds": n_interno}
+    for chave, nome in (("f1", "f1"), ("precision", "precision"), ("recall", "recall")):
+        valores = [m[chave] for m in por_fold]
+        resumo[nome + "Mean"] = float(np.mean(valores))
+        resumo[nome + "Std"] = float(np.std(valores, ddof=1)) if len(valores) > 1 else 0.0
+    return resumo
+
+
+def ic_bootstrap(y, proba, grupos, limiar, n=1000, semente=SEMENTE, nivel=0.95):
+    """Intervalo de confiança do teste: sorteia questões-base (com reposição), não questões soltas."""
+    y, proba, grupos = np.asarray(y, dtype=bool), np.asarray(proba, dtype=float), np.asarray(grupos)
+    rng = np.random.default_rng(semente)
+    bases = sorted(set(grupos))
+    indices = [np.where(grupos == g)[0] for g in bases]
+    valores = {"f1": [], "precision": [], "recall": [], "prAuc": []}
+    for _ in range(n):
+        sorteadas = rng.integers(0, len(bases), len(bases))
+        ii = np.concatenate([indices[s] for s in sorteadas])
+        if not y[ii].any():
+            continue
+        m = metricas(y[ii], proba[ii], limiar)
+        for chave in valores:
+            valores[chave].append(m[chave])
+    if not valores["f1"]:
+        return {"resamples": 0}
+    cauda = (1 - nivel) / 2 * 100
+    out = {"resamples": len(valores["f1"]), "level": nivel}
+    for chave, v in valores.items():
+        out[chave] = [float(np.percentile(v, cauda)), float(np.percentile(v, 100 - cauda))]
+    return out
+
+
 # ---------------------------------------------------------------- experimento
 
 def ler_exemplos(caminho):
@@ -198,35 +333,58 @@ def matriz(exemplos):
     return x, y
 
 
-def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None):
-    """Roda o experimento e devolve (relatório, classificador exportado)."""
+def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="human", aninhada=True, n_boot=1000,
+            nomes=None):
+    """Roda o experimento e devolve (relatório, classificador exportado).
+
+    label_source diz de onde vêm os rótulos: "human" (duas pessoas, às cegas) ou "silver"
+    (veredito do verificador, só para testar o pipeline; veja silver.py).
+    """
+    if label_source not in ("human", "silver"):
+        raise ValueError(f"label_source deve ser human ou silver, recebi {label_source!r}")
     dev = [e for e in exemplos if e["split"] == SPLIT_DEV]
     teste = [e for e in exemplos if e["split"] == SPLIT_TEST]
     if not dev or not teste:
         raise ValueError(f"preciso de exemplos de desenvolvimento e de teste, recebi {len(dev)} e {len(teste)}")
+    nomes = list(nomes or FEATURE_NAMES)
     for e in exemplos:
-        if len(e["features"]) != len(FEATURE_NAMES):
-            raise ValueError(f"{e.get('itemId')}: {len(e['features'])} atributos, esperava {len(FEATURE_NAMES)}")
+        if len(e["features"]) != len(nomes):
+            raise ValueError(f"{e.get('itemId')}: {len(e['features'])} atributos, esperava {len(nomes)}")
     grupos = [e["baseId"] for e in dev]
     if not 2 <= n_folds <= len(set(grupos)):
         raise ValueError(f"preciso de 2..{len(set(grupos))} folds para {len(set(grupos))} questões-base, recebi {n_folds}")
     x_dev, y_dev = matriz(dev)
     x_teste, y_teste = matriz(teste)
-    folds = folds_agrupados(grupos, n_folds, semente)
+    folds = folds_agrupados(grupos, n_folds, semente, y_dev)
+    grupos_teste = [e["baseId"] for e in teste]
+    prior = prior_por_grupo(dev, y_dev, teste, y_teste, folds)
+    # Leave-one-group-out: cada questão-base fica de fora uma vez.
+    logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
 
     resultados, modelos = [], {}
     for familia in familias_ or familias(semente):
-        melhor = None
+        melhor, grade = None, []
         for params, fabrica in familia["configs"]:
             r = validar(fabrica, x_dev, y_dev, folds, not familia["baseline"])
+            grade.append({"params": params, "cvF1Mean": r["cvF1Mean"], "cvF1Std": r["cvF1Std"],
+                          "threshold": r["threshold"]})
             if melhor is None or r["cvF1Mean"] > melhor[1]["cvF1Mean"]:
                 melhor = (params, r, fabrica)
         params, r, fabrica = melhor
         modelo = fabrica().fit(x_dev, y_dev)
         proba_teste = modelo.predict_proba(x_teste)[:, 1]
         resultado = {"family": familia["nome"], "baseline": familia["baseline"], "params": params, **r,
-                     "test": metricas(y_teste, proba_teste, r["threshold"]),
+                     "grid": grade, "test": metricas(y_teste, proba_teste, r["threshold"]),
                      "beatsBaselines": False, "meetsRecall": False}
+        if n_boot:
+            resultado["testCi"] = ic_bootstrap(y_teste, proba_teste, grupos_teste, r["threshold"], n_boot, semente)
+        if aninhada:
+            resultado["nestedCv"] = cv_aninhada(familia["configs"], x_dev, y_dev, grupos, n_folds, 3, semente,
+                                                not familia["baseline"])
+        if not familia["baseline"]:
+            # LOO agrupado da melhor configuração de cada família, comparável ao k-fold.
+            oof = fora_do_fold(fabrica, x_dev, y_dev, logo_folds)
+            resultado["logo"] = metricas(y_dev, oof, r["threshold"])
         resultados.append(resultado)
         modelos[familia["nome"]] = (modelo, fabrica)
 
@@ -241,17 +399,13 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None):
         if r["cvF1Mean"] > melhor_cv:
             selecionado, melhor_cv = r, r["cvF1Mean"]
 
-    # Leave-one-group-out do escolhido: cada questão-base fica de fora uma vez.
-    logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
-    _, fabrica = modelos[selecionado["family"]]
-    oof = fora_do_fold(fabrica, x_dev, y_dev, logo_folds)
-    selecionado["logo"] = metricas(y_dev, oof, selecionado["threshold"])
-
     relatorio = {"devExamples": len(dev), "testExamples": len(teste), "folds": n_folds, "seed": semente,
                  "results": resultados, "selected": selecionado["family"],
-                 "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn"}
+                 "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn",
+                 "labelSource": label_source, "finalResult": label_source == "human",
+                 "priorBaseline": prior, "diagnostics": diagnosticar(selecionado, prior)}
     classificador = exportar(modelos[selecionado["family"]][0], selecionado["family"],
-                             selecionado["params"], selecionado["threshold"])
+                             selecionado["params"], selecionado["threshold"], nomes)
     return relatorio, classificador
 
 
@@ -288,11 +442,19 @@ def main(argv=None):
     ap.add_argument("--relatorio", type=Path, default=raiz / "validity-report.json")
     ap.add_argument("--avaliacao", type=Path, default=raiz / "enem-eval.json")
     ap.add_argument("--folds", type=int, default=5)
+    ap.add_argument("--nomes", type=Path, default=None,
+                    help="arquivo com um nome de atributo por linha, quando o features.jsonl traz mais que os 8 do app")
     ap.add_argument("--semente", type=int, default=SEMENTE)
+    ap.add_argument("--label-source", choices=("human", "silver"), default="human",
+                    help="silver = veredito do verificador, só para testar o pipeline (nunca é resultado)")
+    ap.add_argument("--sem-aninhada", action="store_true", help="pula a validação cruzada aninhada (mais rápido)")
+    ap.add_argument("--n-boot", type=int, default=1000, help="reamostragens do IC do teste (0 = sem IC)")
     args = ap.parse_args(argv)
 
     exemplos = ler_exemplos(args.features)
-    relatorio, classificador = treinar(exemplos, args.folds, args.semente)
+    relatorio, classificador = treinar(exemplos, args.folds, args.semente, label_source=args.label_source,
+                                       aninhada=not args.sem_aninhada, n_boot=args.n_boot,
+                                       nomes=args.nomes.read_text(encoding="utf-8").split() if args.nomes else None)
     gravar(args.relatorio, relatorio)
     gravar(args.modelo, classificador)
 
@@ -300,6 +462,7 @@ def main(argv=None):
     avaliacao = avaliar_com_e_sem(lambda x: np.array([proba_exportado(classificador, r) for r in x]),
                                   classificador["threshold"],
                                   f"{classificador['family']} {classificador['params']}", exemplos)
+    avaliacao["labelSource"] = args.label_source
     gravar(args.avaliacao, avaliacao)
 
     print(f"desenvolvimento {relatorio['devExamples']} / teste {relatorio['testExamples']}, {relatorio['folds']} folds agrupados")
@@ -308,6 +471,17 @@ def main(argv=None):
         t = r["test"]
         print(f"{r['family']:20} {r['params']:38} {r['cvF1Mean']:6.3f}±{r['cvF1Std']:.3f}  "
               f"{t['f1']:6.3f} {t['precision']:6.3f} {t['recall']:6.3f} {t['prAuc']:6.3f}")
+    if args.label_source == "silver":
+        print("ATENÇÃO: rótulos silver (veredito do verificador). Teste do pipeline, não é resultado do projeto.")
+    d = relatorio["diagnostics"]
+    pb = relatorio["priorBaseline"]
+    print(f"baseline prior {'x'.join(pb['keys'])} (sem ler o texto): ROC-AUC CV {pb['cvRocAuc']}, teste {pb['testRocAuc']}")
+    if d.get("noSignalBeyondPrior"):
+        print(f"AVISO: o modelo escolhido (ROC-AUC CV {d['cvRocAuc']:.3f}) nao passa o baseline de composicao do lote por "
+              f"{MARGEM_SOBRE_PRIOR}: o sinal pode ser so area e lote.")
+    if d["noSignal"] or d["rejectsAlmostAll"]:
+        print(f"AVISO: ROC-AUC CV {d['cvRocAuc']}, teste {d['testRocAuc']}; rejeita {d['testRejectionRate']:.0%} no teste. "
+              "Os atributos nao distinguem validas de invalidas (ou o filtro rejeita quase tudo): nao use este modelo.")
     print(f"escolhido pela validação cruzada: {relatorio['selected']} → {args.modelo}")
     print(f"com o modelo: {avaliacao['withModel']['invalidRate']:.1%} de inválidas servidas "
           f"(sem: {avaliacao['withoutModel']['invalidRate']:.1%})")

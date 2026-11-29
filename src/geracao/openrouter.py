@@ -17,6 +17,8 @@ import prompts
 
 NOMES_DA_CHAVE = ("OPENROUTER_API_KEY", "OPENROUTER_KEY")
 URL = "https://openrouter.ai/api/v1/chat/completions"
+NOMES_OPENCODE = ("OPENCODE_KEY", "OPENCODE_API_KEY")
+URL_OPENCODE = "https://opencode.ai/zen/go/v1/chat/completions"
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 
 
@@ -24,8 +26,8 @@ class SemChave(RuntimeError):
     pass
 
 
-def ler_chave(arquivo_env=None):
-    for nome in NOMES_DA_CHAVE:
+def ler_chave(arquivo_env=None, nomes=NOMES_DA_CHAVE):
+    for nome in nomes:
         valor = os.environ.get(nome, "").strip()
         if valor:
             return valor
@@ -33,12 +35,12 @@ def ler_chave(arquivo_env=None):
     try:
         linhas = arquivo.read_text(encoding="utf-8").splitlines()
     except OSError:
-        raise SemChave(f"defina OPENROUTER_API_KEY no ambiente ou em {arquivo}") from None
+        raise SemChave(f"defina {nomes[0]} no ambiente ou em {arquivo}") from None
     for linha in linhas:
         nome, _, valor = linha.strip().partition("=")
-        if nome.strip() in NOMES_DA_CHAVE and valor.strip().strip("\"'"):
+        if nome.strip() in nomes and valor.strip().strip("\"'"):
             return valor.strip().strip("\"'")
-    raise SemChave(f"OPENROUTER_API_KEY não encontrada em {arquivo}")
+    raise SemChave(f"{nomes[0]} não encontrada em {arquivo}")
 
 
 def objeto_para_lista_fixa(esquema):
@@ -92,8 +94,9 @@ def _valido(texto):
 class OpenRouter:
     """Implementa completar_json(instrucoes, documento, esquema, pensar) -> str."""
 
-    def __init__(self, modelo, chave, url=URL, temperatura=0.3, max_tokens=12000, timeout=300, dormir=time.sleep):
+    def __init__(self, modelo, chave, url=URL, temperatura=0.3, max_tokens=12000, timeout=300, dormir=time.sleep, cabecalhos=None):
         self.modelo, self.chave, self.url = modelo, chave, url
+        self.cabecalhos = cabecalhos or {}
         self.temperatura, self.max_tokens, self.timeout, self.dormir = temperatura, max_tokens, timeout, dormir
 
     def completar_json(self, instrucoes, documento, esquema, pensar=True):
@@ -119,7 +122,7 @@ class OpenRouter:
             if tentativa:
                 self.dormir(2 << tentativa)
             pedido = urllib.request.Request(self.url, data=corpo, method="POST", headers={
-                "Authorization": f"Bearer {self.chave}", "Content-Type": "application/json"})
+                "Authorization": f"Bearer {self.chave}", "Content-Type": "application/json", **self.cabecalhos})
             try:
                 with urllib.request.urlopen(pedido, timeout=self.timeout) as resposta:
                     dados = json.loads(resposta.read(8 << 20))
