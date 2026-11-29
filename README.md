@@ -20,7 +20,7 @@ Treino e testes, também em Docker:
 ```bash
 docker compose run --rm treino      # treina o classificador do modelo ENEM com data/features.jsonl,
                                     # avalia com e sem o modelo e registra no MLflow
-docker compose run --rm testes      # testes Python e o notebook do Model Registry
+docker compose run --rm testes      # testes Python e os notebooks
 docker compose --profile gpu run --rm treino-socratico   # modelo socrático (GPU NVIDIA + NVIDIA Container Toolkit)
 ```
 
@@ -32,7 +32,7 @@ O treino do ENEM precisa de `data/features.jsonl`, os atributos das questões ro
 
 | Parte | Linguagem | Onde | Por quê |
 | --- | --- | --- | --- |
-| Treino do classificador `questao_valida` do modelo ENEM: baselines, Regressão Logística, KNN, Árvore de Decisão e Random Forest, holdout 2024, k-fold agrupado e leave-one-group-out | Python (scikit-learn) | `src/enem/` | `treino.py` lê `data/features.jsonl` e exporta `data/validity-model.json` no formato que o app lê (`exportar.py`). |
+| Treino do classificador `questao_valida` do modelo ENEM: baselines, Regressão Logística, KNN, Árvore de Decisão, Random Forest, LightGBM e XGBoost, holdout 2024, k-fold agrupado e leave-one-group-out | Python (scikit-learn) | `src/enem/` | `treino.py` lê `data/features.jsonl` e exporta `data/validity-model.json` no formato que o app lê (`exportar.py`). |
 | Treino do modelo socrático | Python | `src/socratic/` | É um ajuste fino (QLoRA) de um modelo de linguagem, e as ferramentas para isso (PyTorch, Transformers, PEFT) só existem em Python. |
 | Registro, versões e deploy dos modelos (MLflow) | Python | `src/mlflow/`, `notebooks/` | O MLflow lê os relatórios JSON do treino e os resultados que o Logbook exporta. |
 | Dashboard das métricas | Python | `app/` | Gráficos e planilhas com Streamlit e Plotly. |
@@ -49,10 +49,10 @@ A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requis
 ```
 Logbook-ML/
 ├── data/          # dados e resultados: dataset do ENEM, planilhas de rotulagem, dataset rotulado, relatórios, rodadas congeladas
-├── notebooks/     # EDA e o notebook do Model Registry
+├── notebooks/     # EDA, treino do classificador e Model Registry (rodam no CI)
 ├── src/           # enem/ (treino do classificador), geracao/ (geração do dataset), socratic/, mlflow/, Dockerfile
 ├── dags/          # DAGs do Apache Airflow (a criar)
-├── api/           # API de inferência (a criar)
+├── api/           # API de inferência (FastAPI): /predict, /best-of-n, /predictions
 ├── app/           # dashboard Streamlit, com Dockerfile
 ├── mlruns/        # banco e artefatos do MLflow (fora do git)
 ├── reports/       # relatório em PDF no template SBC
@@ -76,7 +76,7 @@ Precisa de Python 3.11+.
 ```bash
 pip install -r requirements.txt   # ou src/mlflow/setup.sh para usar uma .venv
 src/enem/train.sh                 # treino do modelo ENEM
-src/testes.sh                     # testes Python e notebook
+src/testes.sh                     # testes Python e notebooks
 ```
 
 **Vindo da pasta `ml/` do Logbook?** Até 2026-11-16 esta trilha ficava em `ml/` no Logbook. O que estava no git já está aqui. Para trazer o que ficou só na sua máquina (workspace, downloads, modelos, pacotes do RAG e o banco do MLflow): `python3 src/mlflow/migrar_do_logbook.py --logbook ~/Github/Logbook`. O script copia (não apaga nada do Logbook), não sobrescreve arquivos daqui e corrige no banco do MLflow os caminhos dos artefatos. O `ml/.env` (chave da OpenRouter, que a geração de questões do Logbook lê daqui) copie à mão para `.env` aqui.
@@ -102,7 +102,7 @@ Com `data/features.jsonl` (no Logbook: `go run ./cmd/logbook-ml classify-feature
 docker compose run --rm treino   # ou src/enem/train.sh
 ```
 
-Compara os baselines (classe majoritária e regra de similaridade) com Regressão Logística, KNN, Árvore de Decisão e Random Forest. A busca em grade usa k-fold agrupado (5 folds; as questões da mesma questão-base ficam no mesmo fold) no desenvolvimento, a escolha é só pela validação cruzada, o modelo escolhido ganha também uma estimativa leave-one-group-out, e 2024 é o teste único. Grava `data/validity-report.json`, `data/validity-model.json` (o classificador no formato do app) e `data/enem-eval.json` (com e sem o modelo), congela os resultados em `data/evals/enem/<data>-train/` e registra no MLflow. Para publicar, siga "Publishing the predictive models" em `docs/README.md`.
+Compara os baselines (classe majoritária e regra de similaridade) com Regressão Logística, KNN, Árvore de Decisão, Random Forest, LightGBM e XGBoost, e mostra se o modelo passa de um baseline que só conhece a taxa de inválidas de cada área em cada lote (`priorBaseline` no relatório). A busca em grade usa k-fold agrupado (5 folds; as questões da mesma questão-base ficam no mesmo fold) no desenvolvimento, a escolha é só pela validação cruzada, o modelo escolhido ganha também uma estimativa leave-one-group-out, e 2024 é o teste único. Grava `data/validity-report.json`, `data/validity-model.json` (o classificador no formato do app) e `data/enem-eval.json` (com e sem o modelo), congela os resultados em `data/evals/enem/<data>-train/` e registra no MLflow. Para publicar, siga "Publishing the predictive models" em `docs/README.md`.
 
 ### Modelo socrático (Python)
 
@@ -159,6 +159,8 @@ O banco fica em `mlruns/mlflow.db` e os artefatos em `mlruns/artifacts`, os dois
 
 As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os tipos são `derive`, `labels`, `enem-train`, `enem-eval`, `socratic-train`, `socratic-eval`, `rag` e `bench`. `enem-train` e `enem-eval` saem do treino do modelo ENEM, `socratic-train` do treino socrático e `socratic-eval` de `src/socratic/avaliacao.py`; os outros são os resultados que o Logbook grava em `data/`. Em cada rodada, números viram métricas, textos viram parâmetros e o JSON vai como artefato. A rodada leva também o commit deste repositório e a marca de dado real ou sintético.
 
+**Avaliação do modelo ENEM com e sem.** `src/enem/avaliar_filtro.sh <pasta>` (ou `docker compose run --rm avaliacao-filtro <pasta>`) compara servir tudo o que o gerador produz só com o prompt com servir só o que o classificador aprova, por área e no total, com IC de 95% por bootstrap sobre as questões-base (semente fixa). A pasta tem `features.jsonl` e `validity-model.json`; a rodada fica congelada em `data/evals/enem-filtro/<data>-<nome>/` e vai para o MLflow. Rótulos silver saem marcados como não finais. Para o modelo final: `NOME=final src/enem/avaliar_filtro.sh <pasta-final>`.
+
 **Modelos.** Os dois modelos são registrados como pyfunc (`src/mlflow/models.py`):
 
 - O ENEM refaz em Python a mesma conta que o app faz em Go. `test_models.py` confere essa conta contra previsões geradas pelo código Go.
@@ -177,7 +179,7 @@ python3 src/mlflow/registry.py promover enem 1 Production
 mlflow models serve -m "models:/logbook-enem-validade/Production" -p 5001 --env-manager local
 ```
 
-**Notebook.** [`notebooks/registro-de-modelos.ipynb`](notebooks/registro-de-modelos.ipynb) segue as questões Q1 a Q8 da atividade. Enquanto não há treino real, ele roda em modo EXEMPLO, com um banco separado e dados fictícios. O CI (`.github/workflows/ci.yml`) executa o notebook e os testes Python.
+**Notebooks.** [`notebooks/eda.ipynb`](notebooks/eda.ipynb) é a análise exploratória do dataset do ENEM (10 visualizações). [`notebooks/treino-enem.ipynb`](notebooks/treino-enem.ipynb) roda e explica `src/enem/treino.py`: baselines, quatro famílias com busca de hiperparâmetros, holdout em 2024, k-fold e leave-one-group-out agrupados, com e sem o modelo e exportação. Sem `data/features.jsonl` ele usa atributos aleatórios (só exemplo, sem valor de resultado). [`notebooks/registro-de-modelos.ipynb`](notebooks/registro-de-modelos.ipynb) segue as questões Q1 a Q8 da atividade. Enquanto não há treino real, ele roda em modo EXEMPLO, com um banco separado e dados fictícios. O CI (`.github/workflows/ci.yml`) executa o notebook e os testes Python.
 
 **Do Registry para a release.** O app baixa os modelos do Hugging Face, sempre fixado numa tag (`v1`, `v2`, ...). O que vira release é sempre a versão em Production:
 

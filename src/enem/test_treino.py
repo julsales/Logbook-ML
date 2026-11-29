@@ -7,6 +7,7 @@ import numpy as np
 
 import paridade
 import treino
+import exportar
 from exportar import FEATURE_NAMES, proba_exportado
 
 
@@ -20,20 +21,115 @@ def exemplos_sinteticos():
     return out
 
 
+class PriorETestes(unittest.TestCase):
+    def test_prior_area_lote_acerta_quando_so_a_composicao_decide(self):
+        areas = ["matematica", "humanas"] * 40
+        dev = [{"area": a, "lote": "l1"} for a in areas]
+        y = np.array([a == "matematica" for a in areas])
+        teste = [{"area": a, "lote": "l1"} for a in areas[:20]]
+        folds = np.array([i % 5 for i in range(80)])
+        r = treino.prior_por_grupo(dev, y, teste, y[:20], folds)
+        self.assertEqual(r["keys"], ["area", "lote"])
+        self.assertGreater(r["cvRocAuc"], 0.99)
+        self.assertGreater(r["testRocAuc"], 0.99)
+
+    def test_diagnostico_avisa_quando_o_modelo_nao_passa_do_prior(self):
+        sel = {"cv": {"rocAuc": 0.70, "rejectionRate": 0.5}, "test": {"rocAuc": 0.7, "rejectionRate": 0.5}}
+        d = treino.diagnosticar(sel, {"cvRocAuc": 0.69, "testRocAuc": 0.7})
+        self.assertTrue(d["noSignalBeyondPrior"])
+        d = treino.diagnosticar(sel, {"cvRocAuc": 0.60, "testRocAuc": 0.6})
+        self.assertFalse(d["noSignalBeyondPrior"])
+
+    def test_boosting_exportado_faz_a_mesma_conta_do_modelo(self):
+        ex = [e for e in exemplos_sinteticos() if e["split"] == "dev"]
+        x, y = treino.matriz(ex)
+        for familia in treino.familias():
+            if familia["nome"] not in ("lightgbm", "xgboost"):
+                continue
+            modelo = familia["configs"][0][1]().fit(x, y)
+            c = exportar.exportar(modelo, familia["nome"], "teste", 0.5)
+            esperado = modelo.predict_proba(x)[:, 1]
+            obtido = np.array([proba_exportado(c, linha) for linha in x])
+            self.assertLess(float(np.max(np.abs(esperado - obtido))), 1e-5, familia["nome"])
+
+
 class TreinoTest(unittest.TestCase):
     def test_escolhe_pela_validacao_cruzada_e_exporta_para_o_app(self):
-        relatorio, classificador = treino.treinar(exemplos_sinteticos())
+        relatorio, classificador = treino.treinar(exemplos_sinteticos(), aninhada=False, n_boot=0)
         familias = [r["family"] for r in relatorio["results"]]
         self.assertEqual(familias, ["majority", "similarity_rule", "logistic_regression", "knn",
-                                    "decision_tree", "random_forest"])
+                                    "decision_tree", "random_forest", "lightgbm", "xgboost"])
         escolhido = next(r for r in relatorio["results"] if r["family"] == relatorio["selected"])
         self.assertFalse(escolhido["baseline"])
         nao_baselines = [r for r in relatorio["results"] if not r["baseline"]]
         self.assertEqual(escolhido["cvF1Mean"], max(r["cvF1Mean"] for r in nao_baselines))
         self.assertIn("logo", escolhido)
+        for r in relatorio["results"]:
+            self.assertEqual("logo" in r, not r["baseline"])
+            self.assertIn(r["params"], [g["params"] for g in r["grid"]])
+        grade_rf = next(r for r in relatorio["results"] if r["family"] == "random_forest")["grid"]
+        self.assertEqual(len(grade_rf), 4)
         self.assertEqual(classificador["family"], relatorio["selected"])
         self.assertEqual(classificador["featureNames"], FEATURE_NAMES)
         self.assertGreater(escolhido["test"]["f1"], 0.6)
+
+    def test_rotulos_silver_ficam_marcados_e_nao_sao_resultado(self):
+        relatorio, _ = treino.treinar(exemplos_sinteticos(), label_source="silver")
+        self.assertEqual(relatorio["labelSource"], "silver")
+        self.assertFalse(relatorio["finalResult"])
+        humano, _ = treino.treinar(exemplos_sinteticos())
+        self.assertEqual(humano["labelSource"], "human")
+        with self.assertRaises(ValueError):
+            treino.treinar(exemplos_sinteticos(), label_source="outro")
+    def test_diagnostico_ve_sinal_quando_ha_e_nao_ve_quando_os_rotulos_sao_acaso(self):
+        com_sinal, _ = treino.treinar(exemplos_sinteticos(), aninhada=False, n_boot=0)
+        d = com_sinal["diagnostics"]
+        self.assertFalse(d["noSignal"])
+        self.assertGreater(d["cvRocAuc"], 0.8)
+        self.assertFalse(d["rejectsAlmostAll"])
+        # Mesmos atributos, rotulos sorteados (12% invalidas): nao ha o que aprender.
+        rng = np.random.default_rng(5)
+        acaso = [{**e, "invalid": bool(rng.uniform() < 0.12)} for e in exemplos_sinteticos()]
+        sem_sinal, _ = treino.treinar(acaso, aninhada=False, n_boot=0)
+        d = sem_sinal["diagnostics"]
+        self.assertTrue(d["noSignal"] or d["rejectsAlmostAll"])
+        self.assertIn("rocAuc", sem_sinal["results"][2]["test"])
+
+    def test_metricas_dizem_a_taxa_de_rejeicao_e_nao_inventam_auc_com_uma_classe(self):
+        m = treino.metricas([False, False, True, True], [0.1, 0.2, 0.8, 0.9], 0.5)
+        self.assertEqual(m["rejectionRate"], 0.5)
+        self.assertEqual(m["rocAuc"], 1.0)
+        self.assertIsNone(treino.metricas([False, False], [0.1, 0.9], 0.5)["rocAuc"])
+
+    def test_folds_estratificados_nao_separam_bases_e_repartem_as_invalidas(self):
+        grupos = [f"b{i // 3}" for i in range(150)]
+        y = np.random.default_rng(1).uniform(size=150) < 0.15  # ~15% inválidas, misturadas dentro das bases
+        folds = treino.folds_agrupados(grupos, 5, semente=1, y=y)
+        por_base = {}
+        for g, f in zip(grupos, folds):
+            por_base.setdefault(g, set()).add(f)
+        self.assertTrue(all(len(v) == 1 for v in por_base.values()))
+        invalidas = [int(y[folds == f].sum()) for f in range(5)]
+        self.assertEqual(sum(invalidas), int(y.sum()))
+        self.assertLessEqual(max(invalidas) - min(invalidas), 2)
+
+    def test_validacao_aninhada_e_ic_do_teste_no_relatorio(self):
+        relatorio, _ = treino.treinar(exemplos_sinteticos(), n_boot=50)
+        for r in relatorio["results"]:
+            n = r["nestedCv"]
+            self.assertEqual(n["outerFolds"], 5)
+            self.assertTrue(0 <= n["f1Mean"] <= 1)
+            lo, hi = r["testCi"]["f1"]
+            self.assertLessEqual(lo, hi)
+        relatorio, _ = treino.treinar(exemplos_sinteticos(), aninhada=False, n_boot=0)
+        self.assertTrue(all("nestedCv" not in r and "testCi" not in r for r in relatorio["results"]))
+
+    def test_ic_bootstrap_sorteia_bases_inteiras(self):
+        y = np.array([True, False] * 20)
+        proba = np.where(y, 0.9, 0.1)
+        grupos = np.array([f"b{i // 2}" for i in range(40)])
+        ic = treino.ic_bootstrap(y, proba, grupos, 0.5, n=100)
+        self.assertEqual(ic["f1"], [1.0, 1.0])
 
     def test_folds_agrupados_nao_separam_uma_questao_base(self):
         grupos = [f"b{i // 3}" for i in range(60)]
@@ -70,7 +166,7 @@ class TreinoTest(unittest.TestCase):
             d = Path(d)
             (d / "features.jsonl").write_text("".join(json.dumps(e) + "\n" for e in exemplos_sinteticos()))
             treino.main(["--features", str(d / "features.jsonl"), "--modelo", str(d / "m.json"),
-                         "--relatorio", str(d / "r.json"), "--avaliacao", str(d / "a.json")])
+                         "--relatorio", str(d / "r.json"), "--avaliacao", str(d / "a.json"), "--sem-aninhada", "--n-boot", "0"])
             modelo = json.loads((d / "m.json").read_text())
             self.assertEqual(json.loads((d / "r.json").read_text())["selected"], modelo["family"])
             self.assertIn("withModel", json.loads((d / "a.json").read_text()))

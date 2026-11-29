@@ -33,6 +33,7 @@ KINDS = {
     "labels": ("logbook-rotulagem", ["label-agreement.json"]),
     "enem-train": ("logbook-modelo-enem", ["validity-report.json", "enem-eval.json"]),
     "enem-eval": ("logbook-modelo-enem", ["enem-eval.json"]),
+    "enem-filter": ("logbook-modelo-enem", ["filtro-eval.json"]),
     "socratic-train": ("logbook-modelo-socratico", ["socratic-train.json", "socratic-plausibility.json",
                                                     "socratic-data-stats.json"]),
     "socratic-eval": ("logbook-modelo-socratico", ["socratic-eval.json"]),
@@ -173,6 +174,9 @@ def main(argv=None):
             for flag in ("synthetic", "real"):
                 if f"{path.stem}.{flag}" in metrics:
                     tags["logbook.dados"] = "sintético" if (metrics[f"{path.stem}.{flag}"] == 1) == (flag == "synthetic") else "real"
+            # Rótulos silver (veredito do verificador) só testam o pipeline: ficam marcados.
+            if data.get("labelSource"):
+                tags["label_source"] = str(data["labelSource"])
             for k, v in params.items():
                 mlflow.log_param(k[:250], v[:6000])
             mlflow.log_metrics({k[:250]: v for k, v in metrics.items()})
