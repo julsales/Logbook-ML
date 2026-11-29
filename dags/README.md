@@ -1,3 +1,18 @@
 # DAGs do Apache Airflow
 
-A criar: a DAG de treino (importar o ENEM, gerar os atributos, treinar, registrar no MLflow) e a de inferência (pegar as questões novas, chamar a API, gravar o resultado). Veja a ordem de trabalho em [`../docs/requisitos.md`](../docs/requisitos.md).
+| DAG | Quando roda | O que faz |
+| --- | --- | --- |
+| `treino_enem` | manual | Confere `data/features.jsonl`, treina (`src/enem/train.sh`, registra no MLflow), registra o modelo no Registry e tenta promover a Staging. Production continua manual. |
+| `inferencia_enem` | de hora em hora | Confere a API, lê `data/inference/inbox/*.jsonl` (atributos novos), chama `POST /predict` e grava em `data/inference/results/`. Os arquivos lidos vão para `inbox/processados/`. |
+
+A lógica de `inferencia_enem` fica em `inferir.py` (só biblioteca padrão), testada sem o Airflow.
+
+## Rodar
+
+```bash
+docker compose up --build airflow api mlflow    # Airflow em http://127.0.0.1:8080
+```
+
+O serviço roda `airflow standalone`; a senha do usuário `admin` sai nos logs (`docker compose logs airflow`) e fica em `mlruns/airflow/`. Ative as DAGs na interface e dispare `treino_enem`.
+
+Testes: `cd dags && python3 -m unittest -v` (rodam em `src/testes.sh`).
