@@ -1,0 +1,476 @@
+{
+  "run_id": "d7c3f2290c64e2ce11662ab360c6d4d41378fb9fcf1f945477ac700e3cd0f093",
+  "revision": "abc1234",
+  "ran_at": "2026-11-26T12:00:00Z",
+  "embedding_model": "nomic-embed-text",
+  "chat_model": "qwen3:1.7b",
+  "output_language": "pt-BR",
+  "corpus_kind": "synthetic",
+  "citation_protocol": "turn-reference-human-alignment-v2",
+  "corpus_fingerprints": {
+    "chat": "c1",
+    "enem": "e1"
+  },
+  "corpus_sizes": {
+    "chat": 120,
+    "enem": 393
+  },
+  "query_fingerprint": "qf",
+  "chat_preprompt_fingerprint": "pf",
+  "enem": {
+    "queries": 40,
+    "real_queries": 0,
+    "synthetic_queries": 40,
+    "hit_at_8": 0.875,
+    "mrr": 0.6123456789,
+    "results": [
+      {
+        "id": "q1",
+        "ranking": [
+          "x",
+          "y"
+        ],
+        "hit_at_8": 1,
+        "reciprocal_rank": 0.5
+      },
+      {
+        "id": "q2",
+        "ranking": null,
+        "hit_at_8": 0,
+        "reciprocal_rank": 0
+      },
+      {
+        "id": "q3",
+        "ranking": [
+          "a\u003cb"
+        ],
+        "hit_at_8": 1,
+        "reciprocal_rank": 0.3333333333333333
+      }
+    ]
+  },
+  "general_chat": {
+    "queries": 20,
+    "real_queries": 5,
+    "synthetic_queries": 15,
+    "hit_at_8": 0.85,
+    "mrr": 0.5,
+    "results": []
+  },
+  "answers": [
+    {
+      "id": "a00",
+      "query": "Pergunta \u003cb\u003e0\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 0. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-00",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 0 para a resposta."
+        },
+        {
+          "id": "s2-00",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-00",
+        "s2-00"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a01",
+      "query": "Pergunta \u003cb\u003e1\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 1. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-01",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 1 para a resposta."
+        },
+        {
+          "id": "s2-01",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-01"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a02",
+      "query": "Pergunta \u003cb\u003e2\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 2. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-02",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 2 para a resposta."
+        },
+        {
+          "id": "s2-02",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-02"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a03",
+      "query": "Pergunta \u003cb\u003e3\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 3. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-03",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 3 para a resposta."
+        },
+        {
+          "id": "s2-03",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a04",
+      "query": "Pergunta \u003cb\u003e4\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 4. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-04",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 4 para a resposta."
+        },
+        {
+          "id": "s2-04",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-04"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a05",
+      "query": "Pergunta \u003cb\u003e5\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 5. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-05",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 5 para a resposta."
+        },
+        {
+          "id": "s2-05",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-05",
+        "s2-05"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a06",
+      "query": "Pergunta \u003cb\u003e6\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 6. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-06",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 6 para a resposta."
+        },
+        {
+          "id": "s2-06",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a07",
+      "query": "Pergunta \u003cb\u003e7\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 7. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-07",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 7 para a resposta."
+        },
+        {
+          "id": "s2-07",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-07"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a08",
+      "query": "Pergunta \u003cb\u003e8\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 8. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-08",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 8 para a resposta."
+        },
+        {
+          "id": "s2-08",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-08"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a09",
+      "query": "Pergunta \u003cb\u003e9\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 9. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-09",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 9 para a resposta."
+        },
+        {
+          "id": "s2-09",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a10",
+      "query": "Pergunta \u003cb\u003e10\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 10. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-10",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 10 para a resposta."
+        },
+        {
+          "id": "s2-10",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-10",
+        "s2-10"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a11",
+      "query": "Pergunta \u003cb\u003e11\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 11. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-11",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 11 para a resposta."
+        },
+        {
+          "id": "s2-11",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-11"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a12",
+      "query": "Pergunta \u003cb\u003e12\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 12. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-12",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 12 para a resposta."
+        },
+        {
+          "id": "s2-12",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a13",
+      "query": "Pergunta \u003cb\u003e13\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 13. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-13",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 13 para a resposta."
+        },
+        {
+          "id": "s2-13",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-13"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a14",
+      "query": "Pergunta \u003cb\u003e14\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 14. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-14",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 14 para a resposta."
+        },
+        {
+          "id": "s2-14",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-14"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a15",
+      "query": "Pergunta \u003cb\u003e15\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 15. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-15",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 15 para a resposta."
+        },
+        {
+          "id": "s2-15",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-15",
+        "s2-15"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a16",
+      "query": "Pergunta \u003cb\u003e16\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 16. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-16",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 16 para a resposta."
+        },
+        {
+          "id": "s2-16",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-16"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a17",
+      "query": "Pergunta \u003cb\u003e17\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 17. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-17",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 17 para a resposta."
+        },
+        {
+          "id": "s2-17",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-17"
+      ],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a18",
+      "query": "Pergunta \u003cb\u003e18\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 18. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-18",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 18 para a resposta."
+        },
+        {
+          "id": "s2-18",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [],
+      "data_kind": "synthetic"
+    },
+    {
+      "id": "a19",
+      "query": "Pergunta \u003cb\u003e19\u003c/b\u003e \u0026 'aspas' \"duplas\"\ncom quebra",
+      "body": "Resposta com \u003ctag\u003e \u0026 ação 19. Segunda frase com acentuação.",
+      "sources": [
+        {
+          "id": "s1-19",
+          "title": "Nota ç",
+          "text": "Trecho de apoio \u003cx\u003e \u0026 detalhe 19 para a resposta."
+        },
+        {
+          "id": "s2-19",
+          "title": "Outra",
+          "text": "Outro trecho sem relação."
+        }
+      ],
+      "cited_sources": [
+        "s1-19"
+      ],
+      "data_kind": "synthetic"
+    }
+  ]
+}

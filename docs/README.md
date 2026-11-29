@@ -6,7 +6,7 @@ Requirements from the group and from the course, with the decisions on where the
 
 Decisions about training, data and evaluation, one per file: [`decisions/`](decisions/README.md). Kinds of docs here: this file is the how-to guide; [`specs/ml-track.md`](specs/ml-track.md) and [`requisitos.md`](requisitos.md) are reference; [`decisions/`](decisions/README.md) explains why; [`plan.md`](plan.md) is the plan and [`memory.md`](memory.md) lists the working conventions.
 
-RF08 retrieval and human answer evaluation evaluates the app itself, so it lives in the Logbook (`docs/rag/README.md` and `specs/technical/rag-evaluation.md` there); its reports land in `data/` here.
+RF08 retrieval and human answer evaluation evaluates the app itself, so it lives in the Logbook (`docs/rag/README.md` and `specs/technical/rag-evaluation.md` there); its reports land in `data/` here. The step that scores the two humans' answer sheets (`rag-score`, now `src/rag/pontuar.py`) only reads result files, so it lives here: `python3 src/rag/pontuar.py --run <run.json> --a <sheet-a> --b <sheet-b>` writes `data/rag-report.json`, byte for byte what the Go command wrote. Tests: `cd src/rag && python3 -m unittest`.
 
 Operational guide for the offline steps of the ML track. This repository holds the data and the training (Python). Everything that runs the app's code is in the Logbook, in Go: `internal/ml/` (ENEM base, derived questions, labeling, classifier features and inference, the ENEM model bundle, Socratic mode, RAG evaluation) and the command line `cmd/logbook-ml`. The contract (targets, splits, metrics) is [`docs/specs/ml-track.md`](specs/ml-track.md); the source proposal is [`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf).
 
@@ -20,9 +20,6 @@ python3 src/enem/enem_dataset.py --out data/enem
 
 # 2. (Logbook) Import the text-only questions and embed them with the app's embedding model (needs Ollama running)
 go run ./cmd/logbook-ml enem-import -dir ../Logbook-ML/data/enem
-
-# 3. (Logbook) Retrieve the ENEM questions closest to some study content
-go run ./cmd/logbook-ml enem-retrieve -query "fotossíntese e respiração celular" -k 8
 ```
 
 `src/enem/enem_dataset.py` merges three Hugging Face datasets into one file per edition, with an explicit `area` on every record: `maritaca-ai/enem` (2022–2024, preferred where editions overlap), `rlimazzz/enem-2025-d1/d2-multimodal` (2025) and `eduagarcia/enem_challenge` (2009–2017; its second 2016 application is kept as `aplicacao2_questao_NN`). Areas of the older editions come from the question number in each edition's block order (2009: Natureza, Humanas, Linguagens, Matemática; 2010–2016: Humanas, Natureza, Linguagens, Matemática; from 2017: Linguagens, Humanas, Natureza, Matemática), checked by embedding each block against the 2022–2025 areas. `MANIFEST.json` lists counts per edition, source and area: 1,662 text-only questions (humanas 535, linguagens 464, natureza 361, matemática 302). The merged files are versioned in `data/enem/`, so runs do not depend on the sources staying online; rerun the script only to refresh them. `enem-import` prints the stored count per edition and area. Records marked `IU` (image understanding), with figures or image placeholders, are skipped. The `ledor` flag only says the question also appears in the screen-reader edition, so those records are kept. Area comes from an explicit `area` field when present, otherwise from the standard ENEM question numbering. Retrieval searches only the development editions (2009–2017, 2022, 2023, 2025) by default; pass `-years 2024` (or another list) to search the test edition explicitly, and `-area natureza` to restrict the area.
@@ -162,11 +159,13 @@ In the app, Socratic turns use the Socratic model once it is downloaded from Set
 #    time three derived questions and a Socratic tutor reply for 10 base questions
 go run ./cmd/logbook-ml bench -model qwen3:1.7b -n 10 -out ../Logbook-ML/data/bench.json
 
-# 2. Generate the plan B derivations (resumable) and keep the valid, diverse ones
-go run ./cmd/logbook-ml derive-generate -models qwen3:1.7b
-go run ./cmd/logbook-ml planb-pack -n 20 -out ../Logbook-ML/data/plan-b
+# 2. (this repository) Draw the base questions, generate three derived questions per base with the
+#    local qwen3:1.7b (resumable, no API key; run `ollama serve` with OLLAMA_CONTEXT_LENGTH=8192), and write the pack
+python3 src/geracao/geracao.py amostra
+python3 src/geracao/geracao.py gerar --url http://127.0.0.1:11434/v1/chat/completions --modelo qwen3:1.7b --saida data/geracao/derived-planb.jsonl --workers 1
+python3 src/geracao/geracao.py planb
 ```
 
 `bench` records OS, architecture, CPU count, RAM and VRAM next to the timings. The targets are a median of 30 s or less for three derived questions (from `derive-report`) and 10 s or less for a tutor reply. The tutor reply uses the side chat's Socratic instructions, with the base question as the note. `bench` runs in the Logbook and writes `data/bench.json` here; freeze it in `data/evals/bench/<date>-<machine>/` with the name of the machine model, and log it with `python3 src/mlflow/log_run.py bench`.
 
-`planb-pack` picks 20 base questions whose `qwen3:1.7b` triple has a valid format and is diverse, stratified by area with a fixed seed. It writes one Markdown note per question: the base question, its alternatives, the answer key, and the three `Q:`/`A:` pairs marked as synthetic. Import the folder through the app's folder picker, and the demo then shows ENEM questions and derived questions without live generation. The rehearsal steps are in [`sr2-rehearsal.md`](sr2-rehearsal.md).
+`geracao.py planb` (the old `planb-pack` of the Logbook) picks 20 base questions whose `qwen3:1.7b` triple has a valid format and is diverse, stratified by area with a fixed seed. It writes one Markdown note per question: the base question, its alternatives, the answer key, and the three `Q:`/`A:` pairs marked as synthetic. Import the folder through the app's folder picker, and the demo then shows ENEM questions and derived questions without live generation. The rehearsal steps are in [`sr2-rehearsal.md`](sr2-rehearsal.md).

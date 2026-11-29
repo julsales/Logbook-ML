@@ -1,0 +1,1 @@
+Faithfulness=0.5000 citation precision=0.5789 mean relevance=4.0000; targets met=false
