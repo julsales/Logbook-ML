@@ -4,6 +4,21 @@ Treino dos modelos de Machine Learning do [Logbook](https://github.com/Logbook-T
 
 Os dois modelos são o **modelo ENEM** (classificador `questao_valida`, que tira do quiz as questões derivadas inválidas) e o **modelo socrático** (Qwen3-1.7B ajustado com QLoRA). Os arquivos treinados não entram no git: são publicados no Hugging Face e o app baixa de lá.
 
+## O que fica em cada repositório
+
+O Logbook se divide em dois repositórios da organização Logbook-Team ([ADR 0026 do Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0026-ml-training-lives-in-logbook-ml-the-app-runs-the-models.md)).
+
+| | **Logbook-ML** (este repositório) | **[Logbook](https://github.com/Logbook-Team/Logbook)** |
+| --- | --- | --- |
+| O que é | O treino dos dois modelos que o app baixa | O app e tudo o que o app roda |
+| Linguagem | Python | Go e TypeScript |
+| Fica aqui | Dados e rotulagem, com o app de rotulagem. A geração em lote do dataset de treino, que é a fonte dos prompts de questões. Os comandos que só leem arquivos de resultado: a correção das planilhas do RAG (`src/rag/pontuar.py`) e o pacote do plano B da demonstração (`geracao.py planb`). O treino do classificador ENEM e do modelo socrático. A avaliação dos próprios modelos. O MLflow e o Model Registry. O dashboard. As DAGs do Airflow e a API de inferência que a disciplina exige. Notebooks e relatório. O Docker Compose. | O app desktop. As funções de ML dentro dele: download dos modelos, inferência do classificador (`internal/ml/validity`), questões do ENEM, modo socrático e as telas. O gerador de questões do próprio app (`internal/ml/derived`). O `cmd/logbook-ml`, os passos offline que precisam do código do app (`classify-features`, `enem-model-pack`, `rag-eval`, `bench`). |
+| Nunca tem | Código do Logbook: este repositório não importa nem depende dele | Código de treino, dados de treino, MLflow, dependências de ML em Python |
+
+Regra prática: se treina um modelo, mede um modelo sozinho ou só lê arquivos de resultado, é daqui. Se roda dentro do app, ou precisa do código do app para rodar, é do Logbook.
+
+Os dois repositórios se encontram por arquivos, não por código. Aqui o classificador é treinado e exportado (`data/validity-model.json`). No Logbook, o `enem-model-pack` o junta às questões do ENEM, o modelo vai para o Hugging Face e o app baixa de lá. Os comandos do `cmd/logbook-ml` gravam os resultados em `data/` daqui. O [`docs/ml.md` do Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/ml.md) tem uma tabela de exemplos e o caminho de um modelo até o app.
+
 ## Rodar com Docker (um comando)
 
 ```bash
