@@ -12,6 +12,8 @@ python3 "$REPO/src/check_decisions.py"
 (cd "$REPO/src/mlflow" && python3 -m unittest -v)
 (cd "$REPO/src/socratic" && python3 -m unittest -v)
 (cd "$REPO/app" && python3 -m unittest -v)
+(cd "$REPO/api" && python3 -m unittest -v)
+(cd "$REPO/dags" && python3 -m unittest -v)
 out="$(mktemp -d)"
 jupyter nbconvert --to notebook --execute "$REPO"/notebooks/*.ipynb --output-dir "$out"
 echo "==> Testes e notebook ok"

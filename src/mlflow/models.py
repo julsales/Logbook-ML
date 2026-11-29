@@ -54,6 +54,17 @@ def _leaf(node, x):
     return node.get("proba", 0) if node else 0
 
 
+def _value(node, x):
+    # LightGBM compara em double com <=; XGBoost em float32 com < (como em src/enem/exportar.py).
+    while node.get("left") is not None:
+        if node.get("strict"):
+            left = _float32(x[node["feature"]]) < _float32(node["threshold"])
+        else:
+            left = x[node["feature"]] <= node["threshold"]
+        node = node["left"] if left else node["right"]
+    return node["value"]
+
+
 class ValidityClassifier:
     """Porte direto de validity.Classifier.Invalid."""
 
@@ -84,18 +95,21 @@ class ValidityClassifier:
         if d.get("forest"):
             trees = d["forest"]["trees"]
             return sum(_leaf(t, x) for t in trees) / len(trees)
-        raise ValueError("validity-model.json sem logistic, knn, tree ou forest")
+        if d.get("boosting"):
+            m = d["boosting"]
+            return _sigmoid(m["bias"] + sum(_value(t, x) for t in m["trees"]))
+        raise ValueError("validity-model.json sem logistic, knn, tree, forest ou boosting")
 
     def invalid(self, x):
         p = self.proba(x)
         return p >= self.threshold, p
 
 
-def _rows(model_input):
+def _rows(model_input, names=FEATURE_NAMES):
     if hasattr(model_input, "columns"):
         if "features" in model_input.columns:
             return [list(v) for v in model_input["features"]]
-        return model_input[FEATURE_NAMES].astype(float).values.tolist()
+        return model_input[list(names)].astype(float).values.tolist()
     return [list(v) for v in model_input]
 
 
@@ -106,7 +120,8 @@ class EnemValidityModel(PythonModel):
     def predict(self, context, model_input, params=None):
         import pandas as pd
 
-        out = [self.classifier.invalid(x) for x in _rows(model_input)]
+        names = self.classifier.data.get("featureNames") or FEATURE_NAMES
+        out = [self.classifier.invalid(x) for x in _rows(model_input, names)]
         return pd.DataFrame({"p_invalida": [p for _, p in out], "invalida": [i for i, _ in out]})
 
 

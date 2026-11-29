@@ -54,22 +54,13 @@ python3 src/geracao/geracao.py verificar --workers 4
 python3 src/geracao/geracao.py relatorio
 ```
 
+To draw a labeling batch balanced by area, give quotas instead of totals: `amostra --dev-por-area humanas=330,linguagens=170 --teste-por-area humanas=0,linguagens=0`. After `verificar`, `selecionar --por-area 100` keeps up to 100 approved items per area (drawn with `--semente`) from `derived-verified.jsonl` into `derived-selected.jsonl`, which `label-export` reads. Humanas and linguagens approve far fewer items than matematica and natureza (about 0.3 and 0.4 items per base question, against 1.8 for matematica in the same run), so draw more base questions for them.
+
 Files go to `data/geracao/` (`base-questions.jsonl`, `derived.jsonl`, `derived-verified.jsonl`), in the same JSON format as the Logbook's generator: one generation per line with `baseId`, `split`, `area`, `model`, `pairs`, `rejected` (with `reason`), `formatValid`, `diverse` and `synthetic`. Every flag has a default; `--help` lists them. Use `--limit 2` for a cheap trial. `--similarity` (default 0.93) uses `nomic-embed-text` in a local Ollama when one is running and is skipped otherwise. The sample comes from Python's random generator, so it is not the same draw as `derive-sample` for the same seed. Tests: `cd src/geracao && python3 -m unittest`.
 
 ### Generating with the app's Go code (older batches)
 
-The Logbook's own commands below still work, and produced the earlier batches such as `lote-14b`.
-
-```bash
-# 1. Draw the base questions: 100 from the development editions (2009–2017, 2022, 2023, 2025) and 48 from 2024 (test), stratified by area
-go run ./cmd/logbook-ml derive-sample
-
-# 2. Generate three derived questions per base question with each model (resumable; Ctrl-C keeps progress)
-go run ./cmd/logbook-ml derive-generate -models qwen3:4b,qwen3:1.7b
-
-# 3. Format (≥95%), diversity (≥90%), and latency (median ≤30 s) per model
-go run ./cmd/logbook-ml derive-report
-```
+The Logbook's `derive-generate`, `derive-verify`, `derive-sample` and `derive-report` were removed from the Logbook (its ADR 0032, and [ADR 0014](decisions/0014-labeling-and-sampling-commands-live-here.md) here). The earlier batches such as `lote-14b` came from them, and the stages below describe what both generators do. `derive-sample` is now `amostra`, and `derive-report` is now `relatorio`, whose second table gives format (target ≥95%), diversity (≥90%) and latency (median ≤30 s) per model and split.
 
 Derived questions are multiple choice, ENEM style: a self-contained question, five alternatives A–E with plausible distractors, and the letter of the one correct alternative. This is a deliberate decision by Julia on 2026-11-10, after reviewing a trial of open question/answer pairs: the proposal (`docs/Logbook_Revisao_SR1.pdf`, Section 3) says each derived question has "pergunta e resposta", and the open pairs read as incomplete next to ENEM items. The answer is still recorded as the correct alternative's text, so features, the quiz and flashcards keep reading a question and its answer.
 
@@ -91,7 +82,7 @@ The base question travels to the model as the delimited note document, never ins
 ```bash
 # 1. Blind sheets (one per annotator; no model, split, or area columns; rows shuffled). Add -pilot 60 for a pilot round:
 #    60 items drawn at random with the seed, the same ones in every annotator's pilot sheet.
-go run ./cmd/logbook-ml label-export -annotators a,b
+python3 src/geracao/rotulagem.py exportar --anotadores a,b --piloto 60
 
 # 2. Each annotator fills the four 0/1 criteria in their sheet (sim/não also accepted)
 #    consistente_gabarito, mesmo_conteudo, independente, resposta_unica
@@ -102,10 +93,10 @@ go run ./cmd/logbook-ml label-export -annotators a,b
 # 3. Agreement on questao_valida and per criterion (target κ ≥ 0.60; works on partly filled sheets).
 #    Kappa is undefined when chance agreement is 1 (for example, both raters use only one constant label);
 #    the report prints null/undefined and does not meet the target in that case.
-go run ./cmd/logbook-ml label-agreement -a ../Logbook-ML/data/labeling/sheet-a.csv -b ../Logbook-ML/data/labeling/sheet-b.csv
+python3 src/geracao/rotulagem.py concordancia -a data/labeling/sheet-a.csv -b data/labeling/sheet-b.csv
 
 # 4. Final dataset; disagreements go to disagreements.csv to adjudicate, then pass it back
-go run ./cmd/logbook-ml label-merge -a ...sheet-a.csv -b ...sheet-b.csv -adjudication ../Logbook-ML/data/labeling/disagreements.csv
+python3 src/geracao/rotulagem.py juntar -a data/labeling/sheet-a.csv -b data/labeling/sheet-b.csv --adjudicacao data/labeling/disagreements.csv
 ```
 
 `questao_valida` is 1 only when all four criteria are 1. The merged dataset (`data/labelled.jsonl`) keeps split, area, model, and base id for the classifier, and marks every row synthetic because the questions are LLM-generated even though the labels are human.
@@ -122,7 +113,7 @@ src/enem/train.sh                              # or: docker compose run --rm tre
 
 The positive class is **invalid**, since the app uses the classifier to discard questions. Features (Logbook `internal/ml/validity/features.go`, the same code the app filter runs) are embedding similarities of the derived question to the stem, of the answer to the correct and to the closest wrong alternative (and their margin), of the question+answer pair to stem+key, of the question to its own answer, plus log word counts.
 
-Training is `src/enem/treino.py` (scikit-learn). Compared families: two baselines (majority-class prior; a one-feature rule on answer-vs-key similarity) and Logistic Regression (C grid), KNN (k grid), Decision Tree (depth grid) and Random Forest (trees × depth grid). Folds group all derived questions of a base question together; `--folds` must be at least 2 and no greater than the number of distinct development base questions. Each learner family keeps its best configuration by mean fold F1; its decision threshold is the best out-of-fold F1 that keeps invalid recall ≥ 0.80. Baselines keep their fixed label semantics: the prior predicts the training majority class at threshold 0.5, and the similarity rule uses its fitted cut without a second recall-driven threshold adjustment. Each family is then refit on all development data and scored **once** on 2024. The exported model (`data/validity-model.json`, in the JSON shape the app's `validity.Classifier` reads, written by `src/enem/exportar.py`) is the non-baseline family with the best cross-validated F1, never chosen by the test score; it also gets a leave-one-group-out estimate (one base question held out at a time) on the development data. The Logbook checks that its Go inference gives the same P(invalid) as scikit-learn, with a fixture written by `src/enem/paridade.py`. Reported: invalid-class F1 (primary), precision, recall, PR-AUC, Brier, whether each model beats both baselines on 2024, and whether recall ≥ 0.80. The threshold is tuned on the same out-of-fold predictions the CV F1 summarizes, so CV F1 is slightly optimistic; the 2024 score is the unbiased one.
+Training is `src/enem/treino.py` (scikit-learn, LightGBM and XGBoost). LightGBM and XGBoost join the families listed next (trees × depth grids), the report adds an area-and-batch prior baseline, and the filter evaluation reports per batch and Best-of-N ([ADR 0016](decisions/0016-the-app-serves-the-best-of-n-candidates-with-a-fallback-to-the-original-question.md), [ADR 0017](decisions/0017-the-classifier-compares-six-families-against-an-area-and-batch-prior.md)). Compared families: two baselines (majority-class prior; a one-feature rule on answer-vs-key similarity) and Logistic Regression (C grid), KNN (k grid), Decision Tree (depth grid) and Random Forest (trees × depth grid). Folds group all derived questions of a base question together; `--folds` must be at least 2 and no greater than the number of distinct development base questions. Each learner family keeps its best configuration by mean fold F1; its decision threshold is the best out-of-fold F1 that keeps invalid recall ≥ 0.80. Baselines keep their fixed label semantics: the prior predicts the training majority class at threshold 0.5, and the similarity rule uses its fitted cut without a second recall-driven threshold adjustment. Each family is then refit on all development data and scored **once** on 2024. The exported model (`data/validity-model.json`, in the JSON shape the app's `validity.Classifier` reads, written by `src/enem/exportar.py`) is the non-baseline family with the best cross-validated F1, never chosen by the test score; it also gets a leave-one-group-out estimate (one base question held out at a time) on the development data. The Logbook checks that its Go inference gives the same P(invalid) as scikit-learn, with a fixture written by `src/enem/paridade.py`. Reported: invalid-class F1 (primary), precision, recall, PR-AUC, Brier, whether each model beats both baselines on 2024, and whether recall ≥ 0.80. The threshold is tuned on the same out-of-fold predictions the CV F1 summarizes, so CV F1 is slightly optimistic; the 2024 score is the unbiased one.
 
 ## RF06 — Filter in the app (the ENEM model)
 

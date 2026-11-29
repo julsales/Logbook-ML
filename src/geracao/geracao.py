@@ -17,6 +17,7 @@ import argparse
 import collections
 import concurrent.futures
 import json
+import math
 import pathlib
 import sys
 import threading
@@ -60,8 +61,9 @@ def anos(texto):
 
 
 def amostra_cmd(a):
-    divisoes = amostra.montar_divisoes(amostra.ler_questoes(a.enem), anos(a.dev_anos), anos(a.teste_anos),
-                                       a.dev, a.teste, a.semente)
+    divisoes = amostra.montar_divisoes(
+        amostra.ler_questoes(a.enem), anos(a.dev_anos), anos(a.teste_anos), a.dev, a.teste, a.semente,
+        amostra.interpretar_cotas(a.dev_por_area), amostra.interpretar_cotas(a.teste_por_area))
     pathlib.Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
     with open(a.saida, "w", encoding="utf-8") as f:
         for d in divisoes:
@@ -141,6 +143,21 @@ def planb_cmd(a):
     print(f"gravadas {len(nomes)} notas do plano B em {a.saida}")
 
 
+def selecionar_cmd(a):
+    geracoes = ler_jsonl(a.entrada)
+    escolhidas = amostra.selecionar_itens(geracoes, a.por_area, a.semente)
+    pathlib.Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
+    with open(a.saida, "w", encoding="utf-8") as f:
+        for g in escolhidas:
+            f.write(json.dumps(g, ensure_ascii=False) + "\n")
+    contagem = collections.Counter()
+    for g in escolhidas:
+        contagem[g["area"]] += len(g["pairs"])
+    for area, n in sorted(contagem.items()):
+        print(f"{area:<12}{n}")
+    print(f"{sum(contagem.values())} itens em {len(escolhidas)} gerações, gravados em {a.saida}")
+
+
 def relatorio_cmd(a):
     geracoes = ler_jsonl(a.entrada)
     por_area = collections.defaultdict(lambda: [0, 0, 0])
@@ -157,6 +174,40 @@ def relatorio_cmd(a):
         print(f"{area:<12}{ok:>10}{no:>13}{formato:>18}")
     for motivo, n in motivos.most_common():
         print(f"  {n:>4}  {motivo}")
+    print()
+    print(f"{'modelo':<28}{'split':<6}{'n':>5}{'formato(>=95%)':>16}{'diversidade(>=90%)':>20}{'mediana s':>11}{'p90 s':>8}")
+    for (modelo, split), linhas in sorted(tabela_por_modelo(geracoes).items()):
+        print(f"{modelo:<28}{split:<6}{linhas['n']:>5}{linhas['formato']:>15.1f}%{linhas['diversidade']:>19.1f}%{linhas['mediana']:>11.1f}{linhas['p90']:>8.1f}")
+
+
+def percentil(valores, p):
+    """Posto mais próximo, como o relatório do Go."""
+    if not valores:
+        return 0.0
+    ordenado = sorted(valores)
+    return ordenado[max(0, min(math.ceil(p * len(ordenado)) - 1, len(ordenado) - 1))]
+
+
+def tabela_por_modelo(geracoes):
+    """Formato, diversidade e latência por modelo e split (o derive-report do Logbook).
+
+    A diversidade só conta as gerações de formato válido, que são as que têm trio para comparar.
+    """
+    grupos = collections.defaultdict(list)
+    for g in geracoes:
+        grupos[(g["model"], g["split"])].append(g)
+    saida = {}
+    for chave, itens in grupos.items():
+        validas = [g for g in itens if g["formatValid"]]
+        segundos = [g.get("seconds", 0.0) for g in itens]
+        saida[chave] = {
+            "n": len(itens),
+            "formato": 100 * len(validas) / len(itens),
+            "diversidade": 100 * sum(1 for g in validas if g.get("diverse")) / len(validas) if validas else 0.0,
+            "mediana": percentil(segundos, 0.5),
+            "p90": percentil(segundos, 0.9),
+        }
+    return saida
 
 
 def main(argv=None):
@@ -171,6 +222,8 @@ def main(argv=None):
     s.add_argument("--dev", type=int, default=100)
     s.add_argument("--teste", type=int, default=48)
     s.add_argument("--semente", type=int, default=20261020)
+    s.add_argument("--dev-por-area", default="", help="cotas de dev por área, ex.: humanas=80,linguagens=80,natureza=40,matematica=34 (vale no lugar de --dev)")
+    s.add_argument("--teste-por-area", default="", help="cotas de teste por área (vale no lugar de --teste)")
     s.set_defaults(funcao=amostra_cmd)
 
     g = sub.add_parser("gerar", help="gera 3 itens A-E por questão-base")
@@ -205,6 +258,13 @@ def main(argv=None):
     b.add_argument("--min-pares", type=int, default=3, help="pares aprovados exigidos por questao-base")
     b.add_argument("--saida", default=str(RAIZ / "data" / "plan-b"))
     b.set_defaults(funcao=planb_cmd)
+
+    c = sub.add_parser("selecionar", help="fica com até N itens aprovados por área, para a rotulagem")
+    c.add_argument("--entrada", default=str(PASTA / "derived-verified.jsonl"))
+    c.add_argument("--saida", default=str(PASTA / "derived-selected.jsonl"))
+    c.add_argument("--por-area", type=int, default=100)
+    c.add_argument("--semente", type=int, default=20261020)
+    c.set_defaults(funcao=selecionar_cmd)
 
     r = sub.add_parser("relatorio", help="contagens por área e motivo de descarte")
     r.add_argument("--entrada", default=str(PASTA / "derived-verified.jsonl"))

@@ -44,6 +44,37 @@ services:
       # Os relatórios do treino e os resultados que o Logbook exporta, só leitura.
       - ./data:/data:ro
 
+  # API de inferência (POST /predict, GET /predictions): o classificador em Production no
+  # Model Registry (mlruns/), a mesma conta do app. Sem modelo registrado, responde 503.
+  api:
+    <<: *repo
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: logbook-ml-api
+    command: sh -c "uvicorn main:app --app-dir api --host 0.0.0.0 --port 8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  # Airflow (standalone, SQLite): as DAGs de dags/ treinam o classificador e rodam a inferência pela API.
+  airflow:
+    <<: *repo
+    build:
+      context: .
+      dockerfile: dags/Dockerfile
+    image: logbook-ml-airflow
+    user: "${UID:-1000}:0"
+    environment:
+      HOME: /tmp
+      AIRFLOW_HOME: ${PWD}/mlruns/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: ${PWD}/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      LOGBOOK_ML_REPO: ${PWD}
+      LOGBOOK_API_URL: http://api:8000
+    command: sh -c "mkdir -p mlruns/airflow && airflow standalone"
+    ports:
+      - "127.0.0.1:8080:8080"
+
   # Treino do classificador questao_valida: só Python, a partir de
   # data/features.jsonl (que o Logbook escreve). Não precisa do Logbook nem do Ollama.
   treino:
@@ -65,6 +96,13 @@ services:
     command: >-
       sh -c "python3 src/socratic/avaliacao.py &&
       python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv"
+
+  # Avaliação com e sem o modelo auxiliar ENEM, repetível e congelada em data/evals/enem-filtro/.
+  # docker compose run --rm avaliacao-filtro data/silver/lote-14b
+  avaliacao-filtro:
+    <<: *repo
+    profiles: [avaliacao]
+    entrypoint: ["src/enem/avaliar_filtro.sh"]
 
   treino-socratico:
     image: logbook-ml-socratico
