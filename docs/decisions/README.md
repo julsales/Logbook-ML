@@ -22,3 +22,4 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0011](0011-record-decisions-as-adrs.md) | Record decisions as ADRs | 2026-11-16 | Accepted |
 | [0012](0012-conventional-commits-in-english.md) | Conventional Commits in English | 2026-11-16 | Accepted |
 | [0013](0013-dataset-generation-lives-here-prompts-are-sourced-here.md) | Dataset generation lives here; the prompts are sourced here | 2026-11-23 | Accepted |
+| [0014](0014-labeling-and-sampling-commands-live-here.md) | Labeling and sampling commands live here | 2026-11-24 | Accepted |
