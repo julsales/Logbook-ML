@@ -17,4 +17,4 @@ The demo plan B (LOG-24) is a pack of 20 Markdown notes, 5 per area, each with a
 ## Consequences
 
 - The pack no longer shows what the minimum model produces; the benchmark (`bench`) is what speaks for the minimum hardware.
-- Regenerating the pack needs an OpenRouter key and a little credit (330 API calls for 107 generations this time).
+- Regenerating the pack needs an OpenRouter key and a little credit (330 API calls for 77 generations this time).
