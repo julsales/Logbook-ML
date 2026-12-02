@@ -18,8 +18,10 @@ import math
 import struct
 
 try:
+    import pandas as pd  # para os type hints de predict, que o MLflow lê para inferir a assinatura
     from mlflow.pyfunc import PythonModel
 except ImportError:  # os testes da conta não precisam do MLflow
+    pd = None
     PythonModel = object
 
 FEATURE_NAMES = [
@@ -117,7 +119,7 @@ class EnemValidityModel(PythonModel):
     def load_context(self, context):
         self.classifier = ValidityClassifier.load(context.artifacts["classificador"])
 
-    def predict(self, context, model_input, params=None):
+    def predict(self, context, model_input: "pd.DataFrame", params=None) -> "pd.DataFrame":
         import pandas as pd
 
         names = self.classifier.data.get("featureNames") or FEATURE_NAMES

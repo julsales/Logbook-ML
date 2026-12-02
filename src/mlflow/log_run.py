@@ -128,8 +128,14 @@ def log_model(mlflow, kind, base):
 
     code = [str(Path(models.__file__))]
     if kind == "enem-train" and (base / "validity-model.json").is_file():
+        import pandas as pd
+
+        # Um exemplo de entrada (coluna "features") deixa o MLflow inferir a assinatura do modelo.
+        data = json.loads((base / "validity-model.json").read_text(encoding="utf-8"))
+        n = len(data.get("featureNames") or models.FEATURE_NAMES)
         mlflow.pyfunc.log_model("modelo", python_model=models.EnemValidityModel(), code_paths=code,
                                 artifacts={"classificador": str(base / "validity-model.json")},
+                                input_example=pd.DataFrame({"features": [[0.0] * n]}),
                                 pip_requirements=["mlflow==2.22.1", "pandas", "numpy"])
     elif kind == "socratic-train":
         mlflow.pyfunc.log_model("modelo", python_model=models.SocraticModel(), code_paths=code,
