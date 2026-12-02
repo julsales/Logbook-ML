@@ -12,6 +12,8 @@ O verificador antigo (DeepSeek) aprovava 87% dos itens e o classificador treinad
 
 Para repetir (a chave vem de `OPENCODE_KEY` ou `OPENROUTER_API_KEY`, no ambiente ou no `.env`, e nunca é impressa):
 
+As entradas do primeiro passo (`data/silver/lote-14b/`, rótulos do DeepSeek e atributos do Go) saíram do repositório na limpeza dos dados antigos; recupere-as do histórico do git (`git show <commit anterior à limpeza>:data/silver/lote-14b/labelled-silver.jsonl`) se precisar julgar de novo. Os lotes já julgados continuam em `data/input/`.
+
 ```
 python3 src/enem/juiz.py rotular --modelo hy4-flash-free --provedor opencode \
     --itens data/silver/lote-14b/labelled-silver.jsonl --base data/silver/lote-14b/base-questions.jsonl \
