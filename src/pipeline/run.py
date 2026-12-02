@@ -544,12 +544,32 @@ class Tee:
         return getattr(self.destino, nome)
 
 
+NAO_TREINAR = ("0", "false", "nao", "não", "no", "off")
+
+
+def treino_desligado(sem_treino=False):
+    """True quando a pessoa pediu para subir tudo sem treinar (--sem-treino ou TREINAR=0)."""
+    return sem_treino or os.environ.get("TREINAR", "1").strip().lower() in NAO_TREINAR
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--passo", choices=PASSOS, help="roda só este passo (o padrão é o pipeline inteiro)")
     ap.add_argument("--rodada", help="nome da execução (o Airflow passa a data da execução)")
     ap.add_argument("--rapido", action="store_true", help="sem CV aninhada e com IC menor: para testar, não para resultado")
+    ap.add_argument("--sem-treino", action="store_true",
+                    help="não treina: deixa os resultados e o modelo da última execução como estão (o mesmo que TREINAR=0)")
     args = ap.parse_args(argv)
+    if not args.passo and treino_desligado(args.sem_treino):
+        dados, _ = pastas()
+        if (dados / "pipeline-run.json").is_file():
+            print("treino desligado (TREINAR=0): os resultados e o modelo da última execução continuam valendo; "
+                  "nada foi treinado nem trocado.")
+        else:
+            print("treino desligado (TREINAR=0), mas ainda não há nenhuma execução completa em "
+                  f"{dados}: os serviços sobem sem resultados. Tire o TREINAR=0 (ou rode `docker compose up --build`) "
+                  "para treinar a primeira vez.")
+        return
     passos = [args.passo] if args.passo else passos_do_plano()
     dados, _ = pastas()
     dados.mkdir(parents=True, exist_ok=True)
