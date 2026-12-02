@@ -1,4 +1,4 @@
-# 0020. Embedding features are computed once per batch and Ollama is optional
+# 0021. Embedding features are computed once per batch and Ollama is optional
 
 - Status: Accepted
 - Date: 2026-12-02
