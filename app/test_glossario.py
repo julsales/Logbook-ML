@@ -58,6 +58,15 @@ class Glossario(unittest.TestCase):
         self.assertGreater(len(usadas), 40)  # o app explica cada gráfico, tabela e cartão
         self.assertEqual(sorted(usadas - set(glossario.GLOSSARIO)), [])
 
+    def test_toda_regra_do_rotulo_tem_texto_simples_no_glossario(self):
+        import metrics
+        for regra in metrics.REGRAS_DO_ROTULO:
+            e = glossario.entrada(f"regra_do_rotulo_{regra}".lower())
+            self.assertTrue(e["o_que_e"].strip(), regra)
+        completa = glossario.GLOSSARIO["regra_do_rotulo_completa"]["o_que_e"]
+        self.assertIn("nota de qualidade", completa)
+        self.assertNotIn("nota de qualidade", glossario.GLOSSARIO["regra_do_rotulo_humana"]["o_que_e"])
+
     def test_cada_aba_tem_abertura(self):
         usadas = chaves_usadas_pelo_app()
         for aba in ("aba_dados", "aba_treino", "aba_ganho", "aba_producao"):

@@ -178,6 +178,15 @@ class LotesTest(unittest.TestCase):
         self.assertEqual(lote["porArea"]["linguagens"]["comandoDiscorda"], 1)
         self.assertNotIn("natureza", lote["porArea"])
 
+    def test_regra_do_rotulo_vem_da_execucao_ou_dos_lotes(self):
+        self.assertEqual(metrics.regra_do_rotulo({"regraDoRotulo": "completa"}), "completa")
+        self.assertIsNone(metrics.regra_do_rotulo({"itens": 3}))  # execução de antes de a regra ser registrada
+        self.assertIsNone(metrics.regra_do_rotulo({"regraDoRotulo": "inventada"}))
+        self.assertEqual(metrics.regra_do_rotulo(None, [{"temJuiz": True}, {"temJuiz": True}]), "completa")
+        self.assertEqual(metrics.regra_do_rotulo(None, [{"temJuiz": False}]), "questaoValida")
+        self.assertEqual(metrics.regra_do_rotulo(None, [{"temJuiz": True}, {"temJuiz": False}]), "mista")
+        self.assertIsNone(metrics.regra_do_rotulo(None, []))
+
     def test_lote_humano_nao_tem_juiz(self):
         pasta = self.root / "input" / "lote-h"
         pasta.mkdir(parents=True)

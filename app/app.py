@@ -205,6 +205,9 @@ def tab_dados() -> None:
             ("Inválidas", f"{invalidos / total:.0%}" if total else "—",
              f"{invalidos} de {total}: é a classe que o modelo aprende a barrar"),
         ]), unsafe_allow_html=True)
+        regra = metrics.regra_do_rotulo(R["pipeline"], lotes)
+        if regra:
+            explicar(f"regra_do_rotulo_{regra}".lower())
         explicar("lote", "questao_base", "questao_derivada", "questao_invalida")
         st.markdown("#### Os dois lotes" if len(lotes) == 2 else "#### Os lotes")
         for l in lotes:
@@ -270,7 +273,8 @@ def tab_dados() -> None:
                                    marker_color=CAT[2],
                                    hovertemplate="%{x}<br>reprovado em %{y:.0%} das questões julgadas<extra></extra>"))
             show(fig_base(fig, "Critérios em que o juiz reprovou (parte das questões julgadas)", pct=True, height=300))
-            st.caption("Os quatro critérios são os mesmos das planilhas das pessoas. Uma questão é inválida se falha em algum.")
+            st.caption("Estes quatro critérios são os mesmos das planilhas das pessoas. O juiz também confere comando, habilidade "
+                       "da área, cópia do texto-base e dá uma nota de qualidade; a regra completa está no começo desta aba.")
             explicar("juiz_ia", "crit_consistente_gabarito", "crit_mesmo_conteudo", "crit_independente",
                      "crit_resposta_unica")
             manter = [(a, juizados["porArea"][a]) for a in ("matematica", "natureza") if a in juizados["porArea"]]
@@ -576,6 +580,9 @@ def tab_producao() -> None:
         explicar("execucao", "passos_pipeline", "model_registry")
         st.caption(f"Dados lidos de `{metrics.sem_silver(run.get('entrada', 'data/input'))}`. Para treinar com outros dados, troque os arquivos "
                    "dessa pasta e rode o pipeline de novo; este painel muda junto.")
+        regra = metrics.regra_do_rotulo(run)
+        if regra:
+            explicar(f"regra_do_rotulo_{regra}".lower())
     st.markdown("#### Serviços")
     cols = st.columns(2)
     for col, (nome, url, caminho) in zip(cols, (("API de inferência", servicos.api_url(), "/health"),

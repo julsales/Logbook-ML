@@ -1,6 +1,7 @@
 """Smoke do dashboard com o AppTest do Streamlit: a página abre sem exceção e mostra as abas certas.
 Sem o Streamlit instalado (CI só com a biblioteca padrão), os testes são pulados."""
 
+import json
 import os
 import shutil
 import tempfile
@@ -57,6 +58,22 @@ class SmokeTest(unittest.TestCase):
         self.assertNotIn("Modelo socrático", labels)
         self.assertNotIn("RAG", labels)
         self.assertNotIn("silver", self.texto(at).lower())
+
+    def test_o_painel_explica_a_regra_que_define_a_questao_invalida(self):
+        shutil.copytree(HERE / "sample", self.data)
+        lote = self.data / "input" / "lote-x"
+        lote.mkdir(parents=True)
+        linha = {"itemId": "a", "baseId": "b", "area": "matematica", "questaoValida": False, "labelSource": "silver",
+                 "verifier": "juiz", "judgeCommandAgrees": True, "judgeKeepsArea": True, "judgeCopiedText": False,
+                 "judgeCriteria": {"consistente_gabarito": True, "mesmo_conteudo": True, "independente": True,
+                                   "resposta_unica": True}}
+        (lote / "labelled-silver.jsonl").write_text(json.dumps(linha) + "\n", encoding="utf-8")
+        (self.data / "pipeline-run.json").write_text(json.dumps({"rodada": "r1", "regraDoRotulo": "completa", "itens": 1, "lotes": []}),
+                                                     encoding="utf-8")
+        texto = self.texto(self.abrir())
+        self.assertIn("Quando uma questão conta como inválida", texto)
+        self.assertIn("nota de qualidade", texto)
+        self.assertNotIn("silver", texto.lower())
 
 
 if __name__ == "__main__":

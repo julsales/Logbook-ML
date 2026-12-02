@@ -4,5 +4,5 @@
   "gerador": "gerador em Go do app Logbook",
   "modelo": "Qwen3 14B local (Ollama, qwen3:14b)",
   "filtro_previo": "nenhum",
-  "juiz": "tencent/hy4-flash, regra humana (os quatro critérios das pessoas)"
+  "juiz": "tencent/hy4-flash, regra completa (os quatro critérios das pessoas, comando completo, habilidade da área, sem cópia do texto-base e nota de qualidade 2 ou 3)"
 }

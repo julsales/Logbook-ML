@@ -379,6 +379,22 @@ CRITERIOS = {
 }
 
 
+# As regras que o pipeline registra em pipeline-run.json (regraDoRotulo; a regra em si está em src/enem/juiz.py e no
+# ADR 0019). O texto de cada uma, em português simples, está no glossário: chaves regra_do_rotulo_<regra em minúsculas>.
+REGRAS_DO_ROTULO = ("completa", "estrita", "humana", "questaoValida", "mista")
+
+
+def regra_do_rotulo(run: Optional[dict], lotes: Optional[list[dict]] = None) -> Optional[str]:
+    """A chave da regra que definiu as inválidas: a da última execução; sem execução, a que o pipeline usaria
+    para esses lotes. None quando não dá para saber (execução de antes de a regra ser registrada)."""
+    if run:
+        return run.get("regraDoRotulo") if run.get("regraDoRotulo") in REGRAS_DO_ROTULO else None
+    if not lotes:
+        return None
+    com_juiz = {bool(l.get("temJuiz")) for l in lotes}
+    return "completa" if com_juiz == {True} else "questaoValida" if com_juiz == {False} else "mista"
+
+
 def _verdadeiro(valor: Any) -> bool:
     return valor is True or str(valor).strip().lower() in ("true", "1", "sim")
 

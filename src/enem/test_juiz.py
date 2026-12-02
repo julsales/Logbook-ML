@@ -75,6 +75,87 @@ class DecidirTest(unittest.TestCase):
                 juiz.decidir(ruim, "B", False)
 
 
+def linha(**kw):
+    """Uma linha de judgements.jsonl que passa em tudo; `kw` troca um campo."""
+    base = {"itemId": "i", "criterios": {c: True for c in juiz.CRITERIOS}, "concordaComComando": True,
+            "mantemAArea": True, "copiaTexto": False, "qualidade": 3}
+    base.update(kw)
+    return base
+
+
+class RegraCompletaTest(unittest.TestCase):
+    def test_o_padrao_e_a_regra_completa(self):
+        self.assertEqual(juiz.REGRA_PADRAO, "completa")
+        self.assertIn("completa", juiz.REGRAS)
+        self.assertTrue(juiz.aprovado(linha()))
+
+    def test_qualidade_2_passa_e_qualidade_1_reprova_so_na_completa(self):
+        for q, esperado in ((3, True), (2, True), (1, False)):
+            self.assertEqual(juiz.aprovado(linha(qualidade=q), "completa"), esperado, q)
+            self.assertTrue(juiz.aprovado(linha(qualidade=q), "estrita"), q)  # a nota não entra na estrita
+            self.assertTrue(juiz.aprovado(linha(qualidade=q), "humana"), q)
+
+    def test_cada_campo_extra_sozinho_derruba_a_completa(self):
+        derrubam = [dict(concordaComComando=False), dict(mantemAArea=False), dict(copiaTexto=True), dict(qualidade=1)]
+        for kw in derrubam:
+            self.assertFalse(juiz.aprovado(linha(**kw), "completa"), kw)
+        for c in juiz.CRITERIOS:
+            self.assertFalse(juiz.aprovado(linha(criterios={**linha()["criterios"], c: False}), "completa"), c)
+
+    def test_a_humana_ignora_os_campos_extras_e_a_estrita_ignora_so_a_nota(self):
+        for kw in (dict(concordaComComando=False), dict(mantemAArea=False), dict(copiaTexto=True)):
+            self.assertTrue(juiz.aprovado(linha(**kw), "humana"), kw)
+            self.assertFalse(juiz.aprovado(linha(**kw), "estrita"), kw)
+
+    def test_linha_com_erro_ou_sem_veredito_devolve_none(self):
+        self.assertIsNone(juiz.aprovado({"itemId": "i", "erro": "x", "passes": None}, "completa"))
+        self.assertIsNone(juiz.aprovado({"itemId": "i"}, "completa"))
+
+    def test_regra_desconhecida_levanta(self):
+        with self.assertRaises(ValueError):
+            juiz.aprovado(linha(), "qualquer")
+
+    def test_decidir_grava_passes_pela_regra_completa(self):
+        self.assertTrue(juiz.decidir(veredito("B", qualidade=2), "B", False)["passes"])
+        self.assertFalse(juiz.decidir(veredito("B", qualidade=1), "B", False)["passes"])
+
+    def test_veredito_do_rotulo_le_os_campos_judge_e_devolve_none_sem_eles(self):
+        r = {"judgeCriteria": linha()["criterios"], "judgeCommandAgrees": True, "judgeKeepsArea": True,
+             "judgeCopiedText": False, "judgeQuality": 2, "questaoValida": False}
+        self.assertTrue(juiz.veredito_do_rotulo(r))
+        self.assertFalse(juiz.veredito_do_rotulo(dict(r, judgeQuality=1)))
+        self.assertFalse(juiz.veredito_do_rotulo(dict(r, judgeKeepsArea=False)))
+        self.assertIsNone(juiz.veredito_do_rotulo({"questaoValida": True}))
+        self.assertIsNone(juiz.veredito_do_rotulo({k: v for k, v in r.items() if k != "judgeQuality"}))
+
+
+class ReaplicarTest(unittest.TestCase):
+    def test_reaplicar_reescreve_o_rotulo_a_partir_do_judgements_sem_mexer_nele(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            juiz.gravar_jsonl(d / "labelled-silver.jsonl", [dict(item(1), verifier="m/x"), dict(item(2), verifier="m/x")])
+            julgamentos = [linha(itemId="i1", qualidade=2), linha(itemId="i2", qualidade=1)]
+            juiz.gravar_jsonl(d / "judgements.jsonl", julgamentos)
+            antes = (d / "judgements.jsonl").read_bytes()
+            juiz.main(["reaplicar", str(d)])
+            novas = juiz.ler_jsonl(d / "labelled-silver.jsonl")
+            self.assertEqual([n["questaoValida"] for n in novas], [True, False])
+            self.assertEqual({n["judgeRule"] for n in novas}, {"completa"})
+            self.assertEqual({n["verifier"] for n in novas}, {"m/x"})
+            self.assertEqual(novas[1]["judgeRules"], {"humana": True, "estrita": True, "completa": False})
+            self.assertEqual((d / "judgements.jsonl").read_bytes(), antes)
+
+    def test_reaplicar_nao_grava_se_algum_item_ficou_sem_veredito(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            juiz.gravar_jsonl(d / "labelled-silver.jsonl", [item(1), item(2)])
+            juiz.gravar_jsonl(d / "judgements.jsonl", [linha(itemId="i1")])
+            antes = (d / "labelled-silver.jsonl").read_bytes()
+            with self.assertRaises(SystemExit):
+                juiz.main(["reaplicar", str(d)])
+            self.assertEqual((d / "labelled-silver.jsonl").read_bytes(), antes)
+
+
 class JulgarTest(unittest.TestCase):
     def test_copia_do_texto_base_reprova_sem_perguntar_ao_modelo_se_vale(self):
         copiado = item(1, alternativas=["a industrialização transformou profundamente as cidades europeias durante", "x", "y", "z", "w"])
@@ -123,10 +204,11 @@ class RotularTest(unittest.TestCase):
                 dict(ev(True, False), itemId="i3")]
         saida = juiz.rotular(itens, julg, "m/x")
         self.assertEqual([s["itemId"] for s in saida], ["i1", "i3"])
-        self.assertEqual([s["questaoValida"] for s in saida], [False, True])
+        self.assertEqual([s["questaoValida"] for s in saida], [False, False])  # i3: o comando discorda
         for s in saida:
-            self.assertEqual((s["labelSource"], s["verifier"], s["judgeRule"]), ("silver", "m/x", "humana"))
-        self.assertEqual(saida[1]["judgeRules"], {"humana": True, "estrita": False})
+            self.assertEqual((s["labelSource"], s["verifier"], s["judgeRule"]), ("silver", "m/x", "completa"))
+        self.assertEqual(saida[1]["judgeRules"], {"humana": True, "estrita": False, "completa": False})
+        self.assertEqual([s["questaoValida"] for s in juiz.rotular(itens, julg, "m/x", "humana")], [False, True])
         self.assertEqual([s["questaoValida"] for s in juiz.rotular(itens, julg, "m/x", "estrita")], [False, False])
 
     def test_main_rotular_grava_a_pasta_do_lote_com_aviso_silver(self):

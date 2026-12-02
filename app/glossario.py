@@ -92,7 +92,7 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                    "pela OpenRouter (um serviço que roda o modelo na nuvem), já com prompts por área e as correções, "
                    "e com as questões-base sorteadas por cota de área. Antes do juiz, um verificador (DeepSeek) "
                    "descartou as derivadas ruins: o gerador faz 3 por base, então as cerca de 576 viraram 363. Os dois "
-                   "foram julgados pelo mesmo juiz de IA, com os quatro critérios das pessoas.",
+                   "foram julgados pelo mesmo juiz de IA, e a regra completa define quem é inválida (veja \"Quando uma questão conta como inválida\").",
         "como_ler": "Os lotes são complementares, não concorrentes: quase não repetem questões-base e o treino usa os "
                     "dois juntos. Como eles diferem em gerador, lugar onde rodaram, filtro prévio e tamanho, uma "
                     "diferença na parte de inválidas entre eles não prova qual gerador é melhor; por isso o painel "
@@ -122,7 +122,8 @@ GLOSSARIO: dict[str, dict[str, str]] = {
         "o_que_e": "Um modelo de linguagem que lê a questão-base e a derivada e responde a quatro perguntas de "
                    "sim ou não, os mesmos critérios das planilhas das pessoas. Ele resolve a questão sozinho, sem "
                    "confiar no gabarito que o gerador marcou. Também confere se o comando combina com as "
-                   "alternativas e, em exatas, se a questão ainda exige a matéria.",
+                   "alternativas, se as alternativas copiam o texto-base e, em exatas, se a questão ainda exige a "
+                   "matéria, e dá uma nota de qualidade de 1 a 3.",
         "como_ler": "Cada critério reprovado aponta um tipo de defeito. O juiz é uma IA e também erra; quando "
                     "as planilhas das pessoas voltarem, o painel vai mostrar o quanto ele concorda com elas.",
     },
@@ -151,10 +152,52 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                    "julga cada alternativa separadamente para decidir.",
         "como_ler": "Reprovar aqui quer dizer que há duas respostas defensáveis ou nenhuma.",
     },
+    # ------------------------------------------------------------ a regra que define a questão inválida
+    "regra_do_rotulo_completa": {
+        "titulo": "Quando uma questão conta como inválida",
+        "o_que_e": "Uma questão é válida só se o juiz confirma tudo isto: o gabarito está certo e é a única "
+                   "resposta certa, ela trata do mesmo conteúdo do original, se resolve sozinha, o comando é uma "
+                   "frase completa que todas as alternativas completam, ela ainda exige a habilidade da área e não "
+                   "copia o texto-base; e a nota de qualidade que o juiz dá (de 1 a 3) é 2 ou 3. Falhou em qualquer "
+                   "ponto, ou nota 1, a questão é inválida. É a classe que o modelo aprende a barrar.",
+        "como_ler": "Esta regra é mais exigente do que só os quatro critérios das planilhas das pessoas: por isso "
+                    "há mais inválidas do que antes e os números de execuções antigas não são comparáveis com os "
+                    "atuais.",
+    },
+    "regra_do_rotulo_estrita": {
+        "titulo": "Quando uma questão conta como inválida",
+        "o_que_e": "Uma questão é válida só se o juiz confirma os quatro critérios das planilhas das pessoas, o "
+                   "comando completo, a habilidade da área e a ausência de cópia do texto-base. A nota de qualidade "
+                   "não entra.",
+        "como_ler": "Dá o mesmo resultado da regra completa quando nenhuma questão que passa nesses pontos tem "
+                    "nota 1.",
+    },
+    "regra_do_rotulo_humana": {
+        "titulo": "Quando uma questão conta como inválida",
+        "o_que_e": "Uma questão é válida só se o juiz confirma os quatro critérios das planilhas das pessoas: "
+                   "gabarito certo, mesmo conteúdo, resolve sozinha e uma só resposta certa. O resto do que o juiz "
+                   "observa não entra.",
+        "como_ler": "É a regra mais branda: deixa passar questões com comando cortado, cópia do texto-base ou "
+                    "pouca exigência da área.",
+    },
+    "regra_do_rotulo_questaovalida": {
+        "titulo": "Quando uma questão conta como inválida",
+        "o_que_e": "Cada lote já traz o veredito pronto de cada questão (válida ou inválida) e o pipeline usa esse "
+                   "veredito como está.",
+        "como_ler": "Vale para lotes sem a avaliação detalhada do juiz, como as planilhas de pessoas que só têm os "
+                    "quatro critérios.",
+    },
+    "regra_do_rotulo_mista": {
+        "titulo": "Quando uma questão conta como inválida",
+        "o_que_e": "Alguns lotes trazem a avaliação completa do juiz e outros só o veredito pronto de cada questão; "
+                   "o pipeline usa a avaliação completa quando ela existe e o veredito pronto nos demais.",
+        "como_ler": "Os lotes não seguem a mesma regra; leia os números com isso em mente.",
+    },
     "questao_invalida": {
         "titulo": "Questão inválida",
-        "o_que_e": "Uma questão derivada que falha em pelo menos um dos critérios. É o tipo de questão que o "
-                   "modelo aprende a reconhecer para não chegar ao aluno.",
+        "o_que_e": "Uma questão derivada que falha em pelo menos um dos pontos que o juiz confere (os quatro "
+                   "critérios, o comando, a cópia do texto-base, a habilidade da área) ou que recebe nota de qualidade "
+                   "1. É o tipo de questão que o modelo aprende a reconhecer para não chegar ao aluno.",
         "como_ler": "A porcentagem é inválidas ÷ total. Mais baixa é melhor para quem gera; para o treino, o "
                     "importante é existirem exemplos suficientes dos dois tipos.",
     },
