@@ -47,7 +47,7 @@ data/input/ -> atributos -> treino e busca -> avaliação -> MLflow -> Registry 
 - MLflow em http://127.0.0.1:5000 (banco e artefatos em `mlruns/`)
 - API de inferência em http://127.0.0.1:8000/docs
 - Airflow em http://127.0.0.1:8080 (a DAG `treino_enem` roda os mesmos passos, uma tarefa por passo)
-- Dashboard em http://127.0.0.1:8501: no topo, o treino ao vivo; a aba **Pipeline e inferências** mostra a última execução completa (dados, rótulos, passos, modelo e versão no Registry), os serviços e as inferências que a API gravou. As outras abas leem os relatórios publicados em `data/`. Num clone novo ela mostra "nenhuma execução ainda" até o pipeline começar (na primeira vez ele espera o Ollama baixar o `nomic-embed-text`).
+- Dashboard em http://127.0.0.1:8501, com quatro abas: **Dados** (os lotes de `data/input/` e o que o juiz rejeitou), **Treino** (baselines, busca de hiperparâmetros e o modelo escolhido), **Ganho** (com e sem o modelo e Best-of-N contra sorteio) e **Produção** (o treino ao vivo, a última execução completa, os serviços e as inferências que a API gravou). Modelo socrático, RAG, desempenho local e planilhas só aparecem quando há dados deles, e os cartões de metas ficam no fim da página. Tudo vem dos relatórios publicados em `data/`. Num clone novo a aba Produção mostra "nenhuma execução ainda" até o pipeline começar (na primeira vez ele espera o Ollama baixar o `nomic-embed-text`).
 
 **Subir sem treinar.** O treino é o que mais demora. Para subir o dashboard, o MLflow, a API e o Airflow com os resultados e o modelo da **última execução**, sem treinar de novo:
 
@@ -185,7 +185,7 @@ Testes: `cd src/socratic && python3 -m unittest`.
 docker compose up --build dashboard    # http://127.0.0.1:8501
 ```
 
-Mostra em gráficos e planilhas as métricas offline prometidas em `docs/specs/ml-track.md` (geração, rotulagem, classificador, modelos ENEM e socrático, RAG e desempenho), com a meta e a situação. As métricas de uso real do aluno (FSRS, retenção e acerto no quiz por área, RF12) saem do próprio app e não aparecem aqui. Enquanto não houver resultados, dá para ver o formato com dados fictícios, sempre marcados como EXEMPLO. Detalhes em [`app/README.md`](app/README.md).
+Mostra em gráficos e planilhas as métricas offline prometidas em `docs/specs/ml-track.md` (dados e rotulagem, treino, ganho do modelo, produção e, quando houver dados, modelo socrático, RAG e desempenho), com a meta e a situação. As métricas de uso real do aluno (FSRS, retenção e acerto no quiz por área, RF12) saem do próprio app e não aparecem aqui. Enquanto não houver resultados, dá para ver o formato com dados fictícios, sempre marcados como EXEMPLO. Detalhes em [`app/README.md`](app/README.md).
 
 ## MLflow: registro, versões e deploy dos modelos
 
