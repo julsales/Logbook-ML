@@ -29,7 +29,17 @@ CRITERIOS = (
     "independente",  # dá para responder sem ver a questão-base
     "resposta_unica",  # só uma alternativa está correta, e é a marcada
 )
-CABECALHO = ["item_id", "questao_base", "gabarito", "pergunta_derivada", "alternativas_derivadas", "resposta_derivada", *CRITERIOS]
+# As mesmas perguntas que o juiz da IA responde (src/enem/juiz.py). 1 = sim (está bem), 0 = não. Opcionais na leitura:
+# uma planilha antiga só com os quatro critérios continua valendo.
+EXTRAS = (
+    "concorda_com_comando",  # o comando é uma frase completa e todas as alternativas o completam
+    "nao_copia_texto",  # as alternativas não copiam trechos do texto-base
+    "mantem_a_area",  # ainda exige a habilidade da área (cálculo ou conceito em exatas; interpretar o texto nas demais)
+)
+QUALIDADE = "qualidade"  # 1 (descartar), 2 (com um ajuste), 3 (pronta); qualquer critério 0 vale nota 1
+QUALIDADE_MINIMA = 2  # a regra completa só aprova nota 2 ou 3
+CABECALHO = ["item_id", "questao_base", "gabarito", "pergunta_derivada", "alternativas_derivadas", "resposta_derivada",
+             *CRITERIOS, *EXTRAS, QUALIDADE]
 KAPPA_ALVO = 0.60
 SIM = {"1", "sim", "s", "yes", "y", "true", "v"}
 NAO = {"0", "nao", "não", "n", "no", "false", "f"}
@@ -126,7 +136,8 @@ def gravar_planilha(caminho, itens, semente):
         w.writerow(CABECALHO)
         for it in sortear(itens, semente):
             w.writerow([it["itemId"], it["base"], it["key"], it["question"],
-                        alternativas_em_linhas(it.get("alternatives")), resposta_marcada(it), *[""] * len(CRITERIOS)])
+                        alternativas_em_linhas(it.get("alternatives")), resposta_marcada(it),
+                        *[""] * (len(CABECALHO) - 6)])
 
 
 def exportar(base, derivado, saida, anotadores, piloto, semente):
@@ -152,11 +163,33 @@ def interpretar_celula(celula):
     raise ValueError(f"valor inválido {celula!r}")
 
 
-def ler_planilha(caminho):
-    """Lê uma planilha preenchida: lista de (item_id, [bool x 4]).
+class Rotulo(list):
+    """Os quatro critérios de um item (lista de bool, como sempre) e, quando a planilha os traz, as três perguntas
+    extras e a nota de qualidade. `completo` diz se a regra completa se aplica a esta linha."""
 
-    Aceita 1/0, sim/não, s/n, yes/no, true/false. Colunas a mais (como `qualidade`) são
-    ignoradas. Linhas em branco levantam Incompleta, com os rótulos já lidos.
+    extras = None  # {"concorda_com_comando": bool, "nao_copia_texto": bool, "mantem_a_area": bool} ou None
+    qualidade = None  # 1, 2 ou 3, ou None
+
+    @property
+    def completo(self):
+        return self.extras is not None and self.qualidade is not None
+
+
+def interpretar_qualidade(celula):
+    c = celula.strip()
+    if c not in ("1", "2", "3"):
+        raise ValueError(f"nota de qualidade inválida {celula!r} (use 1, 2 ou 3)")
+    return int(c)
+
+
+def ler_planilha(caminho):
+    """Lê uma planilha preenchida: lista de (item_id, Rotulo). O Rotulo é a lista dos quatro critérios (bool).
+
+    Aceita 1/0, sim/não, s/n, yes/no, true/false. As colunas concorda_com_comando, nao_copia_texto,
+    mantem_a_area e qualidade são opcionais: quando a planilha as traz e a linha tem as quatro preenchidas, o
+    Rotulo as guarda e vale a regra completa; sem elas (planilha antiga, mesmo com a qualidade, ou células em
+    branco), vale só a dos quatro critérios. Uma linha com só parte delas é erro. Linhas sem os quatro critérios levantam Incompleta, com os
+    rótulos já lidos.
     """
     with open(caminho, encoding="utf-8-sig", newline="") as f:
         leitor = csv.reader(f)
@@ -167,11 +200,18 @@ def ler_planilha(caminho):
         if faltam:
             raise ValueError(f"{Path(caminho).name}: faltam as colunas {', '.join(faltam)}")
         colunas = [cab.index(c) for c in CRITERIOS]
+        presentes = [c for c in EXTRAS if c in cab]
+        if presentes and len(presentes) != len(EXTRAS):
+            raise ValueError(f"{Path(caminho).name}: tem só parte das colunas extras ({', '.join(presentes)}); "
+                             f"use as três ({', '.join(EXTRAS)}) ou nenhuma")
+        # Planilhas antigas já traziam a qualidade, mas sem as três perguntas extras: ela sozinha não liga a regra completa.
+        opcionais = {c: cab.index(c) for c in (*EXTRAS, QUALIDADE) if c in cab} if presentes else {}
         rotulos, branco = [], 0
         for linha, row in enumerate(leitor, start=2):
             if not row:
                 continue
-            celulas = [row[c].strip() if c < len(row) else "" for c in colunas]
+            celula = lambda c: row[c].strip() if c < len(row) else ""
+            celulas = [celula(c) for c in colunas]
             vazias = sum(1 for c in celulas if not c)
             if vazias == len(colunas):
                 branco += 1
@@ -179,17 +219,57 @@ def ler_planilha(caminho):
             if vazias:
                 raise ValueError(f"{Path(caminho).name}: linha {linha}: o item {row[0].strip()} está com rótulo pela metade")
             try:
-                valores = [interpretar_celula(c) for c in celulas]
+                rotulo = Rotulo(interpretar_celula(c) for c in celulas)
+                dados = {c: celula(i) for c, i in opcionais.items()}
+                preenchidos = [c for c, v in dados.items() if v]
+                if preenchidos:
+                    if len(preenchidos) != len(EXTRAS) + 1:
+                        raise ValueError(f"o item {row[0].strip()} tem só parte das colunas extras ou da nota "
+                                         f"({', '.join(preenchidos)}); responda todas ou nenhuma")
+                    rotulo.extras = {c: interpretar_celula(dados[c]) for c in EXTRAS}
+                    rotulo.qualidade = interpretar_qualidade(dados[QUALIDADE])
             except ValueError as erro:
                 raise ValueError(f"{Path(caminho).name}: linha {linha}: {erro}") from None
-            rotulos.append((row[0].strip(), valores))
+            rotulos.append((row[0].strip(), rotulo))
     if branco:
         raise Incompleta(rotulos, branco)
     return rotulos
 
 
-def valido(valores):
+def valido_criterios(valores):
+    """A regra dos quatro critérios: todos 1."""
     return all(valores)
+
+
+def valido_completo(valores, extras, qualidade):
+    """A regra completa, a mesma do juiz da IA: os quatro critérios, comando completo, habilidade da área,
+    sem cópia do texto-base (nao_copia_texto = 1) e nota de qualidade 2 ou 3."""
+    return bool(all(valores) and extras["concorda_com_comando"] and extras["mantem_a_area"]
+                and extras["nao_copia_texto"] and qualidade >= QUALIDADE_MINIMA)
+
+
+def valido(valores, completa=True):
+    """Veredito de um Rotulo (ou de uma lista de quatro bool). Com as extras preenchidas usa a regra completa;
+    sem elas, ou com completa=False, a dos quatro critérios."""
+    if completa and getattr(valores, "completo", False):
+        return valido_completo(valores, valores.extras, valores.qualidade)
+    return valido_criterios(valores)
+
+
+def regra_do(valores):
+    return "completa" if getattr(valores, "completo", False) else "humana"
+
+
+def nota_das_regras(nome, rotulos):
+    """Aviso em português quando uma planilha tem linhas sem as colunas extras; '' quando tudo está completo."""
+    so_criterios = sum(1 for _, v in rotulos if not getattr(v, "completo", False))
+    if not so_criterios:
+        return ""
+    if so_criterios == len(rotulos):
+        return (f"{nome}: sem as colunas concorda_com_comando, nao_copia_texto, mantem_a_area e qualidade preenchidas; "
+                "vale só a regra dos quatro critérios (gere de novo a planilha para ter as colunas extras)")
+    return (f"{nome}: {so_criterios} de {len(rotulos)} linhas sem as colunas extras preenchidas; "
+            "nelas vale só a regra dos quatro critérios")
 
 
 def kappa_cohen(a, b):
@@ -207,34 +287,105 @@ def kappa_cohen(a, b):
     return (concordam - esperado) / (1 - esperado)
 
 
+def kappa_ponderado(a, b, categorias=(1, 2, 3)):
+    """Kappa de Cohen com pesos quadráticos para uma nota ordinal (a nota de qualidade, 1 a 3): errar por dois
+    pontos pesa mais que errar por um. None quando a concordância ao acaso já é a máxima."""
+    if len(a) != len(b):
+        raise ValueError(f"tamanhos diferentes: {len(a)} e {len(b)}")
+    if not a:
+        raise ValueError("sem julgamentos pareados")
+    k, n = len(categorias), len(a)
+    indice = {c: i for i, c in enumerate(categorias)}
+    observado = [[0.0] * k for _ in range(k)]
+    for x, y in zip(a, b):
+        observado[indice[x]][indice[y]] += 1 / n
+    marg_a = [sum(linha) for linha in observado]
+    marg_b = [sum(observado[i][j] for i in range(k)) for j in range(k)]
+    peso = lambda i, j: ((i - j) / (k - 1)) ** 2 if k > 1 else 0.0
+    obs = sum(peso(i, j) * observado[i][j] for i in range(k) for j in range(k))
+    esp = sum(peso(i, j) * marg_a[i] * marg_b[j] for i in range(k) for j in range(k))
+    if esp == 0:
+        return None
+    return 1 - obs / esp
+
+
+def _kappa_ou_none(a, b):
+    return kappa_cohen(a, b) if a else None
+
+
 def comparar(a, b):
-    """Concordância em questao_valida e em cada critério, nos itens que os dois rotularam."""
+    """Concordância em questao_valida, em cada critério e, nos itens em que os dois responderam as colunas extras,
+    em cada pergunta extra e na nota de qualidade. questao_valida usa a regra completa nos itens em que os dois a
+    têm e a dos quatro critérios nos demais (`validityRule` diz qual valeu)."""
     por_id = dict(b)
     va, vb, criterios_a, criterios_b = [], [], [[] for _ in CRITERIOS], [[] for _ in CRITERIOS]
+    extras_a, extras_b = {c: [] for c in EXTRAS}, {c: [] for c in EXTRAS}
+    nota_a, nota_b = [], []
     divergencias = []
     for item_id, valores_a in a:
         valores_b = por_id.get(item_id)
         if valores_b is None:
             continue
-        va.append(valido(valores_a))
-        vb.append(valido(valores_b))
+        completa = getattr(valores_a, "completo", False) and getattr(valores_b, "completo", False)
+        va.append(valido(valores_a, completa))
+        vb.append(valido(valores_b, completa))
         if va[-1] != vb[-1]:
             divergencias.append(item_id)
         for i in range(len(CRITERIOS)):
             criterios_a[i].append(valores_a[i])
             criterios_b[i].append(valores_b[i])
+        if completa:
+            for c in EXTRAS:
+                extras_a[c].append(valores_a.extras[c])
+                extras_b[c].append(valores_b.extras[c])
+            nota_a.append(valores_a.qualidade)
+            nota_b.append(valores_b.qualidade)
     kappa = kappa_cohen(va, vb)
+    n_completas = len(nota_a)
+    regra = "completa" if n_completas == len(va) and va else "humana" if not n_completas else "mista"
     return {
         "paired": len(va),
         "kappa": kappa,
         "criteriaKappa": {nome: kappa_cohen(criterios_a[i], criterios_b[i]) for i, nome in enumerate(CRITERIOS)},
+        "validityRule": regra,
+        "extrasPaired": n_completas,
+        "extrasKappa": {c: _kappa_ou_none(extras_a[c], extras_b[c]) for c in EXTRAS},
+        "qualityKappaWeighted": kappa_ponderado(nota_a, nota_b) if nota_a else None,
+        "qualityAgreement": sum(x == y for x, y in zip(nota_a, nota_b)) / n_completas if n_completas else None,
         "disagreements": sorted(divergencias),
         "meetsTarget": kappa is not None and kappa >= KAPPA_ALVO,
     }
 
 
+def campos_do_juiz(la, lb, decisao=None):
+    """Os campos de um item rotulado por duas pessoas, com os mesmos nomes das linhas do juiz da IA
+    (judgeCriteria, judgeCommandAgrees, judgeKeepsArea, judgeCopiedText, judgeQuality), para o pipeline ler
+    rótulo humano e rótulo do juiz do mesmo jeito. Onde as duas concordam em tudo vale a mais exigente (um critério
+    só é 1 se as duas disseram 1; a nota é a menor). Se a validade divergiu e uma terceira decisão (adjudicação)
+    resolveu, valem os campos de quem a decisão confirma, para o rótulo e os campos nunca se contradizerem.
+    Sem as colunas extras nas duas, sai só judgeCriteria."""
+    completa = getattr(la, "completo", False) and getattr(lb, "completo", False)
+    if decisao is not None:
+        fonte = la if valido(la, completa) == decisao else lb
+        fontes = [fonte]
+    else:
+        fontes = [la, lb]
+    saida = {"judgeCriteria": {c: all(f[i] for f in fontes) for i, c in enumerate(CRITERIOS)}}
+    if completa:
+        saida.update({
+            "judgeCommandAgrees": all(f.extras["concorda_com_comando"] for f in fontes),
+            "judgeKeepsArea": all(f.extras["mantem_a_area"] for f in fontes),
+            "judgeCopiedText": any(not f.extras["nao_copia_texto"] for f in fontes),
+            "judgeQuality": min(f.qualidade for f in fontes),
+        })
+    return saida
+
+
 def juntar(itens, a, b, adjudicadas):
-    """Dataset final: onde os dois concordam vale o rótulo; divergência precisa de adjudicação."""
+    """Dataset final: onde os dois concordam vale o rótulo; divergência precisa de adjudicação.
+
+    Cada linha leva também `labelRule` (completa ou humana: a regra que valeu) e os campos do juiz da IA
+    (campos_do_juiz), então o pipeline a lê como lê um lote julgado pela IA."""
     la, lb = dict(a), dict(b)
     saida, faltam, pendentes = [], [], []
     for item in itens:
@@ -242,12 +393,18 @@ def juntar(itens, a, b, adjudicadas):
         if id_ not in la or id_ not in lb:
             faltam.append(id_)
             continue
-        registro = dict(item, questaoValida=valido(la[id_]), adjudicated=False, synthetic=True)
-        if valido(la[id_]) != valido(lb[id_]):
+        completa = getattr(la[id_], "completo", False) and getattr(lb[id_], "completo", False)
+        va, vb = valido(la[id_], completa), valido(lb[id_], completa)
+        registro = dict(item, questaoValida=va, adjudicated=False, synthetic=True)
+        decisao = None
+        if va != vb:
             if id_ not in adjudicadas:
                 pendentes.append(id_)
                 continue
-            registro["questaoValida"], registro["adjudicated"] = adjudicadas[id_], True
+            decisao = adjudicadas[id_]
+            registro["questaoValida"], registro["adjudicated"] = decisao, True
+        registro.update(campos_do_juiz(la[id_], lb[id_], decisao))
+        registro["labelRule"] = "completa" if completa else "humana"
         saida.append(registro)
     if faltam:
         raise ValueError(f"{len(faltam)} itens sem rótulo dos dois anotadores (o primeiro: {faltam[0]})")
@@ -298,14 +455,27 @@ def exportar_cmd(args):
 
 
 def concordancia_cmd(args):
-    r = comparar(_ler_permitindo_incompleta(args.a), _ler_permitindo_incompleta(args.b))
+    lidas = [(n, _ler_permitindo_incompleta(n)) for n in (args.a, args.b)]
+    for nome, rotulos in lidas:
+        if nota := nota_das_regras(Path(nome).name, rotulos):
+            print(f"aviso: {nota}", file=sys.stderr)
+    r = comparar(lidas[0][1], lidas[1][1])
     if args.json:
         print(json.dumps(r, ensure_ascii=False, indent=2))
         return
     print(f"itens pareados: {r['paired']}")
-    print(f"kappa questao_valida: {formatar_kappa(r['kappa'])} {'ok' if r['meetsTarget'] else 'abaixo'} (alvo >= {KAPPA_ALVO:.2f})")
+    print(f"kappa questao_valida: {formatar_kappa(r['kappa'])} {'ok' if r['meetsTarget'] else 'abaixo'} (alvo >= {KAPPA_ALVO:.2f}; "
+          f"regra {r['validityRule']})")
     for nome in CRITERIOS:
         print(f"  kappa {nome:<22} {formatar_kappa(r['criteriaKappa'][nome])}")
+    if r["extrasPaired"]:
+        print(f"perguntas extras e nota, em {r['extrasPaired']} itens que os dois responderam:")
+        for nome in EXTRAS:
+            print(f"  kappa {nome:<22} {formatar_kappa(r['extrasKappa'][nome])}")
+        print(f"  kappa ponderado da {QUALIDADE:<12} {formatar_kappa(r['qualityKappaWeighted'])} "
+              f"(concordância exata {r['qualityAgreement']:.0%})")
+    else:
+        print("sem perguntas extras nas duas planilhas: só os quatro critérios entraram")
     print(f"divergências: {len(r['disagreements'])}")
 
 
@@ -319,6 +489,9 @@ def _ler_permitindo_incompleta(caminho):
 def juntar_cmd(args):
     itens = ler_jsonl(args.items)
     a, b = ler_planilha(args.a), ler_planilha(args.b)
+    for nome, rotulos in ((args.a, a), (args.b, b)):
+        if nota := nota_das_regras(Path(nome).name, rotulos):
+            print(f"aviso: {nota}", file=sys.stderr)
     decisoes = ler_adjudicacao(args.adjudicacao)
     try:
         final = juntar(itens, a, b, decisoes)
@@ -328,7 +501,9 @@ def juntar_cmd(args):
         raise
     gravar_jsonl(args.saida, final)
     n_ok = sum(1 for r in final if r["questaoValida"])
-    print(f"{len(final)} questões derivadas rotuladas ({n_ok} válidas, {len(final) - n_ok} inválidas) em {args.saida}")
+    completas = sum(1 for r in final if r["labelRule"] == "completa")
+    print(f"{len(final)} questões derivadas rotuladas ({n_ok} válidas, {len(final) - n_ok} inválidas) em {args.saida}; "
+          f"regra completa em {completas}, só os quatro critérios em {len(final) - completas}")
 
 
 def main(argv=None):
