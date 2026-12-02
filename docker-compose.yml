@@ -174,7 +174,7 @@ services:
       python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv"
 
   # Avaliação com e sem o modelo auxiliar ENEM, repetível e congelada em data/evals/enem-filtro/.
-  # docker compose run --rm avaliacao-filtro data/silver/lote-14b
+  # docker compose run --rm avaliacao-filtro data
   avaliacao-filtro:
     <<: *repo
     profiles: [avaliacao]

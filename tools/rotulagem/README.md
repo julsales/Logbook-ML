@@ -5,7 +5,7 @@ A single HTML file to fill a labeling sheet one item at a time. It needs no inst
 ## Use
 
 1. Open `tools/rotulagem/index.html` in Chrome or Edge.
-2. Click "Escolher a pasta dos CSVs" and pick the folder (for example `data/labeling/lote-14b`). The app lists every labeling sheet in it (`pilot-a`, `pilot-b`, `sheet-a`, `sheet-b`) with how many items are already labeled; click the one you want to fill. "Trocar arquivo" goes back to this list. You can also open a single CSV directly.
+2. Click "Escolher a pasta dos CSVs" and pick the folder (for example `data/labeling/lote-py`). The app lists every labeling sheet in it (`pilot-a`, `pilot-b`, `sheet-a`, `sheet-b`) with how many items are already labeled; click the one you want to fill. "Trocar arquivo" goes back to this list. You can also open a single CSV directly.
 3. Pick only your own files (person 1: the `a` files; person 2: the `b` files). Never open the other person's file: labeling is blind.
 4. Open the dropdown "Questão completa gerada" below the base and derived questions to see the question as a student would see it (the original text, the new command and alternatives A–E, without the marked answer).
 5. Answer the four criteria for each item.

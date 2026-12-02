@@ -4,9 +4,9 @@
 # e registra no MLflow.
 #
 # Uso:
-#   src/enem/avaliar_filtro.sh data/silver/lote-14b            # teste do pipeline (rótulos silver)
+#   src/enem/avaliar_filtro.sh data                            # sobre o que o pipeline acabou de publicar
 #   NOME=final src/enem/avaliar_filtro.sh data/<pasta-final>   # de novo, com o modelo final
-#   docker compose run --rm avaliacao-filtro data/silver/lote-14b
+#   docker compose run --rm avaliacao-filtro data
 #
 # A pasta precisa ter features.jsonl (do `classify-features` do Logbook) e validity-model.json
 # (do src/enem/treino.py). Semente, IC e métricas são fixos: com as mesmas entradas, o mesmo resultado.
