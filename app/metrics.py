@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -474,6 +475,65 @@ def comparacao_de_modelos(relatorio: Optional[dict]) -> list[dict]:
             "prAuc": teste.get("prAuc"), "configuracoes": len(r.get("grid") or []),
         })
     return out
+
+
+def ganho_principal(filtro: Optional[dict]) -> Optional[dict]:
+    """O número da aba Ganho: Best-of-N contra sorteio no escopo "all" de filtro-eval.json, em pontos
+    percentuais, com o intervalo de 95% quando houver. None sem o relatório."""
+    b = ((filtro or {}).get("bestOfN") or {}).get("all")
+    if not b or b.get("bestPickGain") is None:
+        return None
+    ic = (b.get("ci95") or {}).get("bestPickGain")
+    return {"pp": 100 * b["bestPickGain"], "ic95": [100 * x for x in ic] if ic and len(ic) == 2 else None,
+            "sorteio": b.get("randomPickValid"), "escolha": b.get("bestPickValid"), "bases": b.get("baseQuestions")}
+
+
+def _tem_conteudo(path: Path) -> bool:
+    """O arquivo existe e traz algo: JSON que não é vazio ({} ou []), JSONL com uma linha, CSV com uma linha de dados.
+    Um arquivo que não dá para ler conta como presente: o aviso de erro aparece na página."""
+    try:
+        if not path.is_file() or path.stat().st_size == 0:
+            return False
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    if path.suffix == ".json":
+        try:
+            return bool(json.loads(text))
+        except ValueError:
+            return True
+    linhas = [l for l in text.splitlines() if l.strip()]
+    return len(linhas) > (1 if path.suffix == ".csv" else 0)
+
+
+# As abas que só aparecem com dados, na ordem do dashboard, e os arquivos de cada uma.
+ABAS_OPCIONAIS = {
+    "socratic": ["socratic-eval.json", "socratic-blind.csv", "socratic-plausibility.json"],
+    "rag": ["rag-report.json"],
+    "bench": ["bench.json"],
+    "tables": TABLE_FILES,
+}
+
+
+def abas_com_dados(root: Path) -> list[str]:
+    """As abas opcionais que têm ao menos um arquivo com conteúdo em root."""
+    return [aba for aba, arquivos in ABAS_OPCIONAIS.items() if any(_tem_conteudo(Path(root) / a) for a in arquivos)]
+
+
+def rotulo_origem(valor: Any) -> str:
+    """Como a origem dos rótulos (labelSource) aparece na tela."""
+    v = str(valor or "").strip().lower()
+    if v == "silver":
+        return "juiz de IA"
+    if v in ("", "human", "humano", "humanos", "gold"):
+        return "humanos"
+    return sem_silver(str(valor))
+
+
+def sem_silver(texto: str) -> str:
+    """Texto para a tela sem a palavra "silver" (nomes de execuções, linhas de log, avisos)."""
+    texto = re.sub(r"(?i)rótulos silver", "rótulos do juiz de IA", str(texto))
+    return re.sub(r"(?i)silver", "juiz", texto)
 
 
 def load_table(root: Path, rel: str) -> Optional[list[dict]]:
