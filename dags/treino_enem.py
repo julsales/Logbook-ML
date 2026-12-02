@@ -1,9 +1,12 @@
-"""DAG de treino do classificador questao_valida: treina, registra e leva a Staging.
+"""DAG do pipeline de treino: os mesmos passos do `docker compose up`, uma tarefa por passo.
 
-Começa em data/features.jsonl (o `classify-features` do Logbook, com rótulos humanos). O treino
-(src/enem/train.sh) registra a rodada no MLflow; depois a DAG registra o modelo no Registry e tenta
-promover a Staging, só se passar na regra. Production continua sendo decisão de uma pessoa
+Cada tarefa roda `python3 src/pipeline/run.py --passo X` com a mesma rodada (a data da execução do
+Airflow), então os dados de data/input/ viram atributos, treino, avaliação, rodadas no MLflow e uma versão
+no Model Registry, em Staging se passar na regra. Production continua sendo decisão de uma pessoa
 (`python3 src/mlflow/registry.py promover enem <versão> Production`).
+
+Para treinar com dados novos: troque o que está em data/input/ e dispare a DAG (ou rode `docker compose up`
+de novo). Só os itens novos chamam o Ollama para os atributos de embedding.
 """
 
 import os
@@ -14,31 +17,23 @@ from airflow import DAG
 from airflow.operators.bash import BashOperator
 
 REPO = os.environ.get("LOGBOOK_ML_REPO", str(Path(__file__).resolve().parents[1]))
+PASSOS = ("dados", "atributos", "treino", "filtro", "mlflow", "registro", "publicar")
 
 with DAG(
     dag_id="treino_enem",
-    description="Treina o classificador do modelo ENEM, registra no MLflow e tenta Staging",
+    description="Pipeline do classificador do modelo ENEM: dados, atributos, treino, avaliação, MLflow e registro",
     start_date=datetime(2026, 11, 1),
-    schedule=None,  # manual: o treino só faz sentido quando há rótulos novos
+    schedule=None,  # manual: o treino só faz sentido quando os dados de data/input/ mudam
     catchup=False,
     max_active_runs=1,
     tags=["logbook-ml", "treino"],
 ) as dag:
-    verificar_features = BashOperator(
-        task_id="verificar_features",
-        bash_command=f'test -s "{REPO}/data/features.jsonl" || '
-                     f'(echo "falta data/features.jsonl (Logbook: classify-features)" >&2; exit 1)',
-    )
-    treinar = BashOperator(task_id="treinar", bash_command=f'cd "{REPO}" && src/enem/train.sh')
-    registrar = BashOperator(
-        task_id="registrar",
-        bash_command=f'cd "{REPO}" && python3 src/mlflow/registry.py registrar enem',
-        do_xcom_push=True,  # a última linha: "<modelo> versão N (rodada R)"
-    )
-    staging = BashOperator(
-        task_id="staging",
-        bash_command=(f'cd "{REPO}" && V=$(echo "{{{{ ti.xcom_pull(task_ids=\'registrar\') }}}}" '
-                      "| sed -n 's/.* \\([0-9][0-9]*\\) (rodada.*/\\1/p') && "
-                      'python3 src/mlflow/registry.py promover enem "$V" Staging || echo "não promovido a Staging"'),
-    )
-    verificar_features >> treinar >> registrar >> staging
+    tarefas = [
+        BashOperator(
+            task_id=passo,
+            bash_command=f'cd "{REPO}" && python3 src/pipeline/run.py --passo {passo} --rodada "{{{{ ts_nodash }}}}"',
+        )
+        for passo in PASSOS
+    ]
+    for anterior, seguinte in zip(tarefas, tarefas[1:]):
+        anterior >> seguinte

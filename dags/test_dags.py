@@ -1,5 +1,6 @@
 import ast
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,9 +25,15 @@ class DagsTest(unittest.TestCase):
     """O Airflow não roda nos testes; confere a estrutura das DAGs pelo código."""
 
     def test_dag_de_treino(self):
-        ids, tarefas = dag_ids_e_tarefas("treino_enem.py")
+        ids, _ = dag_ids_e_tarefas("treino_enem.py")
         self.assertEqual(ids, ["treino_enem"])
-        self.assertEqual(tarefas, ["verificar_features", "treinar", "registrar", "staging"])
+        # uma tarefa por passo do pipeline (criadas num laço sobre PASSOS), na mesma ordem de src/pipeline/run.py
+        arvore = ast.parse((PASTA / "treino_enem.py").read_text(encoding="utf-8"))
+        passos = next(ast.literal_eval(no.value) for no in arvore.body
+                      if isinstance(no, ast.Assign) and no.targets[0].id == "PASSOS")
+        sys.path.insert(0, str(PASTA.parent / "src" / "pipeline"))
+        import run
+        self.assertEqual(list(passos), [p for p in run.PASSOS if p != "inferencia"])
 
     def test_dag_de_inferencia(self):
         ids, tarefas = dag_ids_e_tarefas("inferencia_enem.py")
