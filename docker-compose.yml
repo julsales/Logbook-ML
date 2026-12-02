@@ -1,7 +1,16 @@
 # Trilha de ML do Logbook com um comando:
 #
-#   docker compose up --build          # MLflow (http://127.0.0.1:5000) e dashboard (http://127.0.0.1:8501)
-#   docker compose run --rm treino     # treina o classificador do modelo ENEM com os dados de data/
+#   docker compose up --build
+#
+# Os serviços sobem juntos com o pipeline (dados de data/input/ -> atributos -> treino e busca -> avaliação ->
+# MLflow -> Registry -> publicação):
+#   Dashboard http://127.0.0.1:8501     MLflow  http://127.0.0.1:5000
+#   API       http://127.0.0.1:8000/docs   Airflow http://127.0.0.1:8080
+# O dashboard mostra o treino andando (passo atual e log) e continua com os resultados da última execução
+# completa; só troca por os novos quando o pipeline termina com sucesso. Se falhar, nada muda.
+# Dados novos: troque o que está em data/input/ (ou INPUT_DIR=outra/pasta) e rode o mesmo comando.
+#
+#   docker compose run --rm pipeline   # só o pipeline, sem subir os serviços
 #   docker compose run --rm testes     # testes do treino, do MLflow, do socrático e do dashboard
 #   docker compose --profile gpu run --rm treino-socratico   # treina o modelo socrático (GPU NVIDIA)
 #   docker compose run --rm avaliacao-socratica              # avalia o modelo socrático com e sem (Ollama no host)
@@ -23,6 +32,46 @@ x-repo: &repo
     - .:${PWD}
 
 services:
+  # Ollama só para os atributos de embedding (nomic-embed-text) dos itens novos; o que já tem atributos não o usa.
+  # O modelo fica em data/model/ollama (fora do git), o mesmo lugar do install.sh e do serve.sh.
+  ollama:
+    image: ollama/ollama:0.13.0
+    volumes:
+      - ./data/model/ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  ollama-modelo:
+    image: ollama/ollama:0.13.0
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "nomic-embed-text"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  # O pipeline principal: um comando faz tudo (src/pipeline/run.py). Roda ao lado dos serviços e termina sozinho.
+  pipeline:
+    <<: *repo
+    build:
+      context: .
+      dockerfile: src/Dockerfile
+    environment:
+      HOME: /tmp
+      OLLAMA_HOST: http://ollama:11434
+      INPUT_DIR: ${INPUT_DIR:-}
+      LOGBOOK_API_URL: http://api:8000
+    command: sh -c "python3 src/pipeline/run.py"
+    depends_on:
+      ollama-modelo:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+
   mlflow:
     <<: *repo
     build:
@@ -36,10 +85,14 @@ services:
     ports:
       - "127.0.0.1:5000:5000"
 
+  # O dashboard lê os resultados da última execução do pipeline (data/) e as inferências da API.
   dashboard:
     build: app
     ports:
       - "127.0.0.1:8501:8501"
+    environment:
+      API_URL: http://api:8000
+      MLFLOW_URL: http://mlflow:5000
     volumes:
       # Os relatórios do treino e os resultados que o Logbook exporta, só leitura.
       - ./data:/data:ro
@@ -55,6 +108,11 @@ services:
     command: sh -c "uvicorn main:app --app-dir api --host 0.0.0.0 --port 8000"
     ports:
       - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   # Airflow (standalone, SQLite): as DAGs de dags/ treinam o classificador e rodam a inferência pela API.
   airflow:
@@ -71,16 +129,11 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       LOGBOOK_ML_REPO: ${PWD}
       LOGBOOK_API_URL: http://api:8000
-    command: sh -c "mkdir -p mlruns/airflow && airflow standalone"
+      OLLAMA_HOST: http://ollama:11434
+    # A imagem do Airflow tem entrypoint `airflow`; o shell precisa ser o comando para o mkdir funcionar.
+    command: ["bash", "-c", "mkdir -p mlruns/airflow && airflow standalone"]
     ports:
       - "127.0.0.1:8080:8080"
-
-  # Treino do classificador questao_valida: só Python, a partir de
-  # data/features.jsonl (que o Logbook escreve). Não precisa do Logbook nem do Ollama.
-  treino:
-    <<: *repo
-    profiles: [treino]
-    command: sh -c "src/enem/train.sh"
 
   testes:
     <<: *repo
