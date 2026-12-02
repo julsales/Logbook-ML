@@ -14,6 +14,7 @@ Passos (cada um retoma de onde parou; tudo vai para a pasta --saida):
   python3 src/enem/avaliacao_real.py julgar  --saida ...                                              # OpenCode Go
   python3 src/enem/avaliacao_real.py pontuar --saida ... --modelo data/validity-model.json            # Ollama local
   python3 src/enem/avaliacao_real.py checagens --saida ...      # segundo juiz (40) e juiz principal de novo (30)
+  python3 src/enem/avaliacao_real.py lotes-existentes --saida ... --lote data/input/go-sem-filtro --lote data/input/python-filtrado
   python3 src/enem/avaliacao_real.py avaliar --saida ...        # results.json e summary.md, sem chamar nenhuma API
 
 As chaves vêm do ambiente ou de um .env (--env-geracao, --env-juiz) e nunca são impressas nem gravadas.
@@ -44,7 +45,7 @@ import juiz  # noqa: E402
 import openrouter  # noqa: E402
 
 MODELO_GERADOR = "qwen/qwen3-14b"
-MODELO_JUIZ = "hy4-flash-free"  # tencent/hy4-flash no plano OpenCode Go
+MODELO_JUIZ = "hy4-flash"  # tencent/hy4-flash no plano OpenCode Go (hy4-flash-free não existe lá: lista de modelos de 2026-12-02)
 MODELO_JUIZ_2 = "glm-5.3-flash"
 N_CANDIDATAS = 5
 RODADAS = 2  # cada rodada do gerador dá 3 itens
@@ -594,6 +595,95 @@ def cmd_checagens(a):
     print(json.dumps(resumo_de_uso(registro), ensure_ascii=False))
 
 
+# ---------------------------------------------------------------- o juiz do OpenCode contra os rótulos dos lotes de treino
+
+CAMPOS_DO_JUIZ_COMPARADOS = ("consistente_gabarito", "mesmo_conteudo", "independente", "resposta_unica",
+                             "concorda_com_comando", "mantem_a_area", "copia_texto", "qualidade", "qualidade_2_ou_mais")
+
+
+def campos_do_veredito(linha):
+    """Os campos de uma linha de judgements.jsonl (a antiga, da OpenRouter, ou a nova, do OpenCode), pelos mesmos nomes."""
+    c = linha["criterios"]
+    return {**{k: bool(c[k]) for k in juiz.CRITERIOS}, "concorda_com_comando": bool(linha["concordaComComando"]),
+            "mantem_a_area": bool(linha["mantemAArea"]), "copia_texto": bool(linha["copiaTexto"]),
+            "qualidade": linha["qualidade"], "qualidade_2_ou_mais": linha["qualidade"] >= 2}
+
+
+def amostra_dos_lotes(lotes, n=30, semente=SEMENTE):
+    """n itens dos lotes já julgados (judgements.jsonl + labelled-silver.jsonl), com semente fixa: metade de cada lote, e
+    em cada lote metade válidos e metade inválidos pelo veredito guardado (a regra completa), quando houver. Cada lote
+    é uma pasta com labelled-silver.jsonl, judgements.jsonl e base-questions.jsonl."""
+    rng = random.Random(f"{semente}|lotes-existentes")
+    por_lote = max(1, n // len(lotes))
+    saida = []
+    for pasta in lotes:
+        pasta = Path(pasta)
+        itens = {i["itemId"]: i for i in ler_jsonl(pasta / "labelled-silver.jsonl")}
+        julg = {j["itemId"]: j for j in ler_jsonl(pasta / "judgements.jsonl") if not j.get("erro") and "criterios" in j}
+        ids = sorted(set(itens) & set(julg))
+        validos = [i for i in ids if juiz.aprovado(julg[i], REGRA)]
+        invalidos = [i for i in ids if not juiz.aprovado(julg[i], REGRA)]
+        n_val = min(len(validos), por_lote // 2)
+        n_inv = min(len(invalidos), por_lote - n_val)
+        n_val = min(len(validos), por_lote - n_inv)  # se faltam inválidos, completa com válidos
+        escolhidos = rng.sample(validos, n_val) + rng.sample(invalidos, n_inv)
+        saida += [{"lote": pasta.name, "item": itens[i], "antigo": julg[i]} for i in sorted(escolhidos)]
+    return saida
+
+
+def comparar_juizes(pares):
+    """Concordância entre o veredito guardado e o novo: na regra completa e campo a campo. `pares` traz
+    {"antigo": linha, "novo": linha} só de itens com os dois vereditos."""
+    pares = [p for p in pares if p["novo"] and not p["novo"].get("erro") and "criterios" in p["novo"]]
+    if not pares:
+        return {"itens": 0}
+    completa_a = [bool(juiz.aprovado(p["antigo"], REGRA)) for p in pares]
+    completa_n = [bool(juiz.aprovado(p["novo"], REGRA)) for p in pares]
+    campos = {}
+    for c in CAMPOS_DO_JUIZ_COMPARADOS:
+        a = [campos_do_veredito(p["antigo"])[c] for p in pares]
+        b = [campos_do_veredito(p["novo"])[c] for p in pares]
+        campos[c] = {"concordancia": sum(x == y for x, y in zip(a, b)) / len(pares)}
+        if c not in ("qualidade",):
+            campos[c]["kappa"] = kappa(a, b)
+    return {"itens": len(pares), "regraCompleta": {"concordancia": sum(x == y for x, y in zip(completa_a, completa_n)) / len(pares),
+                                                   "kappa": kappa(completa_a, completa_n), "validasAntigo": sum(completa_a),
+                                                   "validasNovo": sum(completa_n)}, "campos": campos,
+            "abaixoDe90PorCentoNaRegraCompleta": sum(x == y for x, y in zip(completa_a, completa_n)) / len(pares) < 0.9}
+
+
+def cmd_lotes_existentes(a):
+    saida = Path(a.saida)
+    amostra = amostra_dos_lotes(a.lote, a.n)
+    bases = {}
+    for pasta in a.lote:
+        for b in ler_jsonl(Path(pasta) / "base-questions.jsonl"):
+            bases[(Path(pasta).name, b["question"]["id"])] = b
+    registro = []
+    cliente = cliente_do_juiz(a.modelo, a.env, registro, "juiz-lotes-existentes")
+    arquivo = saida / "judgements-lotes-existentes.jsonl"
+    aparar_cauda(arquivo)
+    feitos = {(l["lote"], l["itemId"]) for l in ler_jsonl(arquivo) if not l.get("erro")}
+    trava = threading.Lock()
+
+    def um(x):
+        item = dict(x["item"])
+        linha = julgar_candidata(cliente, a.modelo, item, {item["baseId"]: bases[(x["lote"], item["baseId"])]}, 1)
+        anexar(arquivo, dict(linha, lote=x["lote"]), trava)
+
+    pendentes = [x for x in amostra if (x["lote"], x["item"]["itemId"]) not in feitos]
+    with ThreadPoolExecutor(max(1, a.workers)) as pool:
+        list(pool.map(um, pendentes))
+    gravar_uso(saida / "usage.jsonl", registro)
+    novos = {(l["lote"], l["itemId"]): l for l in ler_jsonl(arquivo)}
+    pares = [{"antigo": x["antigo"], "novo": novos.get((x["lote"], x["item"]["itemId"]))} for x in amostra]
+    r = comparar_juizes(pares)
+    r.update(modeloNovo=a.modelo, modeloGuardado="tencent/hy4-flash (OpenRouter)", semente=SEMENTE,
+             lotes={p.name if hasattr(p, "name") else str(p): sum(1 for x in amostra if x["lote"] == Path(p).name) for p in a.lote})
+    (saida / "judge-comparison-existing-batches.json").write_text(json.dumps(r, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps(r, indent=2, ensure_ascii=False))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -619,10 +709,16 @@ def main(argv=None):
     c.add_argument("--modelo", default=MODELO_JUIZ)
     c.add_argument("--juiz2", default=MODELO_JUIZ_2)
     c.add_argument("--env", default=None)
+    l = sub.add_parser("lotes-existentes", help="re-julga ~30 itens dos lotes de treino com o juiz do OpenCode e compara com o veredito guardado")
+    comum(l)
+    l.add_argument("--lote", type=Path, action="append", required=True, help="pasta de um lote (repita para os dois)")
+    l.add_argument("--n", type=int, default=30)
+    l.add_argument("--modelo", default=MODELO_JUIZ)
+    l.add_argument("--env", default=None)
     e = sub.add_parser("avaliar")
     comum(e)
     args = ap.parse_args(argv)
-    {"gerar": cmd_gerar, "julgar": cmd_julgar, "pontuar": cmd_pontuar, "checagens": cmd_checagens, "avaliar": cmd_avaliar}[args.cmd](args)
+    {"gerar": cmd_gerar, "julgar": cmd_julgar, "pontuar": cmd_pontuar, "checagens": cmd_checagens, "lotes-existentes": cmd_lotes_existentes, "avaliar": cmd_avaliar}[args.cmd](args)
 
 
 if __name__ == "__main__":

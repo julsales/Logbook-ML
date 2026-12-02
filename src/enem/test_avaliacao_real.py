@@ -252,6 +252,51 @@ class Avaliar(unittest.TestCase):
         self.assertNotEqual(a, ar.sorteio_para_checagem(cs, 4, "repetido"))
 
 
+class JuizContraLotes(unittest.TestCase):
+    def linha(self, item_id, valida=True, **kw):
+        base = {"itemId": item_id, "baseId": "b", "judge": "j", "run": 1,
+                "criterios": {c: valida for c in juiz.CRITERIOS}, "concordaComComando": True, "mantemAArea": True,
+                "copiaTexto": False, "qualidade": 3 if valida else 1}
+        base.update(kw)
+        return base
+
+    def pasta(self, d, nome, n_validos, n_invalidos):
+        p = Path(d, nome)
+        itens, julg = [], []
+        for k in range(n_validos + n_invalidos):
+            i = f"{nome}-{k}"
+            itens.append(dict(cand("b", 1, k % 3, k), itemId=i, baseId="b"))
+            julg.append(self.linha(i, k < n_validos))
+        ar.gravar_jsonl(p / "labelled-silver.jsonl", itens)
+        ar.gravar_jsonl(p / "judgements.jsonl", julg)
+        return p
+
+    def test_amostra_e_fixa_e_mistura_validos_e_invalidos_dos_dois_lotes(self):
+        with tempfile.TemporaryDirectory() as d:
+            lotes = [self.pasta(d, "a", 20, 20), self.pasta(d, "b", 3, 40)]
+            a1, a2 = ar.amostra_dos_lotes(lotes, 30), ar.amostra_dos_lotes(lotes, 30)
+            self.assertEqual([x["item"]["itemId"] for x in a1], [x["item"]["itemId"] for x in a2])
+            self.assertEqual(len(a1), 30)
+            self.assertEqual({x["lote"] for x in a1}, {"a", "b"})
+            validos = lambda lote: sum(bool(juiz.aprovado(x["antigo"], "completa")) for x in a1 if x["lote"] == lote)
+            self.assertEqual(validos("a"), 7)  # metade de 15, arredondada para baixo
+            self.assertEqual(validos("b"), 3)  # só há 3 válidos nesse lote: a amostra não inventa
+
+    def test_concordancia_na_regra_completa_e_por_campo(self):
+        pares = [{"antigo": self.linha("1"), "novo": self.linha("1")},
+                 {"antigo": self.linha("2"), "novo": self.linha("2", concordaComComando=False)},
+                 {"antigo": self.linha("3", False), "novo": self.linha("3", False)},
+                 {"antigo": self.linha("4"), "novo": {"itemId": "4", "erro": "x"}}]
+        r = ar.comparar_juizes(pares)
+        self.assertEqual(r["itens"], 3)  # o item com erro no juiz novo fica de fora
+        self.assertAlmostEqual(r["regraCompleta"]["concordancia"], 2 / 3)
+        self.assertTrue(r["abaixoDe90PorCentoNaRegraCompleta"])
+        self.assertAlmostEqual(r["campos"]["concorda_com_comando"]["concordancia"], 2 / 3)
+        self.assertEqual(r["campos"]["copia_texto"]["concordancia"], 1.0)
+        self.assertEqual(set(r["campos"]), set(ar.CAMPOS_DO_JUIZ_COMPARADOS))
+        self.assertEqual(ar.comparar_juizes([{"antigo": self.linha("1"), "novo": None}]), {"itens": 0})
+
+
 class Protocolo(unittest.TestCase):
     def test_constantes_fixadas_na_issue(self):
         self.assertEqual((ar.N_CANDIDATAS, ar.RODADAS, ar.REPLICAS, ar.SEMENTE), (5, 2, 1000, 20261202))
