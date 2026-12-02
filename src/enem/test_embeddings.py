@@ -79,8 +79,10 @@ class ContaTest(unittest.TestCase):
             emb.verificar([ITEM], bases, errado, embutir=falso)
 
     def test_ollama_fora_do_ar_diz_o_que_fazer(self):
-        with self.assertRaisesRegex(RuntimeError, "Ollama"):
+        with self.assertRaisesRegex(RuntimeError, "Ollama") as contexto:
             emb.embutir_ollama(["x"], endereco="http://127.0.0.1:9", timeout=1)
+        self.assertIn("docker compose --profile embeddings run --rm ollama-modelo", str(contexto.exception))
+        self.assertNotIn("serve.sh", str(contexto.exception))
 
 
 if __name__ == "__main__":

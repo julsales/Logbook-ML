@@ -6,7 +6,7 @@ no Model Registry, em Staging se passar na regra. Production continua sendo deci
 (`python3 src/mlflow/registry.py promover enem <versão> Production`).
 
 Para treinar com dados novos: troque o que está em data/input/ e dispare a DAG (ou rode `docker compose up`
-de novo). Só os itens novos chamam o Ollama para os atributos de embedding.
+de novo). Os atributos de embedding já vêm no lote; só itens sem eles chamam o Ollama (perfil `embeddings` do Compose).
 """
 
 import os

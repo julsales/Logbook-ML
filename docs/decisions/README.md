@@ -28,3 +28,4 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0017](0017-the-classifier-compares-six-families-against-an-area-and-batch-prior.md) | The classifier compares six families against an area and batch prior | 2026-11-24 | Accepted |
 | [0018](0018-the-main-pipeline-runs-with-one-command-from-data-input.md) | The main pipeline runs with one command and reads its data from data/input | 2026-12-02 | Accepted |
 | [0019](0019-the-filter-learns-the-judges-full-label.md) | The filter learns the judge's full label | 2026-12-02 | Accepted |
+| [0020](0020-embedding-features-are-computed-once-per-batch-and-ollama-is-optional.md) | Embedding features are computed once per batch and Ollama is optional | 2026-12-02 | Accepted |

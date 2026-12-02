@@ -36,7 +36,7 @@ data/input/ -> atributos -> treino e busca -> avaliação -> MLflow -> Registry 
 | Passo | O que faz |
 | --- | --- |
 | `dados` | lê e confere os lotes de `data/input/` |
-| `atributos` | 8 atributos de embedding (Ollama, só dos itens novos) e 34 lexicais, em `data/features.jsonl` |
+| `atributos` | 8 atributos de embedding (já guardados no `features.jsonl` de cada lote; o Ollama só é usado para itens que não os têm) e 34 lexicais, em `data/features.jsonl` |
 | `treino` | baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out e teste 2024; grava `validity-report.json`, `validity-model.json` e `enem-eval.json` |
 | `filtro` | avaliação com e sem o modelo e Best-of-N, em `filtro-eval.json` |
 | `mlflow` | rodadas nos experimentos `baseline`, `comparacao`, `hiperparametros` e do modelo |
@@ -47,7 +47,7 @@ data/input/ -> atributos -> treino e busca -> avaliação -> MLflow -> Registry 
 - MLflow em http://127.0.0.1:5000 (banco e artefatos em `mlruns/`)
 - API de inferência em http://127.0.0.1:8000/docs
 - Airflow em http://127.0.0.1:8080 (a DAG `treino_enem` roda os mesmos passos, uma tarefa por passo)
-- Dashboard em http://127.0.0.1:8501, com quatro abas: **Dados** (os lotes de `data/input/` e o que o juiz rejeitou), **Treino** (baselines, busca de hiperparâmetros e o modelo escolhido), **Ganho** (com e sem o modelo e Best-of-N contra sorteio) e **Produção** (o treino ao vivo, a última execução completa, os serviços e as inferências que a API gravou). Modelo socrático, RAG, desempenho local e planilhas só aparecem quando há dados deles, e os cartões de metas ficam no fim da página. Tudo vem dos relatórios publicados em `data/`. Num clone novo a aba Produção mostra "nenhuma execução ainda" até o pipeline começar (na primeira vez ele espera o Ollama baixar o `nomic-embed-text`).
+- Dashboard em http://127.0.0.1:8501, com quatro abas: **Dados** (os lotes de `data/input/` e o que o juiz rejeitou), **Treino** (baselines, busca de hiperparâmetros e o modelo escolhido), **Ganho** (com e sem o modelo e Best-of-N contra sorteio) e **Produção** (o treino ao vivo, a última execução completa, os serviços e as inferências que a API gravou). Modelo socrático, RAG, desempenho local e planilhas só aparecem quando há dados deles, e os cartões de metas ficam no fim da página. Tudo vem dos relatórios publicados em `data/`. Num clone novo a aba Produção mostra "nenhuma execução ainda" até o pipeline começar (assim que a API fica no ar).
 
 **Subir sem treinar.** O treino é o que mais demora. Para subir o dashboard, o MLflow, a API e o Airflow com os resultados e o modelo da **última execução**, sem treinar de novo:
 
@@ -56,9 +56,9 @@ docker compose up --build            # o padrão: treina e sobe tudo
 docker compose up --build no-training     # sobe dashboard, MLflow, API e Airflow SEM treinar, com a última execução
 ```
 
-São só comandos do Docker Compose, então valem igual no Windows (PowerShell), no macOS e no Linux. O `no-training` não puxa o pipeline nem o Ollama. A variável também funciona: `TREINAR=0 docker compose up --build` sobe tudo e o pipeline só avisa que pulou o treino (ou ponha `TREINAR=0` no `.env`). O padrão continua sendo treinar (`TREINAR=1`). Com `TREINAR=0` nada em `data/` é trocado. Se ainda não houve nenhuma execução completa, os serviços sobem vazios. A DAG do Airflow e `python3 src/pipeline/run.py --passo X` não leem essa variável.
+São só comandos do Docker Compose, então valem igual no Windows (PowerShell), no macOS e no Linux. O `no-training` não puxa o pipeline. A variável também funciona: `TREINAR=0 docker compose up --build` sobe tudo e o pipeline só avisa que pulou o treino (ou ponha `TREINAR=0` no `.env`). O padrão continua sendo treinar (`TREINAR=1`). Com `TREINAR=0` nada em `data/` é trocado. Se ainda não houve nenhuma execução completa, os serviços sobem vazios. A DAG do Airflow e `python3 src/pipeline/run.py --passo X` não leem essa variável.
 
-**Trocar os dados.** Troque o que está em [`data/input/`](data/input/README.md) (uma pasta por lote, com `labelled.jsonl` e `base-questions.jsonl`) ou aponte outra pasta com `INPUT_DIR=data/meus-lotes docker compose up --build`, e rode o mesmo comando. Quem já tem atributos de embedding no `features.jsonl` do lote não passa pelo Ollama de novo; itens novos passam. O pipeline para com uma mensagem se os rótulos misturarem silver e humanos.
+**Trocar os dados.** Troque o que está em [`data/input/`](data/input/README.md) (uma pasta por lote, com `labelled.jsonl` e `base-questions.jsonl`) ou aponte outra pasta com `INPUT_DIR=data/meus-lotes docker compose up --build`, e rode o mesmo comando. Os atributos de embedding são calculados uma vez, quando o lote é criado, e ficam no `features.jsonl` do lote; o treino só os lê, então um lote que já os tem nunca chama o Ollama. Só itens sem eles precisam dele (veja abaixo). O pipeline para com uma mensagem se os rótulos misturarem silver e humanos.
 
 Só o pipeline, sem subir os serviços, e os testes:
 
@@ -68,7 +68,14 @@ docker compose run --rm testes      # testes Python e os notebooks
 docker compose --profile gpu run --rm treino-socratico   # modelo socrático (GPU NVIDIA + NVIDIA Container Toolkit)
 ```
 
-Na primeira vez o Compose baixa a imagem do Ollama e o `nomic-embed-text` (cerca de 270 MB), que ficam em `data/model/ollama`. Os contêineres rodam com o usuário 1000; se o seu id for outro, use `UID=$(id -u) GID=$(id -g) docker compose ...`.
+**Sem Ollama por padrão.** `docker compose up --build` não sobe nem baixa o Ollama nem o `nomic-embed-text`: os dois lotes de `data/input/` já trazem os atributos de embedding, e uma máquina fraca treina sem calcular embedding nenhum. O Ollama só é preciso para um lote novo cujos itens ainda não têm `features.jsonl`. Se for o caso, o pipeline para cedo e diz quantos itens faltam; suba o Ollama uma vez (a imagem e o modelo, cerca de 270 MB, ficam em `data/model/ollama`) e rode de novo:
+
+```bash
+docker compose --profile embeddings run --rm ollama-modelo   # sobe o Ollama e baixa o nomic-embed-text
+docker compose run --rm pipeline                             # calcula os que faltam e grava no features.jsonl do lote
+```
+
+Os contêineres rodam com o usuário 1000; se o seu id for outro, use `UID=$(id -u) GID=$(id -g) docker compose ...`.
 
 ## Como o código está dividido
 
@@ -103,7 +110,6 @@ Logbook-ML/
 ├── docs/          # documentação da trilha, proposta da SR1 e requisitos
 ├── docker-compose.yml
 ├── requirements.txt
-├── install.sh e serve.sh   # preparam a máquina sem Docker
 └── README.md
 ```
 
@@ -119,7 +125,7 @@ Precisa de Python 3.11+.
 
 ```bash
 pip install -r requirements.txt   # ou src/mlflow/setup.sh para usar uma .venv
-python3 src/pipeline/run.py       # o pipeline principal (precisa do Ollama só para itens sem atributos)
+python3 src/pipeline/run.py       # o pipeline principal (o Ollama só é preciso para itens sem atributos de embedding)
 src/testes.sh                     # testes Python e notebooks
 ```
 
@@ -127,16 +133,9 @@ src/testes.sh                     # testes Python e notebooks
 
 **Vindo da pasta `ml/` do Logbook?** Até 2026-11-16 esta trilha ficava em `ml/` no Logbook. O que estava no git já está aqui. Para trazer o que ficou só na sua máquina (workspace, downloads, modelos, pacotes do RAG e o banco do MLflow): `python3 src/mlflow/migrar_do_logbook.py --logbook ~/Github/Logbook`. O script copia (não apaga nada do Logbook), não sobrescreve arquivos daqui e corrige no banco do MLflow os caminhos dos artefatos. O `ml/.env` (chave da OpenRouter, que a geração de questões do Logbook lê daqui) copie à mão para `.env` aqui.
 
-## Preparar a máquina para os passos do Logbook
+## Ollama para os passos do Logbook
 
-Só para gerar dados com o Logbook (questões derivadas, atributos, avaliações), que usa o Ollama local. O treino não precisa disso.
-
-```bash
-install.sh     # instala o Ollama, baixa os modelos para data/model/ e, se faltar, o dataset do ENEM para data/enem
-serve.sh       # sobe o Ollama na porta padrão usando data/model/ollama (deixe rodando)
-```
-
-O `install.sh` pode rodar de novo: o que já foi baixado é pulado. Ele baixa `qwen3:4b`, `qwen3:1.7b` e `nomic-embed-text` (troque com `MODELS="..." install.sh`) e, quando publicados, os modelos ENEM e socrático. Se a máquina já tiver os modelos na pasta padrão do Ollama, copia em vez de baixar de novo. Os comandos sempre usam o Ollama em `127.0.0.1:11434`: use o `serve.sh` ou o Ollama do sistema, não os dois (para usar o `serve.sh`, pare antes o serviço com `sudo systemctl stop ollama`). O dataset mesclado já vem versionado em `data/enem`; o `install.sh` só o baixa se faltar. A importação do RF01 é `go run ./cmd/logbook-ml enem-import -dir ../Logbook-ML/data/enem`, na raiz do Logbook.
+Só para gerar dados com o Logbook (questões derivadas, atributos, avaliações), que usa o Ollama local; o treino não precisa disso. Instale o Ollama pelo [site oficial](https://ollama.com/download), deixe `ollama serve` rodando e baixe os modelos de que o passo precisa (`ollama pull qwen3:4b`, `ollama pull qwen3:1.7b`, `ollama pull nomic-embed-text`). Os comandos usam o Ollama em `127.0.0.1:11434` (ou o de `OLLAMA_HOST`). O dataset mesclado já vem versionado em `data/enem`; a importação do RF01 é `go run ./cmd/logbook-ml enem-import -dir ../Logbook-ML/data/enem`, na raiz do Logbook.
 
 ## Treinar
 

@@ -9,7 +9,7 @@ Passos, nesta ordem (`--passo NOME` roda um só; o Airflow usa isso, uma tarefa 
   dados       lê e confere os lotes de data/input/ (cada pasta com labelled.jsonl e base-questions.jsonl) e
               define quem é inválida: a regra `completa` do juiz (src/enem/juiz.py) quando a linha traz os campos
               dele, senão o questaoValida da linha
-  atributos   os 8 atributos de embedding (Ollama; só dos itens novos) e os 34 lexicais -> data/features.jsonl
+  atributos   os 8 atributos de embedding (guardados no lote; Ollama só para itens sem eles) e os 34 lexicais -> data/features.jsonl
   treino      baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out, teste 2024 -> validity-*.json
   filtro      avaliação com e sem o modelo e Best-of-N -> filtro-eval.json
   mlflow      rodadas nos experimentos de baseline, comparação, hiperparâmetros e do modelo
@@ -22,7 +22,9 @@ passo falhar, os resultados da última execução completa continuam valendo. En
 data/pipeline-status.json (passo atual, situação de cada passo) e data/pipeline-run.log, que o dashboard mostra.
 
 Trocar os dados é só trocar o que está em data/input/ (ou apontar INPUT_DIR para outra pasta) e rodar de
-novo. Os atributos de embedding de itens que já os têm (features.jsonl do lote) não são recalculados.
+novo. Os atributos de embedding de itens que já os têm (features.jsonl do lote, por itemId e textSha) não são
+recalculados e, se todos os itens já os têm, o Ollama nem é chamado. Só itens sem eles precisam do Ollama (no Compose, o
+perfil opcional `embeddings`); sem ele, o passo para cedo e diz quantos itens faltam e qual comando usar.
 Cada execução grava data/pipeline-run.json, que o dashboard mostra, e uma cópia dos resultados em
 data/evals/enem/<rodada>-pipeline/.
 """
@@ -213,22 +215,55 @@ def linha_de_atributos(rotulo, features8, lote):
             "labelSource": rotulo.get("labelSource") or "human", "lote": lote}
 
 
+def cache_do_lote(lote, rotulos, bases, FEATURE_NAMES, embeddings):
+    """O cache de atributos de embedding do lote: {itemId: [8 atributos]} só dos itens cujo texto não mudou."""
+    antigas = ler_jsonl(lote.cache)
+    por_base = {b["question"]["id"]: b["question"] for b in bases}
+    atuais = {r["itemId"]: embeddings.texto_sha(por_base.get(r["baseId"]), r) for r in rotulos}
+    # O vetor guardado só vale se o texto do item é o mesmo de quando foi calculado; um lote que reusa
+    # itemId com outro texto é recalculado. Linhas sem a marca (do `classify-features` do Go) são aceitas.
+    cache = {l["itemId"]: l["features"][:len(FEATURE_NAMES)] for l in antigas
+             if l.get("textSha") in (None, atuais.get(l["itemId"]))}
+    return antigas, atuais, cache
+
+
+def exigir_ollama(faltam):
+    """Antes de calcular, confere que o Ollama responde; se não, para com a mensagem do que fazer.
+
+    `faltam` é {nome do lote: quantos itens sem atributos}. Só é chamada quando há itens sem cache: com tudo em
+    cache o Ollama nunca é tocado (nem precisa existir)."""
+    import embeddings
+
+    try:
+        embeddings.embutir_ollama(["teste"], timeout=15)
+    except RuntimeError as erro:
+        total = sum(faltam.values())
+        lotes = ", ".join(f"{nome}: {n}" for nome, n in faltam.items())
+        raise ErroDePipeline(
+            f"{total} {'item não tem' if total == 1 else 'itens não têm'} os atributos de embedding guardados ({lotes}) "
+            f"e o cálculo precisa do Ollama com o modelo {embeddings.MODELO}.\n{erro}\n"
+            "Depois de subir o Ollama, rode o pipeline de novo (docker compose run --rm pipeline). "
+            "Os lotes que já trazem features.jsonl completo, como os de data/input/ do repositório, não precisam dele.") from erro
+
+
 def passo_atributos(ctx):
     import atributos_lexicais as lexicais
     import embeddings
     from exportar import FEATURE_NAMES
 
-    embutir = ctx.get("embutir") or embeddings.embutir_ollama
-    saida, calculados = [], 0
+    lotes = []
     for lote in descobrir(ctx["entrada"]):
         rotulos, bases = rotulos_do_lote(lote), ler_jsonl(lote.bases)
-        antigas = ler_jsonl(lote.cache)
-        por_base = {b["question"]["id"]: b["question"] for b in bases}
-        atuais = {r["itemId"]: embeddings.texto_sha(por_base.get(r["baseId"]), r) for r in rotulos}
-        # O vetor guardado só vale se o texto do item é o mesmo de quando foi calculado; um lote que reusa
-        # itemId com outro texto é recalculado. Linhas sem a marca (do `classify-features` do Go) são aceitas.
-        cache = {l["itemId"]: l["features"][:len(FEATURE_NAMES)] for l in antigas
-                 if l.get("textSha") in (None, atuais.get(l["itemId"]))}
+        antigas, atuais, cache = cache_do_lote(lote, rotulos, bases, FEATURE_NAMES, embeddings)
+        lotes.append((lote, rotulos, bases, antigas, atuais, cache))
+    faltam = {lote.nome: len(embeddings.sem_cache(rotulos, cache)) for lote, rotulos, _, _, _, cache in lotes}
+    faltam = {nome: n for nome, n in faltam.items() if n}
+    embutir = ctx.get("embutir")
+    if faltam and embutir is None:
+        exigir_ollama(faltam)  # falha logo, antes de qualquer cálculo, com o comando para subir o Ollama
+    embutir = embutir or embeddings.embutir_ollama
+    saida, calculados = [], 0
+    for lote, rotulos, bases, antigas, atuais, cache in lotes:
         completos, novos = embeddings.completar(rotulos, bases, cache, embutir)
         calculados += novos
         if novos:  # o cache do lote guarda só os 8 atributos de embedding, para a próxima execução
@@ -240,7 +275,8 @@ def passo_atributos(ctx):
         # `invalid` vem sempre do rótulo atual (a regra do juiz sobre os campos da linha), nunca do cache.
         linhas = [linha_de_atributos(r, completos[r["itemId"]], lote.nome) for r in rotulos]
         saida += lexicais.aumentar(linhas, rotulos, bases, lote.nome)
-        print(f"  {lote.nome}: {len(rotulos)} itens, {novos} com atributos de embedding calculados agora")
+        print(f"  {lote.nome}: {len(rotulos)} itens, {novos} com atributos de embedding calculados agora"
+              + ("" if novos else " (todos já estavam guardados em features.jsonl, sem Ollama)"))
     if not saida:
         raise ErroDePipeline("nenhum item com atributos")
     gravar_jsonl(ctx["trabalho"] / "features.jsonl", saida)

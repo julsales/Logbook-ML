@@ -5,10 +5,12 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
 import run
+import embeddings  # noqa: E402 - run.py põe src/enem no caminho
 
 REPO = Path(__file__).resolve().parents[2]
 LOTE_REAL = REPO / "data" / "input" / "go-sem-filtro"
@@ -244,6 +246,61 @@ class PipelineTest(unittest.TestCase):
         falso = FalsoOllama()
         estado = run.executar(["dados", "atributos"], "t1", embutir=falso)
         self.assertEqual(estado["atributos"]["embeddingCalculados"], 0)
+
+    def test_lote_com_todos_os_atributos_guardados_nunca_chama_o_ollama(self):
+        copiar_lote(self.entrada / "a", bases_n=4, sem_cache=False)
+        # Sem `embutir` injetado o pipeline usaria o Ollama de verdade: aqui qualquer chamada a ele derruba o teste,
+        # e o endereço aponta para uma porta fechada para o caso de o teste não pegar.
+        with mock.patch.object(embeddings, "embutir_ollama", side_effect=AssertionError("chamou o Ollama")), \
+                mock.patch.dict(os.environ, {"OLLAMA_HOST": "http://127.0.0.1:9"}):
+            estado = run.executar(["dados", "atributos"], "t1")
+        self.assertEqual(estado["atributos"]["embeddingCalculados"], 0)
+        self.assertTrue((self.trab("t1") / "features.jsonl").is_file())
+
+    def test_itens_sem_atributos_e_sem_ollama_param_cedo_e_dizem_o_que_fazer(self):
+        copiar_lote(self.entrada / "a", bases_n=4)  # sem features.jsonl: todos precisam do Ollama
+        n = len(ler(self.entrada / "a" / "labelled-silver.jsonl"))
+        with mock.patch.dict(os.environ, {"OLLAMA_HOST": "http://127.0.0.1:9"}):
+            with self.assertRaises(run.ErroDePipeline) as ctx:
+                run.executar(["dados", "atributos"], "t1")
+        mensagem = str(ctx.exception)
+        self.assertIn(f"{n} itens não têm os atributos de embedding", mensagem)
+        self.assertIn("a: " + str(n), mensagem)
+        self.assertIn("docker compose --profile embeddings run --rm ollama-modelo", mensagem)
+        self.assertIn("docker compose run --rm pipeline", mensagem)
+        self.assertNotIn("serve.sh", mensagem)
+        # Parou antes de calcular ou gravar qualquer coisa.
+        self.assertFalse((self.entrada / "a" / "features.jsonl").exists())
+        self.assertFalse((self.trab("t1") / "features.jsonl").exists())
+
+    def test_so_um_item_novo_sem_ollama_diz_que_falta_um(self):
+        copiar_lote(self.entrada / "a", bases_n=4, sem_cache=False)
+        rotulos = ler(self.entrada / "a" / "labelled-silver.jsonl")
+        novo = dict(rotulos[0], itemId="novo-1", question="Qual é a pergunta nova?", answer="uma resposta nova")
+        gravar(self.entrada / "a" / "labelled-silver.jsonl", rotulos + [novo])
+        with mock.patch.dict(os.environ, {"OLLAMA_HOST": "http://127.0.0.1:9"}):
+            with self.assertRaisesRegex(run.ErroDePipeline, r"1 item não tem os atributos de embedding guardados \(a: 1\)"):
+                run.executar(["dados", "atributos"], "t1")
+
+    def test_os_lotes_commitados_trazem_todos_os_atributos_de_embedding(self):
+        for nome in ("go-sem-filtro", "python-filtrado"):
+            pasta = REPO / "data" / "input" / nome
+            rotulos = ler(pasta / "labelled-silver.jsonl")
+            bases = {b["question"]["id"]: b["question"] for b in ler(pasta / "base-questions.jsonl")}
+            cache = {l["itemId"]: l for l in ler(pasta / "features.jsonl")}
+            self.assertEqual({r["itemId"] for r in rotulos} - set(cache), set(), nome)
+            for r in rotulos:
+                linha = cache[r["itemId"]]
+                self.assertEqual(len(linha["features"]), 8, nome)
+                self.assertEqual(linha["textSha"], embeddings.texto_sha(bases[r["baseId"]], r), nome)
+
+    def test_ollama_so_sobe_no_perfil_embeddings(self):
+        texto = (REPO / "docker-compose.yml").read_text(encoding="utf-8")
+        for servico in ("ollama", "ollama-modelo"):
+            self.assertIn(f"  {servico}:\n    image: ollama/ollama:0.13.0\n    profiles: [embeddings]\n", texto)
+        pipeline = texto[texto.index("  pipeline:"):texto.index("  mlflow:")]
+        self.assertNotIn("ollama-modelo", pipeline)  # o `docker compose up` não espera nem baixa o modelo
+        self.assertNotIn("service_completed_successfully", pipeline)
 
     def test_erro_de_script_mostra_o_fim_da_saida_dele(self):
         with self.assertRaises(run.ErroDePipeline) as e:
