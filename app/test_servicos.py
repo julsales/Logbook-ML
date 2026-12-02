@@ -1,4 +1,6 @@
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import servicos
 
@@ -22,6 +24,54 @@ class ResumoTest(unittest.TestCase):
     def test_servico_fora_do_ar_nao_levanta(self):
         self.assertEqual(servicos.saude("", "/health"), (False, "não configurado"))
         ok, detalhe = servicos.saude("http://127.0.0.1:9", "/health")
+        self.assertFalse(ok)
+        self.assertTrue(detalhe)
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/health":
+            corpo = b"OK"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(corpo)))
+            self.end_headers()
+            self.wfile.write(corpo)
+        else:
+            self.send_response(500)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+class SaudeTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+        cls.url = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_health_em_texto_simples_conta_como_no_ar(self):
+        self.assertEqual(servicos.saude(self.url, "/health"), (True, "no ar"))
+
+    def test_erro_http_mostra_o_codigo(self):
+        ok, detalhe = servicos.saude(self.url, "/quebrado")
+        self.assertFalse(ok)
+        self.assertIn("HTTP 500", detalhe)
+
+    def test_porta_fechada(self):
+        import socket
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            porta = s.getsockname()[1]
+        ok, detalhe = servicos.saude(f"http://127.0.0.1:{porta}", "/health")
         self.assertFalse(ok)
         self.assertTrue(detalhe)
 

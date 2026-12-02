@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import urllib.error
 import urllib.request
 from typing import Any, Optional
@@ -28,12 +29,35 @@ def mlflow_url() -> str:
     return os.environ.get("MLFLOW_URL", "").rstrip("/")
 
 
+def responde(url: str, timeout: float = 3.0) -> tuple[bool, Optional[str]]:
+    """(no ar, erro) pelo status HTTP: 2xx ou 3xx é no ar. Não lê o corpo, porque o /health do MLflow
+    responde o texto "OK", não JSON."""
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            status = getattr(r, "status", 200)
+    except urllib.error.HTTPError as erro:
+        erro.close()
+        return False, f"HTTP {erro.code}"
+    except urllib.error.URLError as erro:
+        motivo = erro.reason
+        if isinstance(motivo, (TimeoutError, socket.timeout)):
+            return False, "sem resposta"
+        return False, str(motivo)
+    except (TimeoutError, socket.timeout):
+        return False, "sem resposta"
+    except OSError as erro:
+        return False, str(erro)
+    if 200 <= status < 400:
+        return True, None
+    return False, f"HTTP {status}"
+
+
 def saude(url: str, caminho: str) -> tuple[bool, str]:
     """(no ar, detalhe) de um serviço; sem URL configurada, diz que não está configurado."""
     if not url:
         return False, "não configurado"
-    dados, erro = buscar_json(url + caminho)
-    return (erro is None), (erro or "no ar")
+    ok, erro = responde(url + caminho)
+    return ok, (erro or "no ar")
 
 
 def resumo_inferencias(inferencias: list[dict]) -> dict[str, Any]:
