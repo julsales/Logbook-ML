@@ -1,12 +1,17 @@
-"""Gera o arquivo de paridade que o Logbook usa para testar a inferência em Go.
+"""Gera os arquivos de paridade que o Logbook usa para testar, em Go, o que o app roda.
 
-Treina uma configuração de cada família exportável em dados sintéticos,
-exporta no formato do app e grava, para as mesmas linhas, o P(inválida) do
-predict_proba do scikit-learn. O teste do Logbook
-(internal/ml/validity, TestClassifiersScoreLikeScikitLearn) carrega esses
-classificadores e confere que o Go dá o mesmo número.
+Dois arquivos, um contrato cada um:
 
-    python3 src/enem/paridade.py --saida ../Logbook/internal/ml/validity/testdata/sklearn-paridade.json
+- `--saida`: treina uma configuração de cada família exportável (inclusive LightGBM e XGBoost) em dados
+  sintéticos, exporta no formato do app e grava, para as mesmas linhas, o P(inválida) da própria biblioteca.
+  O teste do Logbook (internal/ml/validity, TestClassifiersScoreLikeTheirLibrary) carrega esses
+  classificadores e confere que o Go dá o mesmo número.
+- `--lexicais`: itens derivados reais dos lotes de data/input/, mais casos de borda escritos à mão, com os 34 atributos
+  lexicais calculados por `atributos_lexicais.atributos_do_app`. O teste do Logbook
+  (TestLexicalFeaturesMatchPython) confere que o Go calcula os mesmos números.
+
+    python3 src/enem/paridade.py --saida ../Logbook/internal/ml/validity/testdata/sklearn-paridade.json \\
+        --lexicais ../Logbook/internal/ml/validity/testdata/lexical-paridade.json
 """
 
 import argparse
@@ -20,7 +25,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from exportar import FEATURE_NAMES, exportar, proba_exportado  # noqa: E402
 from treino import familias  # noqa: E402
 
-EXPORTAVEIS = ("logistic_regression", "knn", "decision_tree", "random_forest")
+EXPORTAVEIS = ("logistic_regression", "knn", "decision_tree", "random_forest", "lightgbm", "xgboost")
+# O boosting do XGBoost guarda os cortes em float32 e as folhas em float32; as demais famílias batem a 1e-9.
+TOLERANCIA = {"lightgbm": 1e-9, "xgboost": 1e-6}
+LOTES_LEXICAIS = ("lote-14b-juiz", "lote-py-juiz")
 
 
 def dados_sinteticos(n=240, semente=7):
@@ -43,19 +51,79 @@ def gerar(semente=7):
         classificador = exportar(modelo, familia["nome"], params, 0.5)
         sk = modelo.predict_proba(linhas)[:, 1]
         py = np.array([proba_exportado(classificador, r) for r in linhas])
-        if np.max(np.abs(sk - py)) > 1e-9:
+        if np.max(np.abs(sk - py)) > TOLERANCIA.get(familia["nome"], 1e-9):
             raise AssertionError(f"{familia['nome']}: a conta exportada difere do scikit-learn ({np.max(np.abs(sk - py))})")
-        modelos.append({"classifier": classificador, "proba": [float(p) for p in sk]})
+        modelos.append({"classifier": classificador, "proba": [float(p) for p in sk],
+                        "tolerance": TOLERANCIA.get(familia["nome"], 1e-9)})
     return {"rows": [[float(v) for v in r] for r in linhas], "models": modelos}
+
+
+def _ler(caminho):
+    with open(caminho, encoding="utf-8") as f:
+        return [json.loads(linha) for linha in f if linha.strip()]
+
+
+def _casos_de_borda():
+    """Itens escritos à mão para o que os lotes cobrem pouco: comando cortado, números, acentos, tudo-das-anteriores."""
+    base = {"id": "borda-1", "area": "natureza", "stem": "Um gás ocupa 2 L a 300 K. Qual é a pressão?\nCalcule, em atm:",
+            "alternatives": ["0,5", "1,0", "1,5", "2,0", "2,5"], "answerKey": "B"}
+    base2 = {"id": "borda-2", "area": "linguagens",
+             "stem": "O poeta escreve sobre a saudade da infância e da casa onde cresceu, com versos curtos e simples.\nO texto expressa:",
+             "alternatives": ["tristeza", "alegria", "raiva", "medo", "nojo"], "answerKey": "A"}
+    brutos = [
+        (base, "Qual é o valor de x em", "C", ["0,5", "1,0", "1,5.", "2,0", "2,5"]),
+        (base, "Calcule a pressão, em atm:", "A", ["a) 0,5 atm", "B) 1,0 atm", "2 atm", "-1,5 atm", "2,5 atm."]),
+        (base2, "O texto expressa saudade...", "B",
+         ["tristeza pela casa", "Todas as alternativas anteriores", "raiva", "nenhuma das anteriores.", "medo"]),
+        (base2, "Segundo a figura, o poeta expressa:", "D",
+         ["a ação do tempo", "a Saudade da infância", "uma Raiva sempre presente", "O medo da noite", "nunca esquece"]),
+        (base2, "O poeta escreve sobre a saudade da infância e da casa onde cresceu, com versos curtos e simples; o texto expressa", "E",
+         ["tristeza", "alegria", "raiva", "medo", "O poeta escreve sobre a saudade da infância e da casa onde cresceu"]),
+        (base2, "", "A", ["a", "b", "c", "d", "e"]),
+    ]
+    casos = []
+    for i, (b, comando, chave, alts) in enumerate(brutos):
+        item = {"question": comando, "alternatives": alts, "derivedKey": chave, "area": b["area"]}
+        casos.append((f"borda-{i}", b, item))
+    return casos
+
+
+def gerar_lexicais(raiz, por_lote=24):
+    """Itens derivados dos lotes silver (espaçados, sempre os mesmos) e casos de borda, com os atributos do app."""
+    from atributos_lexicais import NOMES, atributos_do_app
+    bases, casos = {}, []
+    for lote in LOTES_LEXICAIS:
+        pasta = raiz / "input" / lote
+        todas = {b["question"]["id"]: b["question"] for b in _ler(pasta / "base-questions.jsonl")}
+        itens = sorted(_ler(pasta / "labelled-silver.jsonl"), key=lambda i: i["itemId"])
+        passo = max(1, len(itens) // por_lote)
+        for item in itens[::passo][:por_lote]:
+            b = todas[item["baseId"]]
+            bases[b["id"]] = {"stem": b["stem"], "alternatives": b["alternatives"], "answerKey": b["answerKey"], "area": b["area"]}
+            casos.append({"id": item["itemId"], "baseId": b["id"], "question": item["question"],
+                          "alternatives": item["alternatives"], "key": item["derivedKey"], "area": item["area"],
+                          "features": atributos_do_app(item, b)})
+    for nome, b, item in _casos_de_borda():
+        bases[b["id"]] = {"stem": b["stem"], "alternatives": b["alternatives"], "answerKey": b["answerKey"], "area": b["area"]}
+        casos.append({"id": nome, "baseId": b["id"], "question": item["question"], "alternatives": item["alternatives"],
+                      "key": item["derivedKey"], "area": item["area"], "features": atributos_do_app(item, b)})
+    return {"names": list(NOMES), "bases": bases, "cases": casos}
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--saida", type=Path, required=True)
+    ap.add_argument("--saida", type=Path, required=True, help="classificadores exportados e o P(inválida) da biblioteca")
+    ap.add_argument("--lexicais", type=Path, help="itens e os 34 atributos lexicais que o app tem de reproduzir")
+    ap.add_argument("--dados", type=Path, default=Path(__file__).resolve().parents[2] / "data",
+                    help="pasta data/ com input/<lote>/ (para --lexicais)")
     args = ap.parse_args()
     args.saida.parent.mkdir(parents=True, exist_ok=True)
     args.saida.write_text(json.dumps(gerar(), separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"gravei {args.saida}")
+    if args.lexicais:
+        args.lexicais.parent.mkdir(parents=True, exist_ok=True)
+        args.lexicais.write_text(json.dumps(gerar_lexicais(args.dados), separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"gravei {args.lexicais}")
 
 
 if __name__ == "__main__":

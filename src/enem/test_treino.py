@@ -178,7 +178,16 @@ class ParidadeTest(unittest.TestCase):
         self.assertEqual({m["classifier"]["family"] for m in fixture["models"]}, set(paridade.EXPORTAVEIS))
         for m in fixture["models"]:
             for linha, esperado in zip(fixture["rows"], m["proba"]):
-                self.assertAlmostEqual(proba_exportado(m["classifier"], linha), esperado, places=9)
+                self.assertLess(abs(proba_exportado(m["classifier"], linha) - esperado), m["tolerance"])
+
+    def test_atributos_lexicais_do_app_cobrem_lotes_e_bordas(self):
+        fixture = paridade.gerar_lexicais(Path(__file__).resolve().parents[2] / "data")
+        self.assertEqual(len(fixture["names"]), 34)
+        self.assertGreater(len(fixture["cases"]), 40)
+        for caso in fixture["cases"]:
+            self.assertEqual(len(caso["features"]), 34, caso["id"])
+            self.assertIn(caso["baseId"], fixture["bases"])
+        self.assertTrue(any(c["id"].startswith("borda-") for c in fixture["cases"]))
 
 
 if __name__ == "__main__":

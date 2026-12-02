@@ -54,9 +54,6 @@ PRIOR_ALISAMENTO = 5.0  # pseudo-contagens da taxa global nas chaves com poucos 
 RECALL_ALVO = 0.80  # recall mínimo da classe inválida que o filtro do app precisa
 SEMENTE = 20261020
 
-# O scikit-learn 1.6 com o SciPy mais novo avisa de uma opção do lbfgs que ele mesmo passa.
-warnings.filterwarnings("ignore", message="Unknown solver options")
-
 
 # ---------------------------------------------------------------- modelos
 
