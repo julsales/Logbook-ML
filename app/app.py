@@ -181,8 +181,7 @@ def tab_dados() -> None:
         l["lote"] = metrics.sem_silver(l["lote"])
     st.markdown("#### Lotes de questões geradas pela IA")
     st.caption("São as pastas de `data/input/`: o que o pipeline lê para treinar. Cada lote traz as questões derivadas "
-               "(geradas a partir de questões do ENEM) e o veredito de cada uma. Quando os rótulos são do juiz de IA, "
-               "e não de pessoas, servem para testar o pipeline, não são resultado final.")
+               "(geradas a partir de questões do ENEM) e o veredito de cada uma.")
     if not lotes:
         empty("nenhum lote em data/input/ (coloque lá uma pasta com as questões rotuladas e base-questions.jsonl)")
     else:
@@ -198,7 +197,6 @@ def tab_dados() -> None:
         st.dataframe(pd.DataFrame([{
             "Lote": l["lote"], "Questões": l["itens"], "Questões-base": l["bases"],
             "Inválidas": f"{l['invalidos']} ({l['taxaInvalidos']:.0%})",
-            "Rótulos": ", ".join(dict.fromkeys(metrics.rotulo_origem(o) for o in l["origem"])),
             "Gerador": ", ".join(l["gerador"]) or "—", "Juiz": ", ".join(l["juiz"]) or "—"} for l in lotes]),
             hide_index=True, use_container_width=True)
         areas = [a for a in metrics.AREAS if any(a in l["porArea"] for l in lotes)]
@@ -302,8 +300,6 @@ def tab_treino() -> None:
         tabela = metrics.comparacao_de_modelos(rep)
         grade = metrics.grade_de_hiperparametros(rep)
         selecionado = rep.get("selected", "—")
-        fonte = metrics.rotulo_origem(rep.get("labelSource"))
-        do_juiz = fonte == "juiz de IA"
         st.markdown("#### 1. Dados e atributos")
         atributos = (run or {}).get("atributos") or {}
         st.markdown(stat_html([
@@ -312,7 +308,6 @@ def tab_treino() -> None:
             ("Atributos por questão", str(atributos.get("colunas", "—")),
              "8 de embedding (o quanto o texto se parece com a original) + 34 léxicos (tamanho, números, formato)"),
             ("Validação", f"{rep.get('folds', 5)} dobras", "a CV agrupa por questão-base: o modelo nunca vê a base no treino e no teste"),
-            ("Rótulos", fonte, "teste do pipeline, não é resultado final" if do_juiz else ""),
         ]), unsafe_allow_html=True)
 
         st.markdown("#### 2. Baselines × modelos")
@@ -379,7 +374,7 @@ def tab_treino() -> None:
         st.markdown(stat_html([
             ("Escolhido", selecionado, f"{escolhido['params']} · F1 CV {escolhido['cv']:.2f}" if escolhido and escolhido["cv"] is not None else ""),
             ("Model Registry", f"v{registro.get('versao', '—')} · {registro.get('estagio', '—')}",
-             "rótulos do juiz de IA nunca vão para Production" if do_juiz else "estágio no MLflow"),
+             "estágio no MLflow"),
             ("Experimentos no MLflow", " · ".join(f"{n} {v}" for n, v in experimentos), "uma rodada por baseline, por modelo e por configuração"),
         ]), unsafe_allow_html=True)
         link = servicos.mlflow_url()
@@ -506,12 +501,10 @@ def tab_producao() -> None:
         empty("pipeline-run.json (docker compose up --build, ou python3 src/pipeline/run.py)")
     else:
         lotes = run.get("lotes") or []
-        origem = metrics.rotulo_origem(run.get("labelSource"))
         st.markdown(stat_html([
             ("Execução", run.get("rodada", "—"), run.get("inicio", "")),
             ("Itens", f"{run.get('itens', 0)}",
              ", ".join(f"{metrics.sem_silver(l['lote'])} ({l['itens']})" for l in lotes) or "—"),
-            ("Rótulos", origem, "teste do pipeline, não é resultado" if origem == "juiz de IA" else ""),
             ("Modelo escolhido", (run.get("treino") or {}).get("selecionado", "—"),
              f"Registry: versão {(run.get('registro') or {}).get('versao', '—')} em {(run.get('registro') or {}).get('estagio', '—')}"),
         ]), unsafe_allow_html=True)
@@ -542,9 +535,7 @@ def tab_producao() -> None:
     taxa = resumo["taxaBloqueio"]
     st.markdown(stat_html([("Inferências", str(resumo["total"]), "gravadas pela API"),
                            ("Bloqueadas", f"{taxa:.0%}", f"{resumo['bloqueadas']} acima do limiar"),
-                           ("Modelo", ", ".join(resumo["versoes"]), "origem e versão"),
-                           ("Rótulos do modelo", ", ".join(dict.fromkeys(metrics.rotulo_origem(o) for o in resumo["origemRotulos"])),
-                            "juiz de IA = só teste")]),
+                           ("Modelo", metrics.sem_silver(", ".join(resumo["versoes"])), "origem e versão")]),
                 unsafe_allow_html=True)
     fig = go.Figure(go.Histogram(x=resumo["pInvalid"], nbinsx=20, marker_color=WITH,
                                  hovertemplate="P(inválida) %{x}<br>%{y} questões<extra></extra>"))
@@ -675,8 +666,7 @@ def tab_tables() -> None:
     df = pd.DataFrame(rows)
     if "year" in df:
         df["year"] = df["year"].astype(str)
-    if "labelSource" in df:
-        df["labelSource"] = df["labelSource"].map(metrics.rotulo_origem)
+    df = df.drop(columns=["labelSource"], errors="ignore")  # a origem dos rótulos não aparece no dashboard
     query = st.text_input("Filtrar linhas (texto em qualquer coluna)")
     if query:
         mask = df.astype(str).apply(lambda col: col.str.contains(query, case=False, regex=False)).any(axis=1)

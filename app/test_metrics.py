@@ -271,17 +271,12 @@ class AbasTest(unittest.TestCase):
 
 
 class TextoNaTelaTest(unittest.TestCase):
-    def test_origem_dos_rotulos(self):
-        self.assertEqual(metrics.rotulo_origem("silver"), "juiz de IA")
-        self.assertEqual(metrics.rotulo_origem("SILVER"), "juiz de IA")
-        for humano in ("humano", "human", None, ""):
-            self.assertEqual(metrics.rotulo_origem(humano), "humanos")
-
     def test_sem_silver(self):
-        self.assertEqual(metrics.sem_silver("rótulos silver: teste do pipeline"), "rótulos do juiz de IA: teste do pipeline")
+        self.assertEqual(metrics.sem_silver("rótulos silver: teste do pipeline"), "rótulos: teste do pipeline")
         self.assertEqual(metrics.sem_silver("data/evals/enem-filtro/2026-11-24-final-silver"),
-                         "data/evals/enem-filtro/2026-11-24-final-juiz")
-        self.assertNotIn("silver", metrics.sem_silver("Silver e silver").lower())
+                         "data/evals/enem-filtro/2026-11-24-final")
+        self.assertEqual(metrics.sem_silver("labelled-silver.jsonl"), "labelled.jsonl")
+        self.assertNotIn("silver", metrics.sem_silver("Silver e SILVER").lower())
 
 
 class SafeCellTest(unittest.TestCase):

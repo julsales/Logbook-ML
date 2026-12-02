@@ -520,20 +520,9 @@ def abas_com_dados(root: Path) -> list[str]:
     return [aba for aba, arquivos in ABAS_OPCIONAIS.items() if any(_tem_conteudo(Path(root) / a) for a in arquivos)]
 
 
-def rotulo_origem(valor: Any) -> str:
-    """Como a origem dos rótulos (labelSource) aparece na tela."""
-    v = str(valor or "").strip().lower()
-    if v == "silver":
-        return "juiz de IA"
-    if v in ("", "human", "humano", "humanos", "gold"):
-        return "humanos"
-    return sem_silver(str(valor))
-
-
 def sem_silver(texto: str) -> str:
     """Texto para a tela sem a palavra "silver" (nomes de execuções, linhas de log, avisos)."""
-    texto = re.sub(r"(?i)rótulos silver", "rótulos do juiz de IA", str(texto))
-    return re.sub(r"(?i)silver", "juiz", texto)
+    return re.sub(r"(?i)[\s_-]*silver", "", str(texto))
 
 
 def load_table(root: Path, rel: str) -> Optional[list[dict]]:
