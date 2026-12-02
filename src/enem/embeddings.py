@@ -57,8 +57,9 @@ def embutir_ollama(textos, modelo=MODELO, endereco=None, timeout=300):
                                f"(o modelo foi baixado? `ollama pull {modelo}`)") from erro
         except (urllib.error.URLError, OSError) as erro:
             raise RuntimeError(f"não consegui falar com o Ollama em {endereco}: {erro}. Há atributos de embedding "
-                               "a calcular e eles precisam dele (no Docker Compose ele sobe sozinho; fora dele, "
-                               "serve.sh e a variável OLLAMA_HOST)") from erro
+                               "a calcular e eles precisam dele (no Docker Compose: `docker compose --profile "
+                               "embeddings run --rm ollama-modelo`; fora dele: `ollama serve`, `ollama pull "
+                               f"{MODELO}` e a variável OLLAMA_HOST)") from erro
         lote = resposta.get("embeddings") or []
         if len(lote) != len(textos[i:i + LOTE_DE_TEXTOS]):
             raise RuntimeError(f"o Ollama devolveu {len(lote)} vetores para {len(textos[i:i + LOTE_DE_TEXTOS])} textos")
@@ -139,6 +140,11 @@ def calcular(base, itens, embutir=embutir_ollama):
     textos = textos_do_lote(base, itens)
     vetores = dict(zip(textos, embutir(textos)))
     return [atributos_do_par(vetores, base, item) for item in itens]
+
+
+def sem_cache(rotulados, cache):
+    """Os itens rotulados que ainda não têm os 8 atributos em `cache` (e por isso precisam do Ollama)."""
+    return [linha for linha in rotulados if linha["itemId"] not in cache]
 
 
 def completar(rotulados, bases, cache, embutir=embutir_ollama):

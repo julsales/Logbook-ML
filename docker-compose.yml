@@ -9,6 +9,8 @@
 # O dashboard mostra o treino andando (passo atual e log) e continua com os resultados da última execução
 # completa; só troca por os novos quando o pipeline termina com sucesso. Se falhar, nada muda.
 # Dados novos: troque o que está em data/input/ (ou INPUT_DIR=outra/pasta) e rode o mesmo comando.
+# O Ollama não sobe junto: os lotes de data/input/ já trazem os atributos de embedding. Só um lote sem eles precisa
+# do perfil opcional `embeddings` (veja o serviço ollama abaixo).
 #
 #   docker compose run --rm pipeline   # só o pipeline, sem subir os serviços
 #   docker compose run --rm testes     # testes do treino, do MLflow, do socrático e do dashboard
@@ -36,10 +38,13 @@ x-repo: &repo
     - .:${PWD}
 
 services:
-  # Ollama só para os atributos de embedding (nomic-embed-text) dos itens novos; o que já tem atributos não o usa.
-  # O modelo fica em data/model/ollama (fora do git), o mesmo lugar do install.sh e do serve.sh.
+  # Ollama OPCIONAL, só para calcular atributos de embedding (nomic-embed-text) de itens que ainda não os têm.
+  # Não sobe com `docker compose up`: os lotes de data/input/ já trazem os atributos prontos e o treino só os lê.
+  # Para um lote novo, uma vez: `docker compose --profile embeddings run --rm ollama-modelo` (sobe o Ollama e baixa
+  # o modelo, cerca de 270 MB) e depois `docker compose run --rm pipeline`. O modelo fica em data/model/ollama (fora do git).
   ollama:
     image: ollama/ollama:0.13.0
+    profiles: [embeddings]
     volumes:
       - ./data/model/ollama:/root/.ollama
     healthcheck:
@@ -50,6 +55,7 @@ services:
 
   ollama-modelo:
     image: ollama/ollama:0.13.0
+    profiles: [embeddings]
     environment:
       OLLAMA_HOST: http://ollama:11434
     entrypoint: ["ollama", "pull", "nomic-embed-text"]
@@ -77,8 +83,6 @@ services:
       LOGBOOK_API_URL: http://api:8000
     command: sh -c "python3 src/pipeline/run.py"
     depends_on:
-      ollama-modelo:
-        condition: service_completed_successfully
       api:
         condition: service_healthy
 
@@ -150,7 +154,7 @@ services:
       - "127.0.0.1:8080:8080"
 
   # `docker compose up no-training`: sobe dashboard, MLflow, API e Airflow SEM treinar, com a última execução
-  # (não puxa o pipeline nem o Ollama). Funciona igual em Windows, macOS e Linux.
+  # (não puxa o pipeline). Funciona igual em Windows, macOS e Linux.
   no-training:
     <<: *repo
     build:

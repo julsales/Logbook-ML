@@ -75,6 +75,24 @@ class SmokeTest(unittest.TestCase):
         self.assertIn("nota de qualidade", texto)
         self.assertNotIn("silver", texto.lower())
 
+    def test_aba_treino_mostra_a_comparacao_de_grupos_de_atributos(self):
+        shutil.copytree(HERE / "sample", self.data)
+        texto = self.texto(self.abrir())
+        self.assertIn("Quais atributos fazem diferença?", texto)  # a seção existe mesmo sem a comparação no relatório
+        caminho = self.data / "validity-report.json"
+        relatorio = json.loads(caminho.read_text(encoding="utf-8"))
+        lote = lambda cv: {"devItems": 100, "testItems": 20, "devInvalid": 30, "testInvalid": 6, "cvRocAuc": cv, "testRocAuc": cv}
+        grupo = lambda chave, cols, cv: {"key": chave, "label": chave, "columns": cols, "cvRocAuc": cv, "testRocAuc": cv,
+                                         "byBatch": {"go-sem-filtro": lote(cv), "python-filtrado": lote(0.55)}}
+        relatorio["featureGroups"] = {"family": "logistic", "params": "C=1", "groups": [
+            grupo("embeddings", 8, 0.63), grupo("lexicais", 34, 0.90), grupo("todos", 42, 0.90)]}
+        caminho.write_text(json.dumps(relatorio), encoding="utf-8")
+        texto = self.texto(self.abrir())
+        self.assertIn("Quais atributos fazem diferença?", texto)
+        self.assertIn("quase não acrescentam", texto)
+        self.assertIn("Dentro do lote python-filtrado", texto)
+        self.assertNotIn("silver", texto.lower())
+
 
 if __name__ == "__main__":
     unittest.main()

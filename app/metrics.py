@@ -525,6 +525,56 @@ def comparacao_de_modelos(relatorio: Optional[dict]) -> list[dict]:
     return out
 
 
+ROTULOS_DOS_GRUPOS = {"embeddings": "só embeddings (8)", "lexicais": "só lexicais (34)", "todos": "todos (42)"}
+SINAL_MINIMO = 0.60  # abaixo disso o ROC-AUC dentro de um lote não se distingue bem do acaso (0,5)
+
+
+def grupos_de_atributos(relatorio: Optional[dict]) -> Optional[dict]:
+    """A comparação "só embeddings / só lexicais / todos" do relatório do treino (campo featureGroups).
+
+    Devolve {"familia", "params", "grupos": [{"chave", "rotulo", "colunas", "cv", "teste"}], "lotes": [{"lote",
+    "grupo", "rotulo", "cv", "teste", "itens", "invalidas"}]} ou None quando o relatório não tem a comparação
+    (relatórios antigos ou treino só com os 8 atributos do app)."""
+    g = (relatorio or {}).get("featureGroups")
+    if not g or not g.get("groups"):
+        return None
+    grupos = [{"chave": x["key"], "rotulo": ROTULOS_DOS_GRUPOS.get(x["key"], x["key"]), "colunas": x.get("columns"),
+               "cv": x.get("cvRocAuc"), "teste": x.get("testRocAuc")} for x in g["groups"]]
+    lotes = [{"lote": lote, "grupo": x["key"], "rotulo": ROTULOS_DOS_GRUPOS.get(x["key"], x["key"]),
+              "cv": v.get("cvRocAuc"), "teste": v.get("testRocAuc"),
+              "itens": (v.get("devItems") or 0) + (v.get("testItems") or 0),
+              "invalidas": (v.get("devInvalid") or 0) + (v.get("testInvalid") or 0)}
+             for x in g["groups"] for lote, v in (x.get("byBatch") or {}).items()]
+    return {"familia": g.get("family", ""), "params": g.get("params", ""), "grupos": grupos, "lotes": lotes}
+
+
+def leitura_dos_grupos(comparacao: Optional[dict]) -> list[str]:
+    """Frases em português simples que dizem o que a comparação mostra (para o dashboard); vazio sem comparação."""
+    if not comparacao:
+        return []
+    por = {x["chave"]: x for x in comparacao["grupos"]}
+    emb, lex, todos = por.get("embeddings"), por.get("lexicais"), por.get("todos")
+    num_ = lambda v: "—" if v is None else f"{v:.2f}".replace(".", ",")
+    frases = []
+    if emb and lex and todos and None not in (emb["cv"], lex["cv"], todos["cv"]):
+        frases.append(f"Na validação cruzada, os atributos de embedding sozinhos chegam a ROC-AUC {num_(emb['cv'])}, "
+                      f"os lexicais sozinhos a {num_(lex['cv'])} e os dois juntos a {num_(todos['cv'])}.")
+        if lex["cv"] >= todos["cv"] - 0.02 and emb["cv"] < todos["cv"] - 0.05:
+            frases.append("Os atributos de embedding quase não acrescentam: sem eles o modelo faz praticamente o mesmo. "
+                          "Tirá-los do modelo seria uma decisão à parte; este relatório só mede.")
+        elif emb["cv"] >= todos["cv"] - 0.02 and lex["cv"] < todos["cv"] - 0.05:
+            frases.append("Quase todo o sinal vem dos atributos de embedding.")
+        else:
+            frases.append("Os dois grupos contribuem.")
+    for lote in sorted({x["lote"] for x in comparacao["lotes"]}):
+        cvs = [x["cv"] for x in comparacao["lotes"] if x["lote"] == lote and x["cv"] is not None]
+        if cvs and max(cvs) < SINAL_MINIMO:
+            frases.append(f"Dentro do lote {lote}, nenhum grupo mostra sinal claro (melhor ROC-AUC {num_(max(cvs))}): "
+                          "a nota alta de quando os lotes se misturam vem em boa parte de reconhecer de qual lote a "
+                          "questão veio.")
+    return frases
+
+
 def ganho_principal(filtro: Optional[dict]) -> Optional[dict]:
     """O número da aba Ganho: Best-of-N contra sorteio no escopo "all" de filtro-eval.json, em pontos
     percentuais, com o intervalo de 95% quando houver. None sem o relatório."""

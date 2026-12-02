@@ -12,7 +12,7 @@ Cada **subpasta é um lote** (o nome da pasta é o nome do lote nos relatórios)
 | --- | --- | --- |
 | `labelled.jsonl` (ou `labelled-silver.jsonl`) | sim | um item derivado por linha: `itemId`, `baseId`, `split` (`dev` ou `test`), `area`, `question`, `answer`, `questaoValida` e, para silver, `"labelSource": "silver"`. Os campos do juiz (`judgeCriteria`, `judgeCommandAgrees`, `judgeKeepsArea`, `judgeCopiedText`, `judgeQuality`) são opcionais e definem o rótulo (veja abaixo) |
 | `base-questions.jsonl` | sim | as questões-base do ENEM do lote (`split` e `question` com `id`, `stem`, `alternatives`, `answerKey`) |
-| `features.jsonl` | não | cache dos 8 atributos de embedding por `itemId`. O pipeline cria e completa sozinho; só os itens que não estão aqui chamam o Ollama |
+| `features.jsonl` | não | cache dos 8 atributos de embedding por `itemId` (com `textSha`, a marca do texto). **Todo lote novo deve vir com ele completo**: o treino só o lê. O pipeline completa sozinho os itens que faltam, e só esses chamam o Ollama |
 | `lote.json` | não | nome legível e descrição do lote para o dashboard: `nome`, `descricao`, `gerador`, `modelo`, `filtro_previo`, `juiz` (todos opcionais). O pipeline ignora este arquivo; sem ele, o dashboard usa o nome da pasta |
 
 Regras:
@@ -21,7 +21,7 @@ Regras:
 - Para usar outra pasta sem mexer nesta: `INPUT_DIR=data/meus-lotes docker compose up --build`.
 - **Quem é inválida.** Se a linha traz os cinco campos do juiz, o pipeline aplica a regra `completa` a eles (ADR 0019): válida só se os quatro critérios (`consistente_gabarito`, `mesmo_conteudo`, `independente`, `resposta_unica`), o comando completo (`judgeCommandAgrees`) e a habilidade da área (`judgeKeepsArea`) valem, o texto-base não foi copiado (`judgeCopiedText` falso) e a nota de qualidade é 2 ou 3. Sem esses campos, vale o `questaoValida` da linha. Nesse caso, `questaoValida` é ignorado: depois de mudar os campos do juiz (ou `judgements.jsonl`), rode `python3 src/enem/juiz.py reaplicar data/input/<lote>` para manter `questaoValida` igual, sem chamar nenhuma API. O estado da execução (`regraDoRotulo`) e o painel dizem qual regra foi usada.
 - Para re-rotular um item sem campos do juiz, edite `questaoValida` e rode de novo; nada é recalculado nos atributos de embedding.
-- Itens novos precisam do Ollama com `nomic-embed-text`. No Docker Compose ele sobe sozinho; sem Docker, use `serve.sh` e `ollama pull nomic-embed-text`.
+- Itens sem atributos no `features.jsonl` precisam do Ollama com `nomic-embed-text`, que **não sobe por padrão**. Com Docker: `docker compose --profile embeddings run --rm ollama-modelo` e depois `docker compose run --rm pipeline`; sem Docker: `ollama serve`, `ollama pull nomic-embed-text` e `OLLAMA_HOST` se não for o endereço padrão. Se o Ollama não estiver no ar, o pipeline para antes de treinar e diz quantos itens faltam. Os dois lotes deste repositório já estão completos.
 - `python3 src/enem/embeddings.py verificar data/input/<lote>` recalcula 5 itens e compara com os atributos que o `classify-features` do Logbook gravou no `features.jsonl` do lote.
 
 Os lotes que vêm no repositório (`go-sem-filtro` e `python-filtrado`) têm rótulos silver do juiz `tencent/hy4-flash` (veja `data/silver/README.md`). Pela regra completa, 38 das 438 questões do `go-sem-filtro` e 276 das 363 do `python-filtrado` são válidas.
