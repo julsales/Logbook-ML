@@ -123,6 +123,8 @@ python3 src/pipeline/run.py       # o pipeline principal (precisa do Ollama só 
 src/testes.sh                     # testes Python e notebooks
 ```
 
+**Versões travadas.** Os `requirements.txt` (`src/mlflow/`, `api/`, `app/`, `dags/`) têm tudo fixado em `==`, para a imagem de hoje ser igual à de amanhã. Para mudar uma versão, edite o `requirements.in` ao lado e rode `tools/travar-requisitos.sh` (precisa do [uv](https://docs.astral.sh/uv/)); commite os dois arquivos. A imagem do Airflow (`dags/requirements.txt`) fixa só o que é nosso, porque numpy, pandas e SQLAlchemy vêm do Airflow.
+
 **Vindo da pasta `ml/` do Logbook?** Até 2026-11-16 esta trilha ficava em `ml/` no Logbook. O que estava no git já está aqui. Para trazer o que ficou só na sua máquina (workspace, downloads, modelos, pacotes do RAG e o banco do MLflow): `python3 src/mlflow/migrar_do_logbook.py --logbook ~/Github/Logbook`. O script copia (não apaga nada do Logbook), não sobrescreve arquivos daqui e corrige no banco do MLflow os caminhos dos artefatos. O `ml/.env` (chave da OpenRouter, que a geração de questões do Logbook lê daqui) copie à mão para `.env` aqui.
 
 ## Preparar a máquina para os passos do Logbook

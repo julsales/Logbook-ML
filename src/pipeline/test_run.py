@@ -168,6 +168,33 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(estado["atributos"]["embeddingCalculados"], 1)
         self.assertEqual(len(ler(self.trab("t2") / "features.jsonl")), len(rotulos) + 1)
 
+    def test_texto_mudou_com_o_mesmo_id_recalcula_so_esse_item(self):
+        copiar_lote(self.entrada / "a", bases_n=4)
+        falso = FalsoOllama()
+        run.executar(["dados", "atributos"], "t1", embutir=falso)
+        rotulos = ler(self.entrada / "a" / "labelled-silver.jsonl")
+        rotulos[0]["question"] = "Uma pergunta que mudou de texto, mas manteve o mesmo itemId?"
+        gravar(self.entrada / "a" / "labelled-silver.jsonl", rotulos)
+        estado = run.executar(["dados", "atributos"], "t2", embutir=falso)
+        self.assertEqual(estado["atributos"]["embeddingCalculados"], 1)
+        estado = run.executar(["dados", "atributos"], "t3", embutir=falso)
+        self.assertEqual(estado["atributos"]["embeddingCalculados"], 0)  # o cache foi atualizado, sem duplicar linhas
+        cache = ler(self.entrada / "a" / "features.jsonl")
+        self.assertEqual(len(cache), len(rotulos))
+        self.assertEqual(len({l["itemId"] for l in cache}), len(rotulos))
+
+    def test_cache_do_go_sem_marca_continua_valendo(self):
+        copiar_lote(self.entrada / "a", bases_n=4, sem_cache=False)
+        falso = FalsoOllama()
+        estado = run.executar(["dados", "atributos"], "t1", embutir=falso)
+        self.assertEqual(estado["atributos"]["embeddingCalculados"], 0)
+
+    def test_erro_de_script_mostra_o_fim_da_saida_dele(self):
+        with self.assertRaises(run.ErroDePipeline) as e:
+            run.rodar(["-c", "import sys; print('linha de saida'); sys.stderr.write('explodiu no passo\\n'); sys.exit(3)"])
+        self.assertIn("código 3", str(e.exception))
+        self.assertIn("explodiu no passo", str(e.exception))
+
     def test_passo_sem_dados_pede_o_passo_dados(self):
         with self.assertRaisesRegex(run.ErroDePipeline, "passo dados"):
             run.executar(["treino"])

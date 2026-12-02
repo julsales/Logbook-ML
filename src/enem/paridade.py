@@ -6,7 +6,7 @@ Dois arquivos, um contrato cada um:
   sintéticos, exporta no formato do app e grava, para as mesmas linhas, o P(inválida) da própria biblioteca.
   O teste do Logbook (internal/ml/validity, TestClassifiersScoreLikeTheirLibrary) carrega esses
   classificadores e confere que o Go dá o mesmo número.
-- `--lexicais`: itens derivados reais dos lotes silver, mais casos de borda escritos à mão, com os 34 atributos
+- `--lexicais`: itens derivados reais dos lotes de data/input/, mais casos de borda escritos à mão, com os 34 atributos
   lexicais calculados por `atributos_lexicais.atributos_do_app`. O teste do Logbook
   (TestLexicalFeaturesMatchPython) confere que o Go calcula os mesmos números.
 
@@ -93,7 +93,7 @@ def gerar_lexicais(raiz, por_lote=24):
     from atributos_lexicais import NOMES, atributos_do_app
     bases, casos = {}, []
     for lote in LOTES_LEXICAIS:
-        pasta = raiz / "silver" / lote
+        pasta = raiz / "input" / lote
         todas = {b["question"]["id"]: b["question"] for b in _ler(pasta / "base-questions.jsonl")}
         itens = sorted(_ler(pasta / "labelled-silver.jsonl"), key=lambda i: i["itemId"])
         passo = max(1, len(itens) // por_lote)
@@ -115,7 +115,7 @@ def main():
     ap.add_argument("--saida", type=Path, required=True, help="classificadores exportados e o P(inválida) da biblioteca")
     ap.add_argument("--lexicais", type=Path, help="itens e os 34 atributos lexicais que o app tem de reproduzir")
     ap.add_argument("--dados", type=Path, default=Path(__file__).resolve().parents[2] / "data",
-                    help="pasta data/ com silver/<lote>/ (para --lexicais)")
+                    help="pasta data/ com input/<lote>/ (para --lexicais)")
     args = ap.parse_args()
     args.saida.parent.mkdir(parents=True, exist_ok=True)
     args.saida.write_text(json.dumps(gerar(), separators=(",", ":")) + "\n", encoding="utf-8")

@@ -195,14 +195,20 @@ def passo_atributos(ctx):
     for lote in descobrir(ctx["entrada"]):
         rotulos, bases = rotulos_do_lote(lote), ler_jsonl(lote.bases)
         antigas = ler_jsonl(lote.cache)
-        cache = {l["itemId"]: l["features"][:len(FEATURE_NAMES)] for l in antigas}
+        por_base = {b["question"]["id"]: b["question"] for b in bases}
+        atuais = {r["itemId"]: embeddings.texto_sha(por_base.get(r["baseId"]), r) for r in rotulos}
+        # O vetor guardado só vale se o texto do item é o mesmo de quando foi calculado; um lote que reusa
+        # itemId com outro texto é recalculado. Linhas sem a marca (do `classify-features` do Go) são aceitas.
+        cache = {l["itemId"]: l["features"][:len(FEATURE_NAMES)] for l in antigas
+                 if l.get("textSha") in (None, atuais.get(l["itemId"]))}
         completos, novos = embeddings.completar(rotulos, bases, cache, embutir)
         calculados += novos
         if novos:  # o cache do lote guarda só os 8 atributos de embedding, para a próxima execução
-            gravar_jsonl(lote.cache, antigas + [
+            refeitos = {r["itemId"] for r in rotulos if r["itemId"] not in cache}
+            gravar_jsonl(lote.cache, [l for l in antigas if l["itemId"] not in refeitos] + [
                 {"itemId": r["itemId"], "baseId": r["baseId"], "split": r["split"], "area": r["area"],
-                 "model": r.get("model", ""), "features": completos[r["itemId"]]}
-                for r in rotulos if r["itemId"] not in cache])
+                 "model": r.get("model", ""), "features": completos[r["itemId"]], "textSha": atuais[r["itemId"]]}
+                for r in rotulos if r["itemId"] in refeitos])
         # `invalid` vem sempre do rótulo atual, nunca do cache: re-rotular um item não exige recalcular nada.
         linhas = [linha_de_atributos(r, completos[r["itemId"]], lote.nome) for r in rotulos]
         saida += lexicais.aumentar(linhas, rotulos, bases, lote.nome)
@@ -285,9 +291,13 @@ def commit():
 
 def rodar(comando):
     """Roda um script do repositório e devolve o stdout (a saída também aparece no console)."""
-    r = subprocess.run([sys.executable, *comando], check=True, capture_output=True, text=True, cwd=RAIZ)
+    r = subprocess.run([sys.executable, *comando], capture_output=True, text=True, cwd=RAIZ)
     sys.stdout.write(r.stdout)
     sys.stderr.write(r.stderr)
+    if r.returncode != 0:
+        # O painel só mostra a mensagem do erro: ela leva o fim do que o script escreveu, não só o código de saída.
+        fim = "\n".join((r.stderr or r.stdout).strip().splitlines()[-6:])
+        raise ErroDePipeline(f"{Path(comando[0]).name} terminou com código {r.returncode}" + (f":\n{fim}" if fim else ""))
     return r.stdout
 
 

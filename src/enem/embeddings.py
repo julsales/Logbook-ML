@@ -13,6 +13,7 @@ Uso (um lote com labelled.jsonl, base-questions.jsonl e, se houver, features.jso
 """
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -123,6 +124,14 @@ def atributos_do_par(vetores, base, item):
         log_palavras(item["question"]),
         log_palavras(item["answer"]),
     ]
+
+
+def texto_sha(base, item):
+    """Impressão digital dos textos de que os 8 atributos dependem (base e item derivado). O cache guarda esta
+    marca: se o texto de um item muda e o itemId fica igual, o vetor guardado deixa de valer."""
+    partes = [base["stem"], base["alternatives"], base["answerKey"]] if base else []
+    partes += [item["question"], item["answer"]]
+    return hashlib.sha256(json.dumps(partes, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
 
 def calcular(base, itens, embutir=embutir_ollama):

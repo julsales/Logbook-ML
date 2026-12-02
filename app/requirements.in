@@ -1,0 +1,5 @@
+# Entradas do dashboard. O requirements.txt ao lado é o travado: ./tools/travar-requisitos.sh.
+streamlit==1.39.0
+pandas
+plotly==5.24.1
+pyarrow<20  # o MLflow 2.22 pede; o dashboard e o MLflow ficam com a mesma versão
