@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -378,6 +379,22 @@ CRITERIOS = {
 }
 
 
+# As regras que o pipeline registra em pipeline-run.json (regraDoRotulo; a regra em si está em src/enem/juiz.py e no
+# ADR 0019). O texto de cada uma, em português simples, está no glossário: chaves regra_do_rotulo_<regra em minúsculas>.
+REGRAS_DO_ROTULO = ("completa", "estrita", "humana", "questaoValida", "mista")
+
+
+def regra_do_rotulo(run: Optional[dict], lotes: Optional[list[dict]] = None) -> Optional[str]:
+    """A chave da regra que definiu as inválidas: a da última execução; sem execução, a que o pipeline usaria
+    para esses lotes. None quando não dá para saber (execução de antes de a regra ser registrada)."""
+    if run:
+        return run.get("regraDoRotulo") if run.get("regraDoRotulo") in REGRAS_DO_ROTULO else None
+    if not lotes:
+        return None
+    com_juiz = {bool(l.get("temJuiz")) for l in lotes}
+    return "completa" if com_juiz == {True} else "questaoValida" if com_juiz == {False} else "mista"
+
+
 def _verdadeiro(valor: Any) -> bool:
     return valor is True or str(valor).strip().lower() in ("true", "1", "sim")
 
@@ -408,13 +425,33 @@ def resumir_lote(nome: str, linhas: list[dict]) -> dict:
     itens = sum(v["itens"] for v in por_area.values())
     invalidos = sum(v["invalidos"] for v in por_area.values())
     return {
-        "lote": nome, "itens": itens, "invalidos": invalidos, "taxaInvalidos": invalidos / itens if itens else None,
-        "bases": len({r.get("baseId") for r in linhas}),
+        "lote": nome, "itens": itens, "invalidos": invalidos,
+        "bases": len({r.get("baseId") for r in linhas}), "idsBase": sorted({str(r.get("baseId")) for r in linhas}),
+        "dev": sum(1 for r in linhas if r.get("split") == "dev"), "teste": sum(1 for r in linhas if r.get("split") == "test"),
+        "basesDev": len({r.get("baseId") for r in linhas if r.get("split") == "dev"}),
+        "basesTeste": len({r.get("baseId") for r in linhas if r.get("split") == "test"}),
         "origem": sorted({str(r.get("labelSource") or "humano") for r in linhas}),
         "gerador": sorted({str(r["model"]) for r in linhas if r.get("model")}),
         "juiz": sorted({str(r["verifier"]) for r in linhas if r.get("verifier")}) if tem_juiz else [],
         "temJuiz": tem_juiz, "porArea": por_area,
     }
+
+
+def somar_lotes(lotes: list[dict]) -> dict:
+    """Todos os lotes como um conjunto só: os números de resumir_lote somados por área. O dashboard não põe um
+    lote contra outro, porque cada lote mistura gerador, modelo, filtro prévio e tamanho de amostra."""
+    por_area: dict[str, dict] = {}
+    for lote in lotes:
+        for area, v in lote["porArea"].items():
+            soma = por_area.setdefault(area, {"itens": 0, "invalidos": 0, "comandoDiscorda": 0, "naoMantemArea": 0,
+                                              "copiaTexto": 0, "criterios": {c: 0 for c in CRITERIOS}})
+            for k in ("itens", "invalidos", "comandoDiscorda", "naoMantemArea", "copiaTexto"):
+                soma[k] += v.get(k, 0)
+            for c in CRITERIOS:
+                soma["criterios"][c] += (v.get("criterios") or {}).get(c, 0)
+    por_area = {a: por_area[a] for a in [*AREAS, *sorted(set(por_area) - set(AREAS))] if a in por_area}
+    return {"itens": sum(v["itens"] for v in por_area.values()),
+            "invalidos": sum(v["invalidos"] for v in por_area.values()), "porArea": por_area}
 
 
 def load_lotes(root: Path) -> list[dict]:
@@ -427,8 +464,20 @@ def load_lotes(root: Path) -> list[dict]:
         arquivo = next((pasta / n for n in ("labelled.jsonl", "labelled-silver.jsonl") if (pasta / n).is_file()), None)
         linhas = _load_jsonl(arquivo, []) if arquivo else None
         if linhas:
-            saida.append(resumir_lote(pasta.name, linhas))
+            resumo = resumir_lote(pasta.name, linhas)
+            resumo.update(manifesto_do_lote(pasta))
+            saida.append(resumo)
     return saida
+
+
+def manifesto_do_lote(pasta: Path) -> dict:
+    """O lote.json opcional da pasta: nome legível e descrição para a tela. Sem ele (ou ilegível), o nome é o da
+    pasta. O pipeline ignora este arquivo; o campo "lote" continua sendo o nome da pasta."""
+    dados = _load_json(Path(pasta) / "lote.json", [])
+    dados = dados if isinstance(dados, dict) else {}
+    texto = lambda k: str(dados.get(k) or "").strip()
+    return {"pasta": Path(pasta).name, "nome": texto("nome") or Path(pasta).name, "descricao": texto("descricao"),
+            "modelo": texto("modelo"), "filtroPrevio": texto("filtro_previo")}
 
 
 def load_rotulagem(root: Path) -> list[dict]:
@@ -474,6 +523,54 @@ def comparacao_de_modelos(relatorio: Optional[dict]) -> list[dict]:
             "prAuc": teste.get("prAuc"), "configuracoes": len(r.get("grid") or []),
         })
     return out
+
+
+def ganho_principal(filtro: Optional[dict]) -> Optional[dict]:
+    """O número da aba Ganho: Best-of-N contra sorteio no escopo "all" de filtro-eval.json, em pontos
+    percentuais, com o intervalo de 95% quando houver. None sem o relatório."""
+    b = ((filtro or {}).get("bestOfN") or {}).get("all")
+    if not b or b.get("bestPickGain") is None:
+        return None
+    ic = (b.get("ci95") or {}).get("bestPickGain")
+    return {"pp": 100 * b["bestPickGain"], "ic95": [100 * x for x in ic] if ic and len(ic) == 2 else None,
+            "sorteio": b.get("randomPickValid"), "escolha": b.get("bestPickValid"), "bases": b.get("baseQuestions")}
+
+
+def _tem_conteudo(path: Path) -> bool:
+    """O arquivo existe e traz algo: JSON que não é vazio ({} ou []), JSONL com uma linha, CSV com uma linha de dados.
+    Um arquivo que não dá para ler conta como presente: o aviso de erro aparece na página."""
+    try:
+        if not path.is_file() or path.stat().st_size == 0:
+            return False
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    if path.suffix == ".json":
+        try:
+            return bool(json.loads(text))
+        except ValueError:
+            return True
+    linhas = [l for l in text.splitlines() if l.strip()]
+    return len(linhas) > (1 if path.suffix == ".csv" else 0)
+
+
+# As abas que só aparecem com dados, na ordem do dashboard, e os arquivos de cada uma.
+ABAS_OPCIONAIS = {
+    "socratic": ["socratic-eval.json", "socratic-blind.csv", "socratic-plausibility.json"],
+    "rag": ["rag-report.json"],
+    "bench": ["bench.json"],
+    "tables": TABLE_FILES,
+}
+
+
+def abas_com_dados(root: Path) -> list[str]:
+    """As abas opcionais que têm ao menos um arquivo com conteúdo em root."""
+    return [aba for aba, arquivos in ABAS_OPCIONAIS.items() if any(_tem_conteudo(Path(root) / a) for a in arquivos)]
+
+
+def sem_silver(texto: str) -> str:
+    """Texto para a tela sem a palavra "silver" (nomes de execuções, linhas de log, avisos)."""
+    return re.sub(r"(?i)[\s_-]*silver", "", str(texto))
 
 
 def load_table(root: Path, rel: str) -> Optional[list[dict]]:

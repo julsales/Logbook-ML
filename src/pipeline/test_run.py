@@ -11,7 +11,7 @@ import numpy as np
 import run
 
 REPO = Path(__file__).resolve().parents[2]
-LOTE_REAL = REPO / "data" / "input" / "lote-14b-juiz"
+LOTE_REAL = REPO / "data" / "input" / "go-sem-filtro"
 
 
 class FalsoOllama:
@@ -61,6 +61,15 @@ def ler(caminho):
 def gravar(caminho, linhas):
     Path(caminho).parent.mkdir(parents=True, exist_ok=True)
     Path(caminho).write_text("".join(json.dumps(l, ensure_ascii=False) + "\n" for l in linhas), encoding="utf-8")
+
+
+CAMPOS_DO_JUIZ = ("judgeCriteria", "judgeCommandAgrees", "judgeKeepsArea", "judgeCopiedText", "judgeQuality",
+                  "judgeRule", "judgeRules")
+
+
+def sem_campos_do_juiz(rotulos):
+    """As mesmas linhas como as de um lote sem a avaliação do juiz: só vale o questaoValida de cada uma."""
+    return [{k: v for k, v in r.items() if k not in CAMPOS_DO_JUIZ} for r in rotulos]
 
 
 def copiar_lote(destino, bases_n=6, origem="silver", sem_cache=True):
@@ -146,7 +155,8 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(ler(self.trab("t2") / "features.jsonl"), antes)
 
     def test_trocar_o_rotulo_nao_exige_recalcular_e_vale_no_features(self):
-        rotulos = copiar_lote(self.entrada / "a")
+        rotulos = sem_campos_do_juiz(copiar_lote(self.entrada / "a"))
+        gravar(self.entrada / "a" / "labelled-silver.jsonl", rotulos)
         run.executar(["dados", "atributos"], "t1", embutir=FalsoOllama())
         rotulos[0]["questaoValida"] = not rotulos[0]["questaoValida"]
         gravar(self.entrada / "a" / "labelled-silver.jsonl", rotulos)
@@ -155,6 +165,52 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(falso.textos, 0)
         primeiro = next(l for l in ler(self.trab("t2") / "features.jsonl") if l["itemId"] == rotulos[0]["itemId"])
         self.assertEqual(primeiro["invalid"], not rotulos[0]["questaoValida"])
+
+    def test_o_rotulo_vem_dos_campos_do_juiz_e_nao_do_questaovalida_nem_do_cache(self):
+        rotulos = copiar_lote(self.entrada / "a", sem_cache=False)
+        for r in rotulos:  # questaoValida velho e o contrário do que o juiz diz; o cache também diz o contrário
+            r["questaoValida"] = not run.juiz.veredito_do_rotulo(r)
+        gravar(self.entrada / "a" / "labelled-silver.jsonl", rotulos)
+        gravar(self.entrada / "a" / "features.jsonl",
+               [dict(l, invalid=not l.get("invalid", False)) for l in ler(self.entrada / "a" / "features.jsonl")])
+        estado = run.executar(["dados", "atributos"], "t1", embutir=FalsoOllama())
+        linhas = {l["itemId"]: l for l in ler(self.trab("t1") / "features.jsonl")}
+        for r in rotulos:
+            self.assertEqual(linhas[r["itemId"]]["invalid"], not run.juiz.veredito_do_rotulo(r, "completa"), r["itemId"])
+        invalidas = sum(1 for l in linhas.values() if l["invalid"])
+        self.assertEqual(estado["lotes"][0]["invalidos"], invalidas)
+        self.assertEqual((estado["regraDoRotulo"], estado["lotes"][0]["regraDoRotulo"]), ("completa", "completa"))
+
+    def test_a_nota_de_qualidade_1_deixa_a_questao_invalida(self):
+        ok = {"judgeCriteria": {c: True for c in run.juiz.CRITERIOS}, "judgeCommandAgrees": True, "judgeKeepsArea": True,
+              "judgeCopiedText": False, "judgeQuality": 3, "questaoValida": False}
+        self.assertEqual(run.rotulo_valido(ok), (True, "completa"))
+        self.assertEqual(run.rotulo_valido(dict(ok, judgeQuality=1)), (False, "completa"))
+        self.assertEqual(run.rotulo_valido(dict(ok, judgeQuality=2)), (True, "completa"))
+        self.assertEqual(run.rotulo_valido(dict(ok, judgeCopiedText=True)), (False, "completa"))
+
+    def test_sem_campos_do_juiz_vale_o_questaovalida_e_o_estado_diz_isso(self):
+        rotulos = sem_campos_do_juiz(copiar_lote(self.entrada / "a"))
+        gravar(self.entrada / "a" / "labelled-silver.jsonl", rotulos)
+        estado = run.executar(["dados", "atributos"], "t1", embutir=FalsoOllama())
+        self.assertEqual((estado["regraDoRotulo"], estado["lotes"][0]["regraDoRotulo"]), ("questaoValida", "questaoValida"))
+        self.assertEqual(estado["lotes"][0]["invalidos"], sum(1 for r in rotulos if not r["questaoValida"]))
+        invalidos = {l["itemId"]: l["invalid"] for l in ler(self.trab("t1") / "features.jsonl")}
+        self.assertEqual(invalidos, {r["itemId"]: not r["questaoValida"] for r in rotulos})
+
+    def test_lotes_com_e_sem_campos_do_juiz_ficam_marcados_como_mistos(self):
+        completo = copiar_lote(self.entrada / "a")
+        gravar(self.entrada / "b" / "labelled-silver.jsonl", sem_campos_do_juiz(completo))
+        gravar(self.entrada / "b" / "base-questions.jsonl", ler(self.entrada / "a" / "base-questions.jsonl"))
+        estado = run.executar(["dados"], "t1")
+        self.assertEqual(estado["regraDoRotulo"], "mista")
+        self.assertEqual({l["lote"]: l["regraDoRotulo"] for l in estado["lotes"]}, {"a": "completa", "b": "questaoValida"})
+
+    def test_o_lote_commitado_tem_os_numeros_da_regra_completa(self):
+        for nome, validas in (("go-sem-filtro", 38), ("python-filtrado", 276)):
+            linhas = ler(REPO / "data" / "input" / nome / "labelled-silver.jsonl")
+            self.assertEqual(sum(run.rotulo_valido(l)[0] for l in linhas), validas, nome)
+            self.assertEqual(sum(l["questaoValida"] for l in linhas), validas, nome)  # o arquivo já está na regra completa
 
     def test_dados_novos_so_calculam_os_itens_novos(self):
         copiar_lote(self.entrada / "a", bases_n=4, sem_cache=False)
@@ -325,7 +381,11 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(set(feitos), set(referencia))
         pior = max(abs(a - b) for k in referencia for a, b in zip(feitos[k]["features"], referencia[k]["features"]))
         self.assertLess(pior, 1e-9)
-        self.assertTrue(all(feitos[k]["invalid"] == referencia[k]["invalid"] for k in referencia))
+        # O silver commitado em data/silver/ foi treinado com a regra antiga (humana); o pipeline usa a completa.
+        regras = {r["itemId"]: r["judgeRules"] for n in ("go-sem-filtro", "python-filtrado")
+                  for r in ler(REPO / "data" / "input" / n / "labelled-silver.jsonl")}
+        self.assertTrue(all(referencia[k]["invalid"] == (not regras[k]["humana"]) for k in referencia))
+        self.assertTrue(all(feitos[k]["invalid"] == (not regras[k]["completa"]) for k in referencia))
 
 
 if __name__ == "__main__":

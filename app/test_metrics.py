@@ -178,6 +178,15 @@ class LotesTest(unittest.TestCase):
         self.assertEqual(lote["porArea"]["linguagens"]["comandoDiscorda"], 1)
         self.assertNotIn("natureza", lote["porArea"])
 
+    def test_regra_do_rotulo_vem_da_execucao_ou_dos_lotes(self):
+        self.assertEqual(metrics.regra_do_rotulo({"regraDoRotulo": "completa"}), "completa")
+        self.assertIsNone(metrics.regra_do_rotulo({"itens": 3}))  # execução de antes de a regra ser registrada
+        self.assertIsNone(metrics.regra_do_rotulo({"regraDoRotulo": "inventada"}))
+        self.assertEqual(metrics.regra_do_rotulo(None, [{"temJuiz": True}, {"temJuiz": True}]), "completa")
+        self.assertEqual(metrics.regra_do_rotulo(None, [{"temJuiz": False}]), "questaoValida")
+        self.assertEqual(metrics.regra_do_rotulo(None, [{"temJuiz": True}, {"temJuiz": False}]), "mista")
+        self.assertIsNone(metrics.regra_do_rotulo(None, []))
+
     def test_lote_humano_nao_tem_juiz(self):
         pasta = self.root / "input" / "lote-h"
         pasta.mkdir(parents=True)
@@ -186,6 +195,42 @@ class LotesTest(unittest.TestCase):
         (lote,) = metrics.load_lotes(self.root)
         self.assertFalse(lote["temJuiz"])
         self.assertEqual(lote["origem"], ["humano"])
+
+    def test_soma_os_lotes_num_conjunto_so(self):
+        for nome, linhas in (("lote-x", [self.item(0, "matematica", True), self.item(1, "matematica", False, concorda=False)]),
+                             ("lote-y", [self.item(2, "matematica", False, mantem=False,
+                                                   criterios={**{c: True for c in metrics.CRITERIOS}, "independente": False}),
+                                         self.item(3, "humanas", True)])):
+            pasta = self.root / "input" / nome
+            pasta.mkdir(parents=True)
+            (pasta / "labelled.jsonl").write_text("\n".join(json.dumps(x) for x in linhas), encoding="utf-8")
+        juntos = metrics.somar_lotes(metrics.load_lotes(self.root))
+        self.assertEqual((juntos["itens"], juntos["invalidos"]), (4, 2))
+        self.assertEqual(list(juntos["porArea"]), ["humanas", "matematica"])
+        mat = juntos["porArea"]["matematica"]
+        self.assertEqual((mat["itens"], mat["invalidos"], mat["comandoDiscorda"], mat["naoMantemArea"]), (3, 2, 1, 1))
+        self.assertEqual(mat["criterios"]["independente"], 1)
+
+    def test_soma_sem_lotes(self):
+        self.assertEqual(metrics.somar_lotes([]), {"itens": 0, "invalidos": 0, "porArea": {}})
+
+    def test_lote_json_da_o_nome_legivel(self):
+        pasta = self.root / "input" / "go-sem-filtro"
+        pasta.mkdir(parents=True)
+        (pasta / "labelled.jsonl").write_text(json.dumps(self.item(0, "humanas", True)), encoding="utf-8")
+        (pasta / "lote.json").write_text(json.dumps({"nome": "Gerador Go, sem filtro", "descricao": "Sem descarte."}),
+                                         encoding="utf-8")
+        (lote,) = metrics.load_lotes(self.root)
+        self.assertEqual((lote["nome"], lote["pasta"], lote["lote"], lote["descricao"]),
+                         ("Gerador Go, sem filtro", "go-sem-filtro", "go-sem-filtro", "Sem descarte."))
+
+    def test_sem_lote_json_o_nome_e_a_pasta(self):
+        pasta = self.root / "input" / "lote-x"
+        pasta.mkdir(parents=True)
+        (pasta / "labelled.jsonl").write_text(json.dumps(self.item(0, "humanas", True)), encoding="utf-8")
+        (lote,) = metrics.load_lotes(self.root)
+        self.assertEqual((lote["nome"], lote["pasta"], lote["descricao"]), ("lote-x", "lote-x", ""))
+        self.assertEqual((lote["dev"], lote["teste"]), (0, 0))
 
     def test_sem_pasta_input(self):
         self.assertEqual(metrics.load_lotes(self.root), [])
@@ -211,6 +256,72 @@ class LotesTest(unittest.TestCase):
         self.assertEqual([x["escolhido"] for x in tabela], [False, True])
         self.assertEqual((tabela[1]["logo"], tabela[1]["configuracoes"]), (0.38, 2))
         self.assertEqual(metrics.comparacao_de_modelos(None), [])
+
+
+class GanhoTest(unittest.TestCase):
+    def test_ganho_principal_em_pontos_percentuais(self):
+        filtro = {"bestOfN": {"all": {"baseQuestions": 71, "randomPickValid": 0.726, "bestPickValid": 0.817,
+                                      "bestPickGain": 0.091, "ci95": {"bestPickGain": [0.018, 0.165]}},
+                              "humanas": {"bestPickGain": 0.5}}}
+        g = metrics.ganho_principal(filtro)
+        self.assertAlmostEqual(g["pp"], 9.1)
+        self.assertEqual([round(x, 1) for x in g["ic95"]], [1.8, 16.5])
+        self.assertEqual((g["sorteio"], g["escolha"], g["bases"]), (0.726, 0.817, 71))
+
+    def test_sem_relatorio_ou_sem_escopo_all(self):
+        self.assertIsNone(metrics.ganho_principal(None))
+        self.assertIsNone(metrics.ganho_principal({"bestOfN": {"humanas": {"bestPickGain": 0.1}}}))
+        self.assertIsNone(metrics.ganho_principal({"bestOfN": {"all": {"randomPickValid": 0.5}}}))
+
+    def test_sem_intervalo(self):
+        self.assertIsNone(metrics.ganho_principal({"bestOfN": {"all": {"bestPickGain": -0.02}}})["ic95"])
+
+
+class AbasTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_sem_arquivos_nenhuma_aba_opcional(self):
+        self.assertEqual(metrics.abas_com_dados(self.root), [])
+
+    def test_arquivos_vazios_escondem_a_aba(self):
+        write(self.root, "socratic-eval.json", {})
+        write(self.root, "rag-report.json", "")
+        write(self.root, "bench.json", [])
+        write(self.root, "socratic-blind.csv", "cenario,nota_a,nota_b\n")
+        write(self.root, "labelled.jsonl", "\n\n")
+        self.assertEqual(metrics.abas_com_dados(self.root), [])
+
+    def test_cada_aba_aparece_com_seu_arquivo_na_ordem(self):
+        write(self.root, "bench.json", {"model": "x"})
+        write(self.root, "socratic-plausibility.json", {"rate": 0.7})
+        self.assertEqual(metrics.abas_com_dados(self.root), ["socratic", "bench"])
+        write(self.root, "rag-report.json", {"enem": {}})
+        (self.root / "labeling").mkdir()
+        write(self.root, "labeling/sheet-a.csv", "item_id\na\n")
+        self.assertEqual(metrics.abas_com_dados(self.root), ["socratic", "rag", "bench", "tables"])
+
+    def test_arquivo_quebrado_conta_como_presente(self):
+        write(self.root, "rag-report.json", "{not json")
+        self.assertEqual(metrics.abas_com_dados(self.root), ["rag"])
+
+    def test_amostra_tem_todas_as_abas(self):
+        sample = Path(__file__).resolve().parent / "sample"
+        self.assertEqual(metrics.abas_com_dados(sample), ["socratic", "rag", "bench", "tables"])
+        self.assertIsNotNone(metrics.ganho_principal(metrics.load_reports(sample)["filtro"]))
+
+
+class TextoNaTelaTest(unittest.TestCase):
+    def test_sem_silver(self):
+        self.assertEqual(metrics.sem_silver("rótulos silver: teste do pipeline"), "rótulos: teste do pipeline")
+        self.assertEqual(metrics.sem_silver("data/evals/enem-filtro/2026-11-24-final-silver"),
+                         "data/evals/enem-filtro/2026-11-24-final")
+        self.assertEqual(metrics.sem_silver("labelled-silver.jsonl"), "labelled.jsonl")
+        self.assertNotIn("silver", metrics.sem_silver("Silver e SILVER").lower())
 
 
 class SafeCellTest(unittest.TestCase):

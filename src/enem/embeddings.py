@@ -9,7 +9,7 @@ filtrar; `verificar` compara as duas contas em itens que já têm atributos do G
 Os vetores são float32, como no Go, e a soma dos cossenos é float64.
 
 Uso (um lote com labelled.jsonl, base-questions.jsonl e, se houver, features.jsonl):
-  python3 src/enem/embeddings.py verificar data/input/lote-14b-juiz   # confere 5 itens contra o Go
+  python3 src/enem/embeddings.py verificar data/input/go-sem-filtro   # confere 5 itens contra o Go
 """
 
 import argparse

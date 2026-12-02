@@ -9,14 +9,20 @@ resposta_unica), mais a concordância do comando, a habilidade da área e a nota
 Cópia do texto-base é checada em código, não pelo modelo. Os rótulos continuam silver: só testam
 o pipeline, nunca são resultado e nunca se misturam com os rótulos humanos (ADR 0015).
 
+O rótulo que o classificador aprende é a regra `completa` (ADR 0019): válida só se os quatro critérios, a
+concordância do comando, a habilidade da área e a ausência de cópia valem e a nota de qualidade é 2 ou 3.
+`humana` (só os quatro critérios) e `estrita` (sem a nota) continuam disponíveis e ficam gravadas em
+`judgeRules`. A regra mora em `aplicar_regra`: o pipeline (src/pipeline/run.py) usa a mesma função.
+
 Os prompts de geração (src/geracao/prompts.py) não mudam; este texto é só do juiz.
 
 Passos (a chave vem do ambiente ou do .env, nunca é impressa; --provedor opencode usa OPENCODE_KEY,
 o plano OpenCode Go; o padrão é OPENROUTER_API_KEY):
   python3 src/enem/juiz.py rotular --modelo hy4-flash-free --provedor opencode --itens labelled-silver.jsonl \
-      --base base-questions.jsonl --saida data/input/lote-14b-juiz
+      --base base-questions.jsonl --saida data/input/go-sem-filtro
+  python3 src/enem/juiz.py reaplicar data/input/go-sem-filtro --regra completa   # sem API, a partir de judgements.jsonl
   python3 src/enem/juiz.py atributos --atributos features-do-lote.jsonl \
-      --rotulados data/input/lote-14b-juiz/labelled-silver.jsonl --saida data/input/lote-14b-juiz/features.jsonl
+      --rotulados data/input/go-sem-filtro/labelled-silver.jsonl --saida data/input/go-sem-filtro/features.jsonl
 """
 
 import argparse
@@ -32,7 +38,10 @@ import texto  # noqa: E402
 LETRAS = "ABCDE"
 CRITERIOS = ("consistente_gabarito", "mesmo_conteudo", "independente", "resposta_unica")
 SEMENTE = 20261020
-REGRAS = ("humana", "estrita")  # humana: só os quatro critérios das pessoas; estrita: + comando, área e cópia
+# humana: só os quatro critérios das pessoas; estrita: + comando, área e cópia; completa: + nota de qualidade >= 2
+REGRAS = ("humana", "estrita", "completa")
+REGRA_PADRAO = "completa"
+QUALIDADE_MINIMA = 2  # na regra completa; a nota 1 é "não serve"
 
 INSTRUCOES_JUIZ = """Você é um revisor rigoroso de itens do ENEM. Duas pessoas rotulam questões derivadas às cegas com os critérios abaixo, e você aplica os mesmos critérios. Um critério só vale 1 (verdadeiro) quando você tem certeza; na dúvida, 0. Uma alternativa defensável também conta como correta. Não seja generoso: itens gerados por modelo costumam ter falhas sutis.
 O documento traz a questão-base (texto-base, alternativas e gabarito) e a questão derivada: o comando, as cinco alternativas e o gabarito que o modelo marcou. A derivada é mostrada com o mesmo texto-base da questão-base.
@@ -111,24 +120,52 @@ def decidir(veredito, chave, copiou):
     corretas = sorted(j["letra"] for j in julgamentos if j.get("correta") is True)
     criterios = {c: veredito[c] for c in CRITERIOS[:3]}
     criterios["resposta_unica"] = corretas == [chave]  # exatamente uma correta e é a marcada
-    passa = (all(criterios.values()) and veredito["concorda_com_comando"] and veredito["mantem_a_area"]
-             and not copiou)
+    # como na rotulagem humana: qualquer critério 0 força a nota 1
+    qualidade = veredito["qualidade"] if all(criterios.values()) else 1
+    passa = aplicar_regra(criterios, veredito["concorda_com_comando"], veredito["mantem_a_area"], copiou, qualidade)
     return {"criterios": criterios, "concordaComComando": veredito["concorda_com_comando"],
             "mantemAArea": veredito["mantem_a_area"], "copiaTexto": copiou, "corretas": corretas,
-            # como na rotulagem humana: qualquer critério 0 força a nota 1
-            "qualidade": veredito["qualidade"] if all(criterios.values()) else 1,
-            "passes": passa, "motivo": veredito.get("motivo", "")}
+            "qualidade": qualidade, "passes": passa, "motivo": veredito.get("motivo", "")}
 
 
-def aprovado(linha, regra="humana"):
-    """Veredito da linha sob a regra pedida; None quando o item não foi julgado (erro).
-    Recalcula a partir das evidências guardadas, então a mesma rodada serve às duas regras."""
-    if linha.get("erro") or "criterios" not in linha:
-        return None
-    base = all(linha["criterios"].values())
+def aplicar_regra(criterios, concorda_com_comando, mantem_a_area, copia_texto, qualidade, regra=REGRA_PADRAO):
+    """A regra do rótulo sobre os campos do veredito. É o único lugar onde ela está escrita: o juiz, o
+    pipeline chamam esta função, então o rótulo nunca diverge entre eles."""
+    if regra not in REGRAS:
+        raise ValueError(f"regra desconhecida: {regra!r} (use {', '.join(REGRAS)})")
+    base = all(criterios.values())
     if regra == "humana":
         return base
-    return base and linha["concordaComComando"] and linha["mantemAArea"] and not linha["copiaTexto"]
+    estrita = base and bool(concorda_com_comando) and bool(mantem_a_area) and not copia_texto
+    if regra == "estrita":
+        return estrita
+    return estrita and qualidade is not None and qualidade >= QUALIDADE_MINIMA
+
+
+def aprovado(linha, regra=REGRA_PADRAO):
+    """Veredito da linha de judgements.jsonl sob a regra pedida; None quando o item não foi julgado (erro).
+    Recalcula a partir das evidências guardadas, então a mesma rodada serve a todas as regras."""
+    if linha.get("erro") or "criterios" not in linha:
+        return None
+    return aplicar_regra(linha["criterios"], linha["concordaComComando"], linha["mantemAArea"],
+                         linha["copiaTexto"], linha["qualidade"], regra)
+
+
+CAMPOS_DO_JUIZ = ("judgeCriteria", "judgeCommandAgrees", "judgeKeepsArea", "judgeCopiedText", "judgeQuality")
+
+
+def tem_campos_do_juiz(rotulo):
+    """True quando a linha de labelled*.jsonl traz tudo o que a regra completa precisa."""
+    return all(rotulo.get(c) is not None for c in CAMPOS_DO_JUIZ)
+
+
+def veredito_do_rotulo(rotulo, regra=REGRA_PADRAO):
+    """Veredito de uma linha de labelled*.jsonl a partir dos campos do juiz (judgeCriteria, ...).
+    None quando a linha não os traz (rótulo humano sem as colunas extras, outro lote): quem chama usa questaoValida."""
+    if not tem_campos_do_juiz(rotulo):
+        return None
+    return aplicar_regra(rotulo["judgeCriteria"], rotulo["judgeCommandAgrees"], rotulo["judgeKeepsArea"],
+                         rotulo["judgeCopiedText"], rotulo["judgeQuality"], regra)
 
 
 def julgar_item(completador, item, base):
@@ -154,16 +191,17 @@ def julgar_todos(completador, modelo, itens, bases, repeticao, trabalhadores=8):
 
 # ---------------------------------------------------------------- rotular
 
-def rotular(itens, julgamentos, modelo, regra="humana"):
+def rotular(itens, julgamentos, modelo=None, regra=REGRA_PADRAO):
     """labelled-silver com o veredito do juiz; itens sem veredito válido ficam de fora.
-    questaoValida segue a regra pedida; as duas ficam gravadas (judgeRules)."""
+    questaoValida segue a regra pedida; todas as regras ficam gravadas (judgeRules).
+    Sem `modelo`, cada item mantém o verifier que já tinha (reaplicar a regra a um lote já julgado)."""
     por_id = {j["itemId"]: j for j in julgamentos if aprovado(j, regra) is not None}
     saida = []
     for item in itens:
         j = por_id.get(item["itemId"])
         if j is None:
             continue
-        saida.append(dict(item, questaoValida=bool(aprovado(j, regra)), labelSource="silver", verifier=modelo,
+        saida.append(dict(item, questaoValida=bool(aprovado(j, regra)), labelSource="silver", verifier=modelo or item.get("verifier"),
                           judgeRule=regra, judgeRules={r: aprovado(j, r) for r in REGRAS},
                           judgeCriteria=j["criterios"], judgeQuality=j["qualidade"], judgeCopiedText=j["copiaTexto"],
                           judgeCommandAgrees=j["concordaComComando"], judgeKeepsArea=j["mantemAArea"]))
@@ -197,10 +235,23 @@ def _cmd_rotular(args):
     gravar_jsonl(saida / "labelled-silver.jsonl", novos)
     (saida / "base-questions.jsonl").write_bytes(Path(args.base).read_bytes())
     validas = sum(1 for n in novos if n["questaoValida"])
-    estritas = sum(1 for n in novos if n["judgeRules"]["estrita"])
+    por_regra = ", ".join(f"{sum(1 for n in novos if n['judgeRules'][r])} pela {r}" for r in REGRAS if r != args.regra)
     print(f"{len(novos)}/{len(itens)} itens com veredito de {args.modelo}; {validas} válidos ({validas / max(len(novos), 1):.0%}) "
-          f"pela regra {args.regra}; {estritas} pela estrita; em {saida}")
+          f"pela regra {args.regra}; {por_regra}; em {saida}")
     print("aviso: rótulos silver só testam o pipeline; não são resultado do projeto", file=sys.stderr)
+
+
+def _cmd_reaplicar(args):
+    """Reaplica a regra aos vereditos já guardados (judgements.jsonl): sem chamar o juiz nem a API."""
+    pasta = args.lote
+    itens, julgamentos = ler_jsonl(pasta / "labelled-silver.jsonl"), ler_jsonl(pasta / "judgements.jsonl")
+    novos = rotular(itens, julgamentos, None, args.regra)
+    if len(novos) != len(itens):
+        sys.exit(f"{len(itens) - len(novos)} itens de {pasta} não têm veredito em judgements.jsonl; "
+                 "nada foi gravado (use `rotular` para julgá-los)")
+    gravar_jsonl(pasta / "labelled-silver.jsonl", novos)
+    validas = sum(1 for n in novos if n["questaoValida"])
+    print(f"{pasta.name}: {validas} válidos de {len(novos)} ({validas / max(len(novos), 1):.0%}) pela regra {args.regra}")
 
 
 def _cmd_atributos(args):
@@ -221,13 +272,16 @@ def main(argv=None):
     p.add_argument("--env", default=None, help="arquivo .env com a chave (padrao: .env da raiz)")
     p.add_argument("--trabalhadores", type=int, default=8)
     p.add_argument("--provedor", choices=("openrouter", "opencode"), default="openrouter")
-    p.add_argument("--regra", choices=REGRAS, default="humana")
+    p.add_argument("--regra", choices=REGRAS, default=REGRA_PADRAO)
+    r = sub.add_parser("reaplicar", help="reescreve questaoValida e judgeRule(s) de um lote a partir do judgements.jsonl, sem API")
+    r.add_argument("lote", type=Path, help="pasta com labelled-silver.jsonl e judgements.jsonl")
+    r.add_argument("--regra", choices=REGRAS, default=REGRA_PADRAO)
     a = sub.add_parser("atributos", help="troca os rótulos de um features.jsonl pelos do juiz, sem recalcular embeddings")
     a.add_argument("--atributos", type=Path, required=True, help="features.jsonl do lote")
     a.add_argument("--rotulados", type=Path, required=True, help="labelled-silver.jsonl do juiz")
     a.add_argument("--saida", type=Path, required=True)
     args = ap.parse_args(argv)
-    {"rotular": _cmd_rotular, "atributos": _cmd_atributos}[args.cmd](args)
+    {"rotular": _cmd_rotular, "reaplicar": _cmd_reaplicar, "atributos": _cmd_atributos}[args.cmd](args)
 
 
 if __name__ == "__main__":

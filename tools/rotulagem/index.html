@@ -76,6 +76,7 @@
   <span class="pill" id="filename"></span>
   <span class="pill" id="progress">sem arquivo</span>
   <span class="pill" id="savestate"></span>
+  <label class="sw" title="Adiciona as colunas concorda_com_comando, nao_copia_texto e mantem_a_area ao CSV."><input type="checkbox" id="useExtra" checked> perguntas extras (comando, cópia, área)</label>
   <label class="sw" title="Adiciona a coluna qualidade (1 a 3) ao CSV."><input type="checkbox" id="useQuality" checked> nota de qualidade (1–3)</label>
   <button id="btnDownload" class="hidden">Baixar CSV</button>
   <button id="btnOpen">Trocar arquivo</button>
@@ -85,10 +86,10 @@
   <section id="welcome">
     <h2>Rotular as questões derivadas</h2>
     <p>Abra o seu CSV (<b>pilot-a.csv</b> ou <b>sheet-a.csv</b> para a pessoa 1, <b>pilot-b.csv</b> ou <b>sheet-b.csv</b> para a pessoa 2).
-       Você vê uma questão por vez e responde sim ou não a quatro critérios. O app salva no mesmo arquivo a cada resposta.</p>
+       Você vê uma questão por vez e responde sim ou não a sete perguntas (os quatro critérios e três perguntas extras) e dá uma nota de 1 a 3. O app salva no mesmo arquivo a cada resposta.</p>
     <div id="drop">
       <button class="big" id="btnFolder">Escolher a pasta dos CSVs</button>
-      <p>Mostra todos os arquivos da pasta (por exemplo <code>lote-14b</code>) com o andamento de cada um, e você clica no que quer preencher.</p>
+      <p>Mostra todos os arquivos da pasta (por exemplo <code>lote-py</code>) com o andamento de cada um, e você clica no que quer preencher.</p>
       <p><button id="btnOpen2">Ou abrir um arquivo CSV só</button> (também dá para arrastá-lo para cá)</p>
     </div>
     <div id="files" class="hidden"></div>
@@ -126,7 +127,7 @@
     </nav>
     <div class="keys">
       Teclas: <kbd>S</kbd>/<kbd>1</kbd> sim, <kbd>N</kbd>/<kbd>0</kbd> não (responde o critério destacado e avança),
-      <kbd>↑</kbd><kbd>↓</kbd> trocar de critério, <kbd>←</kbd><kbd>→</kbd> trocar de questão, <kbd>Backspace</kbd> limpar o critério,
+      <kbd>↑</kbd><kbd>↓</kbd> trocar de pergunta, <kbd>←</kbd><kbd>→</kbd> trocar de questão, <kbd>Backspace</kbd> limpar o critério,
       <kbd>P</kbd> próxima pendente. Nota de qualidade: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.
     </div>
   </section>
@@ -144,10 +145,20 @@ const CRIT = [
   ["resposta_unica", "Resposta única",
    "Exatamente uma alternativa está correta e é a marcada pelo modelo."],
 ];
+// Perguntas extras: o mesmo que o juiz da IA responde. 1 = sim (está bem), 0 = não. As colunas são opcionais no CSV.
+const EXTRA = [
+  ["concorda_com_comando", "Comando e alternativas combinam",
+   "O comando é uma frase completa (nada cortado no meio) e todas as cinco alternativas o completam sem ajuste."],
+  ["nao_copia_texto", "Não copia o texto-base",
+   "As alternativas não repetem trechos do texto de apoio: a resposta não se acha só copiando o texto."],
+  ["mantem_a_area", "Ainda exige a habilidade da área",
+   "Em Matemática e Ciências da Natureza, pede cálculo ou um conceito, não só ler o enunciado. Nas outras áreas, pede interpretar o texto."],
+];
+const ALLBIN = CRIT.concat(EXTRA);
 const Q = "qualidade";
-const QDESC = "Eu colocaria isso numa prova? 3 = como está, 2 = com um ajuste, 1 = descartar. Qualquer 0 acima vale nota 1.";
+const QDESC = "Eu colocaria isso numa prova? 3 = como está, 2 = com um ajuste, 1 = descartar. Um Não em qualquer dos quatro primeiros critérios vale nota 1.";
 
-const S = { header: [], rows: [], i: 0, cur: 0, fileName: "", handle: null, dirty: false, useQ: true };
+const S = { header: [], rows: [], i: 0, cur: 0, fileName: "", handle: null, dirty: false, useQ: true, useX: true };
 const $ = id => document.getElementById(id);
 
 // ---------- CSV ----------
@@ -178,6 +189,7 @@ function toCSV() {
 }
 function outCols() {
   const c = S.header.slice();
+  if (S.useX) EXTRA.forEach(([k]) => { if (!c.includes(k)) c.push(k); });
   if (S.useQ && !c.includes(Q)) c.push(Q);
   return c;
 }
@@ -194,7 +206,8 @@ function normBin(v) {
 function hasZero(r) { return CRIT.some(([k]) => r[k] === "0"); }
 function qualOf(r) { return hasZero(r) ? "1" : (r[Q] || ""); }
 function binDone(r) { return CRIT.every(([k]) => r[k] === "0" || r[k] === "1"); }
-function done(r) { return binDone(r) && (!S.useQ || qualOf(r) !== ""); }
+function extraDone(r) { return EXTRA.every(([k]) => r[k] === "0" || r[k] === "1"); }
+function done(r) { return binDone(r) && (!S.useX || extraDone(r)) && (!S.useQ || qualOf(r) !== ""); }
 
 // ---------- carregar ----------
 function load(text, name, handle) {
@@ -205,11 +218,12 @@ function load(text, name, handle) {
   if (miss.length) return alert("Este CSV não parece uma planilha de rotulagem. Faltam as colunas: " + miss.join(", "));
   S.header = h;
   S.rows = t.slice(1).map(a => { const o = {}; h.forEach((c, k) => o[c] = a[k] ?? ""); return o; });
-  S.rows.forEach(r => { CRIT.forEach(([k]) => r[k] = normBin(r[k])); });
+  S.rows.forEach(r => { ALLBIN.forEach(([k]) => r[k] = normBin(r[k])); });
   S.fileName = name; S.handle = handle || null; S.dirty = false;
   const hasQ = h.includes(Q);
   S.useQ = hasQ || S.useQ;
   $("useQuality").checked = S.useQ;
+  S.useX = true; $("useExtra").checked = true; // planilhas antigas ganham as colunas extras ao salvar
   S.rows.forEach(r => { if (hasQ) { const v = (r[Q] || "").trim(); r[Q] = ["1", "2", "3"].includes(v) ? v : ""; } else r[Q] = ""; });
   // restaurar rascunho do navegador se for mais novo que o arquivo
   restoreDraft();
@@ -221,14 +235,14 @@ function load(text, name, handle) {
   render(); setSave(S.handle ? "salvando direto no arquivo" : "sem acesso ao arquivo: use Baixar CSV", true);
 }
 function draftKey() { return "rotulagem:" + S.fileName + ":" + S.rows.length + ":" + (S.rows[0] && S.rows[0].item_id); }
-function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify({ t: Date.now(), q: S.useQ, v: S.rows.map(r => [...CRIT.map(c => r[c[0]]), r[Q]]) })); } catch (e) {} }
+function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify({ t: Date.now(), q: S.useQ, v: S.rows.map(r => [...CRIT.map(c => r[c[0]]), r[Q], ...EXTRA.map(c => r[c[0]])]) })); } catch (e) {} }
 function restoreDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(draftKey()) || "null"); if (!d) return;
     const fileCount = S.rows.filter(binDone).length;
     const draftCount = d.v.filter(v => v.slice(0, 4).every(x => x === "0" || x === "1")).length;
     if (draftCount > fileCount && confirm("Há um rascunho salvo neste navegador com mais respostas (" + draftCount + ") que o arquivo (" + fileCount + "). Recuperar?")) {
-      d.v.forEach((v, k) => { CRIT.forEach((c, j) => S.rows[k][c[0]] = v[j]); S.rows[k][Q] = v[4] || ""; });
+      d.v.forEach((v, k) => { CRIT.forEach((c, j) => S.rows[k][c[0]] = v[j]); S.rows[k][Q] = v[4] || ""; EXTRA.forEach((c, j) => S.rows[k][c[0]] = v[5 + j] || ""); });
       if (d.q) { S.useQ = true; $("useQuality").checked = true; }
       S.dirty = true; scheduleSave();
     }
@@ -256,7 +270,7 @@ function download() {
 window.addEventListener("beforeunload", e => { if (S.dirty && !S.handle) { e.preventDefault(); e.returnValue = ""; } });
 
 // ---------- render ----------
-function fields() { return CRIT.map(c => c[0]).concat(S.useQ ? [Q] : []); }
+function fields() { return CRIT.map(c => c[0]).concat(S.useX ? EXTRA.map(c => c[0]) : [], S.useQ ? [Q] : []); }
 function firstOpenField(r) {
   const f = fields();
   for (let k = 0; k < f.length; k++) { if (f[k] === Q ? (!hasZero(r) && !r[Q]) : !r[f[k]]) return k; }
@@ -305,9 +319,10 @@ function renderCrit(r) {
     const isQ = k === Q;
     const row = document.createElement("div"); row.className = "row" + (idx === S.cur ? " cur" : "") + (isQ ? " opt" : "");
     const left = document.createElement("div");
-    const nm = document.createElement("div"); nm.className = "name"; nm.textContent = isQ ? "Qualidade" : CRIT.find(c => c[0] === k)[1];
+    const nm = document.createElement("div"); nm.className = "name"; const meta = isQ ? null : ALLBIN.find(c => c[0] === k);
+    nm.textContent = isQ ? "Qualidade" : meta[1];
     if (isQ) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "1 a 3"; nm.appendChild(t); }
-    const ds = document.createElement("div"); ds.className = "desc"; ds.textContent = isQ ? QDESC : CRIT.find(c => c[0] === k)[2];
+    const ds = document.createElement("div"); ds.className = "desc"; ds.textContent = isQ ? QDESC : meta[2];
     left.append(nm, ds);
     const b = document.createElement("div"); b.className = "btns";
     const opts = isQ ? [["1", "1 descartar"], ["2", "2 ajustar"], ["3", "3 pronta"]] : [["1", "Sim"], ["0", "Não"]];
@@ -437,6 +452,7 @@ $("btnOpen2").onclick = openPicker;
 $("btnDownload").onclick = download;
 $("prev").onclick = () => go(S.i - 1); $("next").onclick = () => go(S.i + 1); $("nextPending").onclick = nextPending;
 $("goto").onchange = e => go(parseInt(e.target.value, 10) - 1 || 0);
+$("useExtra").onchange = e => { S.useX = e.target.checked; S.cur = Math.min(S.cur, fields().length - 1); scheduleSave(); render(); };
 $("useQuality").onchange = e => { S.useQ = e.target.checked; S.cur = Math.min(S.cur, fields().length - 1); scheduleSave(); render(); };
 const drop = $("drop");
 ["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
