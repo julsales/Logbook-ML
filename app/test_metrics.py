@@ -187,6 +187,42 @@ class LotesTest(unittest.TestCase):
         self.assertFalse(lote["temJuiz"])
         self.assertEqual(lote["origem"], ["humano"])
 
+    def test_soma_os_lotes_num_conjunto_so(self):
+        for nome, linhas in (("lote-x", [self.item(0, "matematica", True), self.item(1, "matematica", False, concorda=False)]),
+                             ("lote-y", [self.item(2, "matematica", False, mantem=False,
+                                                   criterios={**{c: True for c in metrics.CRITERIOS}, "independente": False}),
+                                         self.item(3, "humanas", True)])):
+            pasta = self.root / "input" / nome
+            pasta.mkdir(parents=True)
+            (pasta / "labelled.jsonl").write_text("\n".join(json.dumps(x) for x in linhas), encoding="utf-8")
+        juntos = metrics.somar_lotes(metrics.load_lotes(self.root))
+        self.assertEqual((juntos["itens"], juntos["invalidos"]), (4, 2))
+        self.assertEqual(list(juntos["porArea"]), ["humanas", "matematica"])
+        mat = juntos["porArea"]["matematica"]
+        self.assertEqual((mat["itens"], mat["invalidos"], mat["comandoDiscorda"], mat["naoMantemArea"]), (3, 2, 1, 1))
+        self.assertEqual(mat["criterios"]["independente"], 1)
+
+    def test_soma_sem_lotes(self):
+        self.assertEqual(metrics.somar_lotes([]), {"itens": 0, "invalidos": 0, "porArea": {}})
+
+    def test_lote_json_da_o_nome_legivel(self):
+        pasta = self.root / "input" / "go-sem-filtro"
+        pasta.mkdir(parents=True)
+        (pasta / "labelled.jsonl").write_text(json.dumps(self.item(0, "humanas", True)), encoding="utf-8")
+        (pasta / "lote.json").write_text(json.dumps({"nome": "Gerador Go, sem filtro", "descricao": "Sem descarte."}),
+                                         encoding="utf-8")
+        (lote,) = metrics.load_lotes(self.root)
+        self.assertEqual((lote["nome"], lote["pasta"], lote["lote"], lote["descricao"]),
+                         ("Gerador Go, sem filtro", "go-sem-filtro", "go-sem-filtro", "Sem descarte."))
+
+    def test_sem_lote_json_o_nome_e_a_pasta(self):
+        pasta = self.root / "input" / "lote-x"
+        pasta.mkdir(parents=True)
+        (pasta / "labelled.jsonl").write_text(json.dumps(self.item(0, "humanas", True)), encoding="utf-8")
+        (lote,) = metrics.load_lotes(self.root)
+        self.assertEqual((lote["nome"], lote["pasta"], lote["descricao"]), ("lote-x", "lote-x", ""))
+        self.assertEqual((lote["dev"], lote["teste"]), (0, 0))
+
     def test_sem_pasta_input(self):
         self.assertEqual(metrics.load_lotes(self.root), [])
 
