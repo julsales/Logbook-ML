@@ -7,7 +7,7 @@ docker compose up --build dashboard   # da raiz do repositório; abre em http://
 Sem Docker: `pip install -r requirements.txt && streamlit run app.py` (lê `../data`, ou `DATA_ROOT`).
 
 - Quatro abas, cada uma abrindo com a pergunta que responde:
-  - **Dados**: de onde vêm as questões e o que o juiz rejeitou (lotes de `data/input/`, questões por área, critérios reprovados, rotulagem humana).
+  - **Dados**: de onde vêm as questões e o que o juiz rejeitou (lotes de `data/input/`, questões por área, critérios reprovados, a regra que define uma questão inválida, rotulagem humana).
   - **Treino**: como o modelo foi escolhido (baselines × modelos, busca de hiperparâmetros, modelo escolhido e registro).
   - **Ganho**: se o modelo ajuda (com e sem o modelo e Best-of-N contra sorteio de `filtro-eval.json`, com o ganho em pontos percentuais no topo).
   - **Produção**: o que está rodando agora (execução atual do pipeline, passos de `pipeline-status.json` e `pipeline-run.json`, serviços e inferências da API).

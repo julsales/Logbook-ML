@@ -194,6 +194,9 @@ def tab_dados() -> None:
             ("Inválidas", f"{invalidos / total:.0%}" if total else "—",
              f"{invalidos} de {total}: é a classe que o modelo aprende a barrar"),
         ]), unsafe_allow_html=True)
+        regra = metrics.regra_do_rotulo(R["pipeline"], lotes)
+        if regra:
+            st.caption("**Quando uma questão conta como inválida.** " + metrics.REGRAS_DO_ROTULO[regra])
         st.dataframe(pd.DataFrame([{
             "Lote": l["lote"], "Questões": l["itens"], "Questões-base": l["bases"],
             "Inválidas": f"{l['invalidos']} ({l['taxaInvalidos']:.0%})",
@@ -230,7 +233,8 @@ def tab_dados() -> None:
                         name=l["lote"], marker_color=CAT[i % len(CAT)],
                         hovertemplate="%{x}<br>reprovado em %{y:.0%} das questões<extra>" + l["lote"] + "</extra>")
         show(fig_base(fig, "Critérios em que o juiz reprovou (parte das questões do lote)", pct=True, height=300))
-        st.caption("Os quatro critérios são os mesmos das planilhas das pessoas. Um item é inválido se falha em algum.")
+        st.caption("Estes quatro critérios são os mesmos das planilhas das pessoas. O juiz também confere comando, habilidade "
+                   "da área, cópia do texto-base e dá uma nota de qualidade; a regra completa está no começo desta aba.")
         manter = [(l["lote"], a, v) for l in juizados for a, v in l["porArea"].items()
                   if a in ("matematica", "natureza")]
         if manter:
@@ -513,6 +517,9 @@ def tab_producao() -> None:
                                     "Segundos": s["segundos"]} for s in steps]), hide_index=True, use_container_width=True)
         st.caption(f"Dados lidos de `{metrics.sem_silver(run.get('entrada', 'data/input'))}`. Para treinar com outros dados, troque os arquivos "
                    "dessa pasta e rode o pipeline de novo; este painel muda junto.")
+        regra = metrics.regra_do_rotulo(run)
+        if regra:
+            st.caption("**O que o modelo aprendeu a barrar.** " + metrics.REGRAS_DO_ROTULO[regra])
     st.markdown("#### Serviços")
     cols = st.columns(2)
     for col, (nome, url, caminho) in zip(cols, (("API de inferência", servicos.api_url(), "/health"),

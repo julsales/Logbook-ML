@@ -379,6 +379,35 @@ CRITERIOS = {
 }
 
 
+# O que "inválida" quer dizer em cada execução, em português simples. A chave vem do pipeline-run.json
+# (regraDoRotulo; a regra em si está em src/enem/juiz.py e no ADR 0019).
+REGRAS_DO_ROTULO = {
+    "completa": ("Uma questão é válida só se o juiz confirma tudo isto: o gabarito está certo e é a única resposta certa, "
+                 "ela trata do mesmo conteúdo do original, se resolve sozinha, o comando é uma frase completa que todas as "
+                 "alternativas completam, ainda exige a habilidade da área e não copia o texto-base; e a nota de qualidade "
+                 "que o juiz dá (de 1 a 3) é 2 ou 3. Falhou em qualquer ponto, ou nota 1, a questão é inválida."),
+    "estrita": ("Uma questão é válida só se o juiz confirma os quatro critérios das planilhas das pessoas, o comando completo, "
+                "a habilidade da área e a ausência de cópia do texto-base. A nota de qualidade não entra."),
+    "humana": ("Uma questão é válida só se o juiz confirma os quatro critérios das planilhas das pessoas: gabarito certo, "
+               "mesmo conteúdo, resolve sozinha e uma só resposta certa. O resto do que o juiz observa não entra."),
+    "questaoValida": ("Cada lote já traz o veredito pronto de cada questão (válida ou inválida) e o pipeline usa esse "
+                      "veredito como está."),
+    "mista": ("Alguns lotes trazem a avaliação completa do juiz e outros só o veredito pronto de cada questão; o pipeline "
+              "usa a avaliação completa quando ela existe e o veredito pronto nos demais."),
+}
+
+
+def regra_do_rotulo(run: Optional[dict], lotes: Optional[list[dict]] = None) -> Optional[str]:
+    """A chave da regra que definiu as inválidas: a da última execução; sem execução, a que o pipeline usaria
+    para esses lotes. None quando não dá para saber (execução de antes de a regra ser registrada)."""
+    if run:
+        return run.get("regraDoRotulo") if run.get("regraDoRotulo") in REGRAS_DO_ROTULO else None
+    if not lotes:
+        return None
+    com_juiz = {bool(l.get("temJuiz")) for l in lotes}
+    return "completa" if com_juiz == {True} else "questaoValida" if com_juiz == {False} else "mista"
+
+
 def _verdadeiro(valor: Any) -> bool:
     return valor is True or str(valor).strip().lower() in ("true", "1", "sim")
 

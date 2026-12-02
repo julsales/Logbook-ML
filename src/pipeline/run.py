@@ -6,7 +6,9 @@
 
 Passos, nesta ordem (`--passo NOME` roda um só; o Airflow usa isso, uma tarefa por passo):
 
-  dados       lê e confere os lotes de data/input/ (cada pasta com labelled.jsonl e base-questions.jsonl)
+  dados       lê e confere os lotes de data/input/ (cada pasta com labelled.jsonl e base-questions.jsonl) e
+              define quem é inválida: a regra `completa` do juiz (src/enem/juiz.py) quando a linha traz os campos
+              dele, senão o questaoValida da linha
   atributos   os 8 atributos de embedding (Ollama; só dos itens novos) e os 34 lexicais -> data/features.jsonl
   treino      baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out, teste 2024 -> validity-*.json
   filtro      avaliação com e sem o modelo e Best-of-N -> filtro-eval.json
@@ -41,6 +43,8 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 for sub in ("src", "src/enem", "src/mlflow", "src/geracao", "dags"):
     sys.path.insert(0, str(RAIZ / sub))
+
+import juiz  # noqa: E402 - a regra do rótulo mora lá (ADR 0019)
 
 PASSOS = ("dados", "atributos", "treino", "filtro", "mlflow", "registro", "publicar", "inferencia")
 PUBLICADOS = ("features.jsonl", "feature-names.txt", "validity-report.json", "validity-model.json", "enem-eval.json",
@@ -151,9 +155,30 @@ def rotulos_do_lote(lote):
     return linhas
 
 
+# O estado guarda só a chave da regra; o painel (app/metrics.py) a traduz em texto simples.
+FONTE_DO_ROTULO = "questaoValida"  # a linha não traz os campos do juiz: vale o que o lote já diz
+
+
+def rotulo_valido(rotulo, regra=juiz.REGRA_PADRAO):
+    """(válida, de onde veio) para uma linha de labelled*.jsonl: a regra do juiz sobre os campos do veredito
+    quando a linha os traz; senão `questaoValida` da linha (rótulo humano sem as colunas extras, outro lote).
+    O rótulo nunca vem do cache de atributos."""
+    veredito = juiz.veredito_do_rotulo(rotulo, regra)
+    if veredito is None:
+        return bool(rotulo["questaoValida"]), FONTE_DO_ROTULO
+    return veredito, regra
+
+
+def resumo_do_rotulo(linhas, regra=juiz.REGRA_PADRAO):
+    """Qual regra definiu as questões inválidas de um lote: o nome da regra, `questaoValida` ou `mista`."""
+    fontes = {rotulo_valido(l, regra)[1] for l in linhas}
+    return fontes.pop() if len(fontes) == 1 else ("mista" if fontes else FONTE_DO_ROTULO)
+
+
 def passo_dados(ctx):
     lotes = descobrir(ctx["entrada"])
     todas, resumo = [], []
+    regras = set()
     for l in lotes:
         linhas = rotulos_do_lote(l)
         todas += linhas
@@ -161,16 +186,19 @@ def passo_dados(ctx):
         sem_base = sorted({x["baseId"] for x in linhas} - bases)
         if sem_base:
             raise ErroDePipeline(f"lote {l.nome}: questões-base fora de base-questions.jsonl: {', '.join(sem_base[:3])}")
-        invalidas = sum(1 for x in linhas if not x["questaoValida"])
-        resumo.append({"lote": l.nome, "itens": len(linhas), "invalidos": invalidas,
+        invalidas = sum(1 for x in linhas if not rotulo_valido(x)[0])
+        regra_do_lote = resumo_do_rotulo(linhas)
+        regras.add(regra_do_lote)
+        resumo.append({"lote": l.nome, "itens": len(linhas), "invalidos": invalidas, "regraDoRotulo": regra_do_lote,
                        "labelsSha256": sha256(l.rotulos)[:16], "baseSha256": sha256(l.bases)[:16]})
-        print(f"  {l.nome}: {len(linhas)} itens ({invalidas} inválidos), "
+        print(f"  {l.nome}: {len(linhas)} itens ({invalidas} inválidos, regra {regra_do_lote}), "
               f"{sum(1 for x in linhas if x['split'] == 'test')} no teste")
     origem = origem_dos_rotulos(todas)
     for sp in ("dev", "test"):
         if not any(x["split"] == sp for x in todas):
             raise ErroDePipeline(f"nenhum item com split {sp}: o treino precisa dos dois (dev e test)")
     ctx["estado"].update({"lotes": resumo, "labelSource": origem, "itens": len(todas),
+                          "regraDoRotulo": regras.pop() if len(regras) == 1 else "mista",
                           "entrada": str(ctx["entrada"])})
     if origem == "silver":
         print("  rótulos silver: teste do pipeline, o resultado não é do projeto (ADR 0015)")
@@ -181,7 +209,7 @@ def passo_dados(ctx):
 
 def linha_de_atributos(rotulo, features8, lote):
     return {"itemId": rotulo["itemId"], "baseId": rotulo["baseId"], "split": rotulo["split"], "area": rotulo["area"],
-            "model": rotulo.get("model", ""), "features": features8, "invalid": not rotulo["questaoValida"],
+            "model": rotulo.get("model", ""), "features": features8, "invalid": not rotulo_valido(rotulo)[0],
             "labelSource": rotulo.get("labelSource") or "human", "lote": lote}
 
 
@@ -209,7 +237,7 @@ def passo_atributos(ctx):
                 {"itemId": r["itemId"], "baseId": r["baseId"], "split": r["split"], "area": r["area"],
                  "model": r.get("model", ""), "features": completos[r["itemId"]], "textSha": atuais[r["itemId"]]}
                 for r in rotulos if r["itemId"] in refeitos])
-        # `invalid` vem sempre do rótulo atual, nunca do cache: re-rotular um item não exige recalcular nada.
+        # `invalid` vem sempre do rótulo atual (a regra do juiz sobre os campos da linha), nunca do cache.
         linhas = [linha_de_atributos(r, completos[r["itemId"]], lote.nome) for r in rotulos]
         saida += lexicais.aumentar(linhas, rotulos, bases, lote.nome)
         print(f"  {lote.nome}: {len(rotulos)} itens, {novos} com atributos de embedding calculados agora")
@@ -248,7 +276,7 @@ def passo_treino(ctx):
         shutil.copy2(d / nome, rodada / nome)
     notas = [f"# Execução do pipeline {ctx['estado']['rodada']}", "",
              f"- Logbook-ML: {commit()}",
-             f"- Rótulos: {origem}",
+             f"- Rótulos: {origem}, regra {ctx['estado'].get('regraDoRotulo', '—')}",
              f"- Dados: {', '.join(l['lote'] + ' (' + str(l['itens']) + ' itens)' for l in ctx['estado'].get('lotes', []))}",
              f"- SHA-256 do features.jsonl: {sha256(d / 'features.jsonl')}",
              f"- SHA-256 do validity-model.json: {sha256(d / 'validity-model.json')}",
@@ -256,6 +284,7 @@ def passo_treino(ctx):
     (rodada / "NOTES.md").write_text("\n".join(notas) + "\n", encoding="utf-8")
     relatorio = json.loads((d / "validity-report.json").read_text(encoding="utf-8"))
     ctx["estado"]["treino"] = {"selecionado": relatorio["selected"], "labelSource": origem,
+                               "regraDoRotulo": ctx["estado"].get("regraDoRotulo"),
                                "modeloSha256": sha256(d / "validity-model.json")}
     return ctx["estado"]["treino"]
 
