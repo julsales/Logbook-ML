@@ -403,7 +403,37 @@ def tab_treino() -> None:
         explicar("familias", "regressao_logistica", "knn", "arvore", "floresta", "lightgbm", "xgboost",
                  "desvio", "cv_aninhada", "configuracoes")
 
-        st.markdown("#### 3. Busca de hiperparâmetros")
+        st.markdown("#### 3. Quais atributos fazem diferença?")
+        comparacao = metrics.grupos_de_atributos(rep)
+        if comparacao:
+            st.caption(f"O modelo escolhido ({comparacao['familia']}, {comparacao['params']}) treinado de novo só com os "
+                       "atributos de embedding, só com os lexicais e com todos. A medida é o **ROC-AUC** (0,5 = chute, "
+                       "1 = separa tudo). Isto é só um relatório: o modelo exportado não muda.")
+            fig = go.Figure()
+            for i, (chave, rotulo) in enumerate((("cv", "CV agrupada (5 dobras)"), ("teste", "Teste 2024"))):
+                fig.add_bar(x=[g["rotulo"] for g in comparacao["grupos"]],
+                            y=[g[chave] if g[chave] is not None else 0 for g in comparacao["grupos"]], name=rotulo,
+                            marker_color=[WITHOUT, CAT[0]][i],
+                            hovertemplate="%{x}<br>" + rotulo + ": ROC-AUC %{y:.2f}<extra></extra>")
+            target(fig, 0.5, "chute (0,5)")
+            fig = fig_base(fig, "ROC-AUC por grupo de atributos (todos os lotes juntos)")
+            fig.update_yaxes(range=[0, 1])
+            show(fig)
+            for frase in metrics.leitura_dos_grupos(comparacao):
+                st.markdown(f"- {frase}")
+            explicar("grupos_de_atributos", "roc_auc")
+            if comparacao["lotes"]:
+                st.markdown("**Dentro de cada lote**")
+                st.dataframe(pd.DataFrame([{
+                    "Lote": x["lote"], "Atributos": x["rotulo"], "Questões": x["itens"], "Inválidas": x["invalidas"],
+                    "ROC-AUC CV": None if x["cv"] is None else round(x["cv"], 2),
+                    "ROC-AUC teste 2024": None if x["teste"] is None else round(x["teste"], 2)}
+                    for x in comparacao["lotes"]]), hide_index=True, use_container_width=True)
+                explicar("auc_por_lote")
+        else:
+            empty("a comparação de grupos de atributos não aparece neste relatório (ela sai do treino com os 42 atributos)")
+
+        st.markdown("#### 4. Busca de hiperparâmetros")
         if grade:
             st.caption(f"{len(grade)} configurações testadas nas {len({g['familia'] for g in grade})} famílias de modelo, "
                        "cada uma avaliada na CV de desenvolvimento. Cada ponto é uma configuração; o losango é a escolhida.")
@@ -424,7 +454,7 @@ def tab_treino() -> None:
         else:
             empty("a busca de hiperparâmetros não aparece neste relatório")
 
-        st.markdown("#### 4. Modelo escolhido e registro")
+        st.markdown("#### 5. Modelo escolhido e registro")
         registro = (run or {}).get("registro") or {}
         escolhido = next((x for x in tabela if x["escolhido"]), None)
         experimentos = [("Baselines", sum(1 for x in tabela if x["baseline"])),
@@ -519,8 +549,8 @@ def stat_html(items) -> str:
 def render_status_body() -> None:
     status = metrics.read_status(DATA_ROOT)
     if not status:
-        st.info("Nenhuma execução do pipeline neste ambiente ainda. Ela começa assim que o Ollama termina de baixar o "
-                "modelo de embedding (na primeira vez são cerca de 270 MB) e a API fica no ar; esta página atualiza sozinha.")
+        st.info("Nenhuma execução do pipeline neste ambiente ainda. Ela começa assim que a API fica no ar "
+                "(sem baixar nenhum modelo: os atributos de embedding já vêm nos lotes); esta página atualiza sozinha.")
         return
     situacao = status.get("situacao")
     chave = f"{status.get('rodada')}|{situacao}"

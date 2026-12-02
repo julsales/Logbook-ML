@@ -258,6 +258,39 @@ class LotesTest(unittest.TestCase):
         self.assertEqual(metrics.comparacao_de_modelos(None), [])
 
 
+class GruposDeAtributosTest(unittest.TestCase):
+    @staticmethod
+    def relatorio(emb=0.63, lex=0.90, todos=0.90, lote_py=0.55):
+        lote = lambda cv: {"devItems": 100, "testItems": 20, "devInvalid": 30, "testInvalid": 6, "cvRocAuc": cv, "testRocAuc": cv}
+        grupo = lambda chave, cols, cv: {"key": chave, "label": chave, "columns": cols, "cvRocAuc": cv, "testRocAuc": cv,
+                                         "byBatch": {"go": lote(cv), "py": lote(lote_py)}}
+        return {"featureGroups": {"family": "logistic_regression", "params": "C=1", "groups": [
+            grupo("embeddings", 8, emb), grupo("lexicais", 34, lex), grupo("todos", 42, todos)]}}
+
+    def test_sem_a_comparacao_devolve_none_e_nenhuma_frase(self):
+        self.assertIsNone(metrics.grupos_de_atributos(None))
+        self.assertIsNone(metrics.grupos_de_atributos({"results": []}))
+        self.assertEqual(metrics.leitura_dos_grupos(None), [])
+
+    def test_agrupa_pooled_e_por_lote(self):
+        c = metrics.grupos_de_atributos(self.relatorio())
+        self.assertEqual([(g["chave"], g["colunas"], g["cv"]) for g in c["grupos"]],
+                         [("embeddings", 8, 0.63), ("lexicais", 34, 0.9), ("todos", 42, 0.9)])
+        self.assertEqual(len(c["lotes"]), 6)
+        self.assertEqual({(x["itens"], x["invalidas"]) for x in c["lotes"]}, {(120, 36)})
+
+    def test_leitura_diz_que_embedding_nao_acrescenta_e_que_o_lote_python_nao_tem_sinal(self):
+        frases = " ".join(metrics.leitura_dos_grupos(metrics.grupos_de_atributos(self.relatorio())))
+        self.assertIn("0,63", frases)
+        self.assertIn("quase não acrescentam", frases)
+        self.assertIn("Dentro do lote py, nenhum grupo mostra sinal claro", frases)
+        self.assertNotIn("Dentro do lote go", frases)
+
+    def test_leitura_quando_so_o_embedding_importa(self):
+        frases = " ".join(metrics.leitura_dos_grupos(metrics.grupos_de_atributos(self.relatorio(emb=0.9, lex=0.6, todos=0.9))))
+        self.assertIn("Quase todo o sinal vem dos atributos de embedding", frases)
+
+
 class GanhoTest(unittest.TestCase):
     def test_ganho_principal_em_pontos_percentuais(self):
         filtro = {"bestOfN": {"all": {"baseQuestions": 71, "randomPickValid": 0.726, "bestPickValid": 0.817,

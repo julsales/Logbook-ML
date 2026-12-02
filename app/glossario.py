@@ -30,7 +30,8 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                    "com que réguas mínimas (baselines) ele foi comparado, quais tipos de modelo foram testados e "
                    "com que ajustes.",
         "como_ler": "Siga as seções na ordem: 1 mostra os dados, 2 compara modelos com as réguas mínimas, 3 mostra "
-                    "os ajustes testados e 4 mostra o modelo que venceu e onde ele foi registrado.",
+                    "quais atributos fazem diferença, 4 mostra os ajustes testados e 5 mostra o modelo que venceu e onde "
+                    "ele foi registrado.",
     },
     "aba_ganho": {
         "titulo": "Ganho",
@@ -328,6 +329,25 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                    "semelhança de texto com a alternativa correta (um dos atributos de embedding). O ponto de corte (\"cut\") é o que deu o melhor F1 no treino.",
         "como_ler": "É uma régua mais exigente que a majoritária: um modelo que não passa dela não está usando os "
                     "outros atributos.",
+    },
+    "grupos_de_atributos": {
+        "titulo": "Grupos de atributos",
+        "o_que_e": "O mesmo modelo escolhido, treinado de novo três vezes: só com os 8 atributos de embedding, só com os "
+                   "34 lexicais e com os 42 juntos. Cada barra é o ROC-AUC fora do treino, medido na validação cruzada "
+                   "(que nunca separa questões da mesma questão-base) e no teste de 2024. É só um relatório: o modelo "
+                   "exportado continua sendo o de 42 atributos.",
+        "como_ler": "Compare as barras de cada grupo com 0,5 (chute) e com a dos 42 juntos. Se os lexicais sozinhos "
+                    "chegam perto dos 42, os embeddings não estão acrescentando nada. Os embeddings pedem o Ollama e "
+                    "horas de cálculo numa máquina fraca; os lexicais saem do texto na hora.",
+    },
+    "auc_por_lote": {
+        "titulo": "ROC-AUC dentro de cada lote",
+        "o_que_e": "A mesma comparação, mas olhando só as questões de um lote por vez, com as previsões do modelo "
+                   "treinado com todos os lotes. Dentro de um lote só conta a ordem entre as questões dele, então "
+                   "reconhecer de qual lote a questão veio (cada gerador deixa uma marca no texto) não ajuda.",
+        "como_ler": "Perto de 0,5 = nenhum sinal real dentro do lote. Um lote com poucas inválidas dá números "
+                    "instáveis: veja a coluna de inválidas antes de confiar. Um lote sem as duas classes no teste "
+                    "aparece como \"—\".",
     },
     "baseline_area_lote": {
         "titulo": "Baseline: área × lote",
