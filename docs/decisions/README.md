@@ -27,3 +27,4 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0016](0016-the-app-serves-the-best-of-n-candidates-with-a-fallback-to-the-original-question.md) | The app serves the best of N candidates, with a fallback to the original question | 2026-11-24 | Accepted |
 | [0017](0017-the-classifier-compares-six-families-against-an-area-and-batch-prior.md) | The classifier compares six families against an area and batch prior | 2026-11-24 | Accepted |
 | [0018](0018-the-main-pipeline-runs-with-one-command-from-data-input.md) | The main pipeline runs with one command and reads its data from data/input | 2026-12-02 | Accepted |
+| [0019](0019-the-demo-plan-b-pack-is-generated-offline-by-qwen3-14b.md) | The demo plan B pack is generated offline by qwen3-14b | 2026-12-02 | Accepted |

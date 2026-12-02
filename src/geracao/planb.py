@@ -1,7 +1,8 @@
 """Pacote do plano B da demonstração (LOG-24): notas Markdown que o app importa pelo seletor de pasta.
 
 Se a geração ao vivo falhar na apresentação, a demonstração segue com 20 questões-base e as
-questões derivadas já geradas pelo modelo mínimo (`qwen3:1.7b`), sem chamar modelo nenhum.
+questões derivadas já geradas offline por `qwen/qwen3-14b` (o `qwen3:1.7b` mínimo não passava
+nas checagens; ADR 0019), sem chamar modelo nenhum.
 Escolhe as questões-base cujo trio gerado tem formato válido e é diverso, estratificadas por
 área com semente fixa, e grava uma nota por questão: a questão-base, as alternativas, o
 gabarito e os pares Q:/A: marcados como sintéticos. É o antigo `planb-pack` do Logbook.
@@ -14,7 +15,7 @@ import re
 import amostra
 
 LETRAS = "ABCDE"
-MODELO_PLANO_B = "qwen3:1.7b"
+MODELO_PLANO_B = "qwen/qwen3-14b"
 FORA_DO_NOME = re.compile(r"[^a-z0-9_]+")
 
 

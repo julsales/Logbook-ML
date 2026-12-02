@@ -251,7 +251,7 @@ def main(argv=None):
 
     b = sub.add_parser("planb", help="escreve as notas do plano B da demonstracao")
     b.add_argument("--base", default=str(PASTA / "base-questions.jsonl"))
-    b.add_argument("--entrada", default=str(PASTA / "derived-planb.jsonl"), help="geracoes do modelo minimo")
+    b.add_argument("--entrada", default=str(PASTA / "derived-planb.jsonl"), help="geracoes que alimentam o pacote")
     b.add_argument("--modelo", default=planb.MODELO_PLANO_B, help="nome do modelo gravado nas geracoes")
     b.add_argument("--n", type=int, default=20)
     b.add_argument("--semente", type=int, default=20261020)
