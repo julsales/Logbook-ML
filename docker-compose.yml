@@ -28,6 +28,10 @@ x-repo: &repo
   working_dir: ${PWD}
   environment:
     HOME: /tmp
+    # O MLflow procura o nome do usuário (getpass lê USER antes do /etc/passwd, que não tem o seu uid) e
+    # importa o GitPython; sem isso o log enche de avisos. O commit vem de src/git_head.py, sem o binário git.
+    USER: logbook-ml
+    GIT_PYTHON_REFRESH: quiet
   volumes:
     - .:${PWD}
 
@@ -62,6 +66,10 @@ services:
       dockerfile: src/Dockerfile
     environment:
       HOME: /tmp
+      # O MLflow procura o nome do usuário (getpass lê USER antes do /etc/passwd, que não tem o seu uid) e
+      # importa o GitPython; sem isso o log enche de avisos. O commit vem de src/git_head.py, sem o binário git.
+      USER: logbook-ml
+      GIT_PYTHON_REFRESH: quiet
       OLLAMA_HOST: http://ollama:11434
       INPUT_DIR: ${INPUT_DIR:-}
       # TREINAR=0 (no .env ou na frente do comando) sobe tudo sem treinar, com a última execução.
@@ -126,6 +134,10 @@ services:
     user: "${UID:-1000}:0"
     environment:
       HOME: /tmp
+      # O MLflow procura o nome do usuário (getpass lê USER antes do /etc/passwd, que não tem o seu uid) e
+      # importa o GitPython; sem isso o log enche de avisos. O commit vem de src/git_head.py, sem o binário git.
+      USER: logbook-ml
+      GIT_PYTHON_REFRESH: quiet
       AIRFLOW_HOME: ${PWD}/mlruns/airflow
       AIRFLOW__CORE__DAGS_FOLDER: ${PWD}/dags
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
