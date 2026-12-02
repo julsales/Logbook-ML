@@ -145,6 +145,21 @@ go run ./cmd/logbook-ml enem-model-pack
 
 In the app, `enemstudy.ModelFilter` reads the classifier from the downloaded model at each check and runs `validity.NewFilter(classifier, embedder).Check(ctx, base, pairs)`, which returns one verdict per derived pair, in order: `approved` or `rejected` with P(invalid) and the classifier id (`family params`), using the exported `Threshold`. Features come from `validity.PairFeatures`, the same code `classify-features` exports for training. With embeddings unavailable, or a model file that cannot be read, every pair is `unfiltered` and the call still succeeds, so the quiz is never blocked. The quiz and flashcard flows (RF05/RF07) store the verdict with each derived question and never use `rejected` ones.
 
+### Measuring the filter with fresh generation
+
+`src/enem/avaliacao_real.py` measures the Best-of-N effect with candidates generated for the run instead of a fixed pool (protocol: issue #62). Each step resumes where it stopped and writes into one folder, for example `data/evals/enem-real/2026-12-02/`:
+
+```bash
+python3 src/enem/avaliacao_real.py gerar --saida <pasta> [--limite 5] --env <.env with OPENROUTER_API_KEY>   # 5 candidates per 2024 base (two runs of the generator), OpenRouter
+python3 src/enem/avaliacao_real.py julgar --saida <pasta> --env <.env with OPENCODE_KEY>                      # judge `hy4-flash` on OpenCode Go, rule `completa`
+python3 src/enem/avaliacao_real.py pontuar --saida <pasta> --modelo data/validity-model.json                  # P(invalid), needs the local Ollama for the embeddings
+python3 src/enem/avaliacao_real.py checagens --saida <pasta> --env <.env>                                      # second judge on 40, main judge again on 30
+python3 src/enem/avaliacao_real.py lotes-existentes --saida <pasta> --lote data/input/go-sem-filtro --lote data/input/python-filtrado --env <.env>
+python3 src/enem/avaliacao_real.py avaliar --saida <pasta>                                                     # results.json and summary.md, no API
+```
+
+The primary metric is the valid share of the chosen candidate (lowest P(invalid)) minus the mean valid share of the base's candidates, with a bootstrap over bases. The labels come from an AI judge, so every result is provisional. Keys are read from the environment or the given `.env` and are never printed or stored; the cost of the generator calls comes from the `usage` field of each response (`usage.jsonl`).
+
 ## Publishing the predictive models
 
 The app downloads exactly what a build pins, so publishing is a release step plus a one-line code change:
