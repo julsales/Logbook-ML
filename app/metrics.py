@@ -306,6 +306,7 @@ REPORT_FILES = {
     "rag": "rag-report.json", "derive": "derive-report.json", "agreement": "label-agreement.json",
     "validity": "validity-report.json", "enem": "enem-eval.json", "socratic": "socratic-eval.json",
     "plausibility": "socratic-plausibility.json", "bench": "bench.json",
+    "filtro": "filtro-eval.json", "pipeline": "pipeline-run.json",
 }
 
 # Arquivos em formato de planilha que o dashboard mostra na aba "Planilhas".
@@ -323,6 +324,155 @@ def load_reports(root: Path) -> dict[str, Any]:
     out["labelled"] = _load_jsonl(Path(root) / "labelled.jsonl", errors)
     out["blind"] = blind_scores(_load_csv(Path(root) / "socratic-blind.csv", errors),
                                 _load_csv(Path(root) / "socratic-blind-key.csv", errors))
+    return out
+
+
+def pipeline_steps(run: Optional[dict]) -> list[dict]:
+    """Os passos da última execução do pipeline (pipeline-run.json), na ordem em que rodaram."""
+    if not run:
+        return []
+    return [{"passo": nome, "ok": bool(info.get("ok")), "segundos": info.get("segundos"), "erro": info.get("erro", "")}
+            for nome, info in (run.get("passos") or {}).items()]
+
+
+STATUS_FILE, LOG_FILE = "pipeline-status.json", "pipeline-run.log"
+STATUS_ICON = {"ok": "✓", "rodando": "●", "falhou": "✗", "pendente": "○"}
+
+
+def read_status(root: Path) -> Optional[dict]:
+    """A situação ao vivo do pipeline (pipeline-status.json); None se ele nunca rodou aqui."""
+    return _load_json(Path(root) / STATUS_FILE, [])
+
+
+def status_progress(status: dict) -> tuple[int, int]:
+    """(passos prontos, total) para a barra de progresso."""
+    passos = status.get("passos") or []
+    return sum(1 for p in passos if p.get("situacao") == "ok"), len(passos)
+
+
+def log_tail(root: Path, lines: int = 40) -> str:
+    try:
+        text = (Path(root) / LOG_FILE).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    return "\n".join(text.splitlines()[-lines:])
+
+
+def best_of_n_rows(filtro: Optional[dict]) -> list[dict]:
+    """Uma linha por escopo do Best-of-N de filtro-eval.json (o uso do modelo no app)."""
+    if not filtro:
+        return []
+    return [{"escopo": nome, "bases": b.get("baseQuestions"), "sorteio": b.get("randomPickValid"),
+             "escolha": b.get("bestPickValid"), "ganho": b.get("bestPickGain"), "fallback": b.get("fallbackRate"),
+             "comFallback": b.get("validWithFallback")}
+            for nome, b in (filtro.get("bestOfN") or {}).items()]
+
+
+AREAS = ("linguagens", "humanas", "natureza", "matematica")
+AREA_NOME = {"linguagens": "Linguagens", "humanas": "Humanas", "natureza": "Natureza", "matematica": "Matemática"}
+CRITERIOS = {
+    "consistente_gabarito": "gabarito consistente",
+    "mesmo_conteudo": "mesmo conteúdo do original",
+    "independente": "independente do original",
+    "resposta_unica": "uma só resposta certa",
+}
+
+
+def _verdadeiro(valor: Any) -> bool:
+    return valor is True or str(valor).strip().lower() in ("true", "1", "sim")
+
+
+def resumir_lote(nome: str, linhas: list[dict]) -> dict:
+    """Um lote de questões derivadas (as linhas de labelled*.jsonl) em números por área: quantas há, quantas o
+    juiz ou as pessoas marcaram como inválidas e onde reprovaram. Campos do juiz ausentes (lote humano) ficam de fora."""
+    por_area = {a: {"itens": 0, "invalidos": 0, "comandoDiscorda": 0, "naoMantemArea": 0, "copiaTexto": 0,
+                    "criterios": {c: 0 for c in CRITERIOS}} for a in AREAS}
+    tem_juiz = False
+    for r in linhas:
+        a = por_area.setdefault(r.get("area", "?"), {"itens": 0, "invalidos": 0, "comandoDiscorda": 0,
+                                                     "naoMantemArea": 0, "copiaTexto": 0,
+                                                     "criterios": {c: 0 for c in CRITERIOS}})
+        a["itens"] += 1
+        a["invalidos"] += 0 if _verdadeiro(r.get("questaoValida")) else 1
+        if "judgeCommandAgrees" in r:
+            tem_juiz = True
+            a["comandoDiscorda"] += 0 if _verdadeiro(r.get("judgeCommandAgrees")) else 1
+            a["naoMantemArea"] += 0 if _verdadeiro(r.get("judgeKeepsArea")) else 1
+            a["copiaTexto"] += 1 if _verdadeiro(r.get("judgeCopiedText")) else 0
+        criterios = r.get("judgeCriteria")
+        if isinstance(criterios, dict):
+            for c in CRITERIOS:
+                if criterios.get(c) is False:
+                    a["criterios"][c] += 1
+    por_area = {k: v for k, v in por_area.items() if v["itens"]}
+    itens = sum(v["itens"] for v in por_area.values())
+    invalidos = sum(v["invalidos"] for v in por_area.values())
+    return {
+        "lote": nome, "itens": itens, "invalidos": invalidos, "taxaInvalidos": invalidos / itens if itens else None,
+        "bases": len({r.get("baseId") for r in linhas}),
+        "origem": sorted({str(r.get("labelSource") or "humano") for r in linhas}),
+        "gerador": sorted({str(r["model"]) for r in linhas if r.get("model")}),
+        "juiz": sorted({str(r["verifier"]) for r in linhas if r.get("verifier")}) if tem_juiz else [],
+        "temJuiz": tem_juiz, "porArea": por_area,
+    }
+
+
+def load_lotes(root: Path) -> list[dict]:
+    """Os lotes de entrada do pipeline (root/input/<lote>/labelled.jsonl ou labelled-silver.jsonl), resumidos."""
+    base = Path(root) / "input"
+    saida: list[dict] = []
+    if not base.is_dir():
+        return saida
+    for pasta in sorted(p for p in base.iterdir() if p.is_dir()):
+        arquivo = next((pasta / n for n in ("labelled.jsonl", "labelled-silver.jsonl") if (pasta / n).is_file()), None)
+        linhas = _load_jsonl(arquivo, []) if arquivo else None
+        if linhas:
+            saida.append(resumir_lote(pasta.name, linhas))
+    return saida
+
+
+def load_rotulagem(root: Path) -> list[dict]:
+    """O andamento da rotulagem humana: por planilha de root/labeling/<lote>/, quantas linhas há e quantas já
+    têm os quatro critérios preenchidos."""
+    base = Path(root) / "labeling"
+    saida: list[dict] = []
+    if not base.is_dir():
+        return saida
+    for pasta in sorted(p for p in base.iterdir() if p.is_dir()):
+        for nome in ("pilot-a", "pilot-b", "sheet-a", "sheet-b"):
+            linhas = _load_csv(pasta / f"{nome}.csv", [])
+            if linhas is None:
+                continue
+            feitas = sum(1 for r in linhas if all(str(r.get(c) or "").strip() for c in CRITERIOS))
+            saida.append({"lote": pasta.name, "planilha": nome, "itens": len(linhas), "preenchidos": feitas})
+    return saida
+
+
+def grade_de_hiperparametros(relatorio: Optional[dict]) -> list[dict]:
+    """Uma linha por configuração testada na busca de hiperparâmetros (validity-report.json, campo grid)."""
+    linhas = []
+    for r in (relatorio or {}).get("results") or []:
+        melhor = r.get("params")
+        for g in r.get("grid") or []:
+            linhas.append({"familia": r["family"], "params": str(g.get("params")), "cvF1": g.get("cvF1Mean"),
+                           "cvF1Desvio": g.get("cvF1Std"), "escolhida": str(g.get("params")) == str(melhor)})
+    return linhas
+
+
+def comparacao_de_modelos(relatorio: Optional[dict]) -> list[dict]:
+    """A tabela baseline × modelos: F1 da classe inválida em CV, LOGO, CV aninhada e teste 2024."""
+    out = []
+    selecionado = (relatorio or {}).get("selected")
+    for r in (relatorio or {}).get("results") or []:
+        teste = r.get("test") or {}
+        out.append({
+            "familia": r["family"], "baseline": bool(r.get("baseline")),
+            "escolhido": (not r.get("baseline")) and r["family"] == selecionado,
+            "params": r.get("params", ""), "cv": r.get("cvF1Mean"), "cvDesvio": r.get("cvF1Std"),
+            "logo": (r.get("logo") or {}).get("f1"), "aninhada": (r.get("nestedCv") or {}).get("f1Mean"),
+            "teste": teste.get("f1"), "recall": teste.get("recall"), "precisao": teste.get("precision"),
+            "prAuc": teste.get("prAuc"), "configuracoes": len(r.get("grid") or []),
+        })
     return out
 
 

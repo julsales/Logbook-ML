@@ -20,6 +20,40 @@ def by_name(board, name):
     return next(m for m in board.metrics if m.name == name)
 
 
+class Pipeline(unittest.TestCase):
+    def test_passos_da_ultima_execucao_em_ordem(self):
+        run = {"passos": {"dados": {"ok": True, "segundos": 0.1}, "treino": {"ok": False, "erro": "sem teste"}}}
+        self.assertEqual([p["passo"] for p in metrics.pipeline_steps(run)], ["dados", "treino"])
+        self.assertFalse(metrics.pipeline_steps(run)[1]["ok"])
+        self.assertEqual(metrics.pipeline_steps(None), [])
+
+    def test_status_ao_vivo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertIsNone(metrics.read_status(root))
+            self.assertEqual(metrics.log_tail(root), "")
+            write(root, "pipeline-status.json", {"situacao": "rodando", "passos": [
+                {"passo": "dados", "situacao": "ok"}, {"passo": "treino", "situacao": "rodando"},
+                {"passo": "publicar", "situacao": "pendente"}]})
+            write(root, "pipeline-run.log", "\n".join(f"linha {i}" for i in range(100)))
+            self.assertEqual(metrics.status_progress(metrics.read_status(root)), (1, 3))
+            self.assertEqual(metrics.log_tail(root, 3), "linha 97\nlinha 98\nlinha 99")
+
+    def test_best_of_n_vira_uma_linha_por_escopo(self):
+        filtro = {"bestOfN": {"all": {"baseQuestions": 71, "randomPickValid": 0.726, "bestPickValid": 0.817,
+                                      "bestPickGain": 0.091, "fallbackRate": 0.38, "validWithFallback": 0.944}}}
+        (linha,) = metrics.best_of_n_rows(filtro)
+        self.assertEqual((linha["escopo"], linha["bases"], linha["comFallback"]), ("all", 71, 0.944))
+        self.assertEqual(metrics.best_of_n_rows(None), [])
+
+    def test_o_dashboard_le_o_relatorio_da_execucao(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root, "pipeline-run.json", {"rodada": "r1", "passos": {}})
+            self.assertTrue(metrics.has_any_report(root))
+            self.assertEqual(metrics.load_reports(root)["pipeline"]["rodada"], "r1")
+
+
 class EmptyRepo(unittest.TestCase):
     def test_every_metric_is_missing_without_reports(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -112,6 +146,71 @@ class Reports(unittest.TestCase):
         write(self.root, "bench.json", "{not json")
         board = metrics.build(self.root)
         self.assertTrue(any("bench.json" in e for e in board.errors))
+
+
+class LotesTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def item(self, i, area, valida, concorda=True, mantem=True, criterios=None):
+        return {"itemId": f"i{i}", "baseId": f"b{i % 2}", "area": area, "questaoValida": valida, "model": "gerador",
+                "labelSource": "silver", "verifier": "juiz", "judgeCommandAgrees": concorda, "judgeKeepsArea": mantem,
+                "judgeCopiedText": False,
+                "judgeCriteria": criterios or {c: True for c in metrics.CRITERIOS}}
+
+    def test_resume_o_lote_por_area_e_criterio(self):
+        pasta = self.root / "input" / "lote-x"
+        pasta.mkdir(parents=True)
+        linhas = [self.item(0, "matematica", True), self.item(1, "matematica", False, mantem=False,
+                                                              criterios={**{c: True for c in metrics.CRITERIOS}, "resposta_unica": False}),
+                  self.item(2, "linguagens", False, concorda=False)]
+        (pasta / "labelled-silver.jsonl").write_text("\n".join(json.dumps(x) for x in linhas), encoding="utf-8")
+        (lote,) = metrics.load_lotes(self.root)
+        self.assertEqual((lote["itens"], lote["invalidos"], lote["bases"]), (3, 2, 2))
+        self.assertEqual(lote["origem"], ["silver"])
+        self.assertEqual(lote["juiz"], ["juiz"])
+        mat = lote["porArea"]["matematica"]
+        self.assertEqual((mat["itens"], mat["invalidos"], mat["naoMantemArea"], mat["criterios"]["resposta_unica"]), (2, 1, 1, 1))
+        self.assertEqual(lote["porArea"]["linguagens"]["comandoDiscorda"], 1)
+        self.assertNotIn("natureza", lote["porArea"])
+
+    def test_lote_humano_nao_tem_juiz(self):
+        pasta = self.root / "input" / "lote-h"
+        pasta.mkdir(parents=True)
+        (pasta / "labelled.jsonl").write_text(json.dumps({"itemId": "a", "baseId": "b", "area": "humanas", "questaoValida": True}),
+                                              encoding="utf-8")
+        (lote,) = metrics.load_lotes(self.root)
+        self.assertFalse(lote["temJuiz"])
+        self.assertEqual(lote["origem"], ["humano"])
+
+    def test_sem_pasta_input(self):
+        self.assertEqual(metrics.load_lotes(self.root), [])
+
+    def test_andamento_da_rotulagem(self):
+        pasta = self.root / "labeling" / "lote-x"
+        pasta.mkdir(parents=True)
+        (pasta / "sheet-a.csv").write_text(
+            "item_id,consistente_gabarito,mesmo_conteudo,independente,resposta_unica\n"
+            "a,sim,sim,sim,sim\nb,sim,,sim,sim\nc,,,,\n", encoding="utf-8")
+        (andamento,) = metrics.load_rotulagem(self.root)
+        self.assertEqual((andamento["planilha"], andamento["itens"], andamento["preenchidos"]), ("sheet-a", 3, 1))
+
+    def test_grade_e_comparacao(self):
+        rel = {"selected": "knn", "results": [
+            {"family": "majority", "baseline": True, "cvF1Mean": 0.0, "test": {"f1": 0.0}},
+            {"family": "knn", "baseline": False, "params": "k=5", "cvF1Mean": 0.4, "cvF1Std": 0.1,
+             "logo": {"f1": 0.38}, "test": {"f1": 0.45, "recall": 0.8},
+             "grid": [{"params": "k=3", "cvF1Mean": 0.3, "cvF1Std": 0.1}, {"params": "k=5", "cvF1Mean": 0.4, "cvF1Std": 0.1}]}]}
+        grade = metrics.grade_de_hiperparametros(rel)
+        self.assertEqual([(g["params"], g["escolhida"]) for g in grade], [("k=3", False), ("k=5", True)])
+        tabela = metrics.comparacao_de_modelos(rel)
+        self.assertEqual([x["escolhido"] for x in tabela], [False, True])
+        self.assertEqual((tabela[1]["logo"], tabela[1]["configuracoes"]), (0.38, 2))
+        self.assertEqual(metrics.comparacao_de_modelos(None), [])
 
 
 class SafeCellTest(unittest.TestCase):
