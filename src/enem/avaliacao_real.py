@@ -93,9 +93,10 @@ class ClienteComUso(openrouter.OpenRouter):
     """O cliente do repositório, mais o registro do campo `usage` de cada resposta (tokens e custo), para o relatório
     mostrar o gasto de verdade. Só a requisição muda (pede o uso); a lógica de tentativas é a do original."""
 
-    def __init__(self, *args, registro=None, papel="", **kw):
+    def __init__(self, *args, registro=None, papel="", arquivo_uso=None, **kw):
         super().__init__(*args, **kw)
         self.registro, self.papel = registro if registro is not None else [], papel
+        self.arquivo_uso, self._trava = arquivo_uso, threading.Lock()  # com arquivo, cada resposta é gravada na hora
 
     def _enviar(self, corpo):
         if "openrouter.ai" in self.url:  # só a OpenRouter devolve o custo; as outras recebem o pedido como está
@@ -135,9 +136,11 @@ class ClienteComUso(openrouter.OpenRouter):
 
     def _anotar(self, dados):
         uso = dados.get("usage") or {}
-        self.registro.append({"papel": self.papel, "modelo": self.modelo, "tokensEntrada": uso.get("prompt_tokens"),
-                              "tokensSaida": uso.get("completion_tokens"), "custo": uso.get("cost"),
-                              "erro": bool(dados.get("error"))})
+        linha = {"papel": self.papel, "modelo": self.modelo, "tokensEntrada": uso.get("prompt_tokens"),
+                 "tokensSaida": uso.get("completion_tokens"), "custo": uso.get("cost"), "erro": bool(dados.get("error"))}
+        self.registro.append(linha)
+        if self.arquivo_uso:
+            anexar(self.arquivo_uso, linha, self._trava)
 
 
 def resumo_de_uso(registros):
@@ -236,7 +239,7 @@ def cmd_gerar(a):
         tarefas = [(b, r) for b, r in tarefas if b["question"]["id"] in ids]
     chave = openrouter.ler_chave(a.env)
     registro, trava = [], threading.Lock()
-    cliente = ClienteComUso(MODELO_GERADOR, chave, registro=registro, papel="gerador")
+    cliente = ClienteComUso(MODELO_GERADOR, chave, registro=registro, papel="gerador", arquivo_uso=saida / "usage.jsonl")
     ger = GeradorIndexado(cliente, gerador.Embedder() if SIMILARIDADE > 0 else None, SIMILARIDADE)
 
     def uma(tarefa):
@@ -248,7 +251,6 @@ def cmd_gerar(a):
 
     with ThreadPoolExecutor(max(1, a.workers)) as pool:
         list(pool.map(uma, tarefas))
-    gravar_uso(saida / "usage.jsonl", registro)
     candidatas = montar_candidatas(ler_jsonl(arquivo))
     gravar_jsonl(saida / "candidates.jsonl", candidatas)
     print(f"{len(tarefas)} gerações novas; {len(candidatas)} candidatas em {saida / 'candidates.jsonl'}")
@@ -329,6 +331,11 @@ def vetor_de_atributos(candidata, base, vetor_embedding):
     return list(vetor_embedding) + atributos_lexicais.atributos(candidata, base["question"])
 
 
+def pode_pontuar(c):
+    """Os atributos pedem cinco alternativas e um gabarito entre A e E; o item que o código barrou por estrutura pode não ter."""
+    return len(c.get("alternatives") or []) == 5 and c.get("derivedKey") in tuple("ABCDE")
+
+
 def pontuar(candidatas, bases, classificador, embutir=embeddings.embutir_ollama):
     """P(inválida) de cada candidata pelo classificador exportado. Os embeddings saem do Ollama, por base."""
     esperados = [*exportar.FEATURE_NAMES, *atributos_lexicais.NOMES]
@@ -338,6 +345,9 @@ def pontuar(candidatas, bases, classificador, embutir=embeddings.embutir_ollama)
     saida = []
     agrupadas = collections.defaultdict(list)
     for c in candidatas:
+        if not pode_pontuar(c):  # sem cinco alternativas e gabarito não há atributos: vale P(inválida) = 1, o pior
+            saida.append({"itemId": c["itemId"], "baseId": c["baseId"], "pInvalid": 1.0, "semAtributos": True})
+            continue
         agrupadas[c["baseId"]].append(c)
     for base_id, itens in sorted(agrupadas.items()):
         base = por_base[base_id]

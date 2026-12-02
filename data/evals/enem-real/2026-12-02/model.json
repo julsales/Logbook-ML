@@ -1,0 +1,8 @@
+{
+  "arquivo": "/home/julia/Github/Logbook-Team/Logbook-ML-fulllabel/data/validity-model.json",
+  "sha256": "e5fe3a620d86bf463a7132848c50ee94428d453ac7dcae1ec5703e75aea3416e",
+  "familia": "logistic_regression",
+  "params": "C=0.1",
+  "limiarFixado": 0.17731965861512142,
+  "limiarDoModelo": 0.47883535139549754
+}

@@ -183,6 +183,17 @@ class Pontuacao(unittest.TestCase):
         with self.assertRaises(ValueError):
             ar.pontuar(cs, [{"split": "test", "question": tg.BASE}], ruim, embutir)
 
+    def test_candidata_sem_cinco_alternativas_recebe_p_igual_a_um_e_marca(self):
+        embutir = lambda textos: [__import__("numpy").ones(3, dtype="float32") for _ in textos]
+        ruim = dict(cand("x", 1, 0, 0, rejeitada="got 1 alternatives, want 5"), baseId=tg.BASE["id"], alternatives=["so uma"])
+        boa = dict(cand("x", 1, 1, 1), baseId=tg.BASE["id"], alternatives=["Um dos efeitos.", "Outro efeito.", "Terceiro efeito.", "Quarto efeito.", "Quinto efeito."],
+                   question="O texto sugere que:")
+        saida = {s["itemId"]: s for s in ar.pontuar([ruim, boa], [{"split": "test", "question": tg.BASE}], self.classificador(), embutir)}
+        self.assertEqual((saida[ruim["itemId"]]["pInvalid"], saida[ruim["itemId"]]["semAtributos"]), (1.0, True))
+        self.assertNotIn("semAtributos", saida[boa["itemId"]])
+        self.assertFalse(ar.pode_pontuar(ruim))
+        self.assertTrue(ar.pode_pontuar(boa))
+
     def test_o_vetor_tem_os_42_atributos(self):
         c = dict(cand("x"), alternatives=["Um dos efeitos.", "Outro efeito.", "Terceiro efeito.", "Quarto efeito.", "Quinto efeito."],
                  question="O texto sugere que:")
