@@ -27,4 +27,4 @@ See `summary.md` and `results.json`. In short: primary metric +0.132 (95% interv
 
 ## Files
 
-`candidates.jsonl` (the 615 candidates), `judgements.jsonl` (main judge; `-deepseek`, `-juiz2` (superseded glm), `-repetido`, `-lotes-existentes` for the checks), `scores.jsonl` (P(invalid)), `model.json`, `usage.jsonl`, `results.json`, `summary.md`, `bases-ids.txt`, `run-log.txt`. The raw generator output (`generations.jsonl`, 1.2 MB) is not committed.
+`candidates.jsonl` (the 615 candidates), `judgements.jsonl` (main judge; `-deepseek`, `-juiz2` (superseded glm), `-repetido`, `-lotes-existentes` for the checks), `scores.jsonl` (P(invalid)), `model.json`, `usage.jsonl`, `results.json`, `summary.md`, `bases-ids.txt`, `run-log.txt`. `generations.jsonl` (1.2 MB) is the raw generator output, committed so the candidates can be traced.
