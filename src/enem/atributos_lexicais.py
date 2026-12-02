@@ -110,6 +110,15 @@ def atributos(item, base):
     ]
 
 
+def atributos_do_app(item, base):
+    """O que o app calcula (Logbook, internal/ml/validity/lexical.go): o mesmo vetor, depois de dar às
+    alternativas o estilo que o gerador deste repositório dá a todo item de treino (inicial maiúscula e
+    ponto final, números intactos). O gerador do app não aplica esse estilo; sem ele os atributos de forma
+    das alternativas sairiam da distribuição em que o modelo foi treinado. Nos itens do lote-py, já estilizados, dá o mesmo vetor que `atributos`; nos do lote-14b, de um gerador antigo, 8 de 438 mudam."""
+    alts = [texto.estilo_alternativa(texto.ROTULO_ALTERNATIVA.sub("", a)) for a in item["alternatives"]]
+    return atributos(dict(item, alternatives=alts), base)
+
+
 def aumentar(linhas, itens, bases, lote=""):
     """Junta, por itemId, os atributos lexicais ao vetor de cada linha e marca o lote de origem.
     Linhas sem item saem. O lote nao entra no vetor: serve ao baseline area x lote e ao relatorio por lote."""
