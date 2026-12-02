@@ -6,7 +6,7 @@ Rótulos **silver**: o veredito do verificador (DeepSeek) usado como rótulo pro
 - Um modelo treinado aqui imita o verificador, não as pessoas que rotulam. O relatório sai com `labelSource: silver` e `finalResult: false`, e o MLflow ganha a tag `label_source=silver`.
 - Gerado por `python3 src/enem/silver.py` (veja o docstring do arquivo para o passo a passo).
 
-## Rótulos do juiz e treino com 42 atributos (`lote-14b-juiz`, `lote-py-juiz`, `lote-14b-py-juiz`)
+## Rótulos do juiz e treino com 42 atributos (`data/input/go-sem-filtro`, antes `lote-14b-juiz`; `data/input/python-filtrado`, antes `lote-py-juiz`; `lote-14b-py-juiz`)
 
 O verificador antigo (DeepSeek) aprovava 87% dos itens e o classificador treinado com esses rótulos não aprendeu nada (ROC-AUC de CV 0,38 a 0,43). O juiz `tencent/hy4-flash` reaplica os quatro critérios das pessoas que rotulam (`consistente_gabarito`, `mesmo_conteudo`, `independente`, `resposta_unica`, esta última calculada julgando cada alternativa) e aprova só 62% do lote-14b e 85% do lote-py (já filtrado pelo DeepSeek). A regra `estrita` (soma comando completo, habilidade da área e ausência de cópia) fica gravada em `judgeRules`, mas o rótulo usa a regra `humana`. Nada disso é resultado: o modelo imita o juiz, não as pessoas.
 
@@ -17,11 +17,11 @@ As entradas do primeiro passo (`data/silver/lote-14b/`, rótulos do DeepSeek e a
 ```
 python3 src/enem/juiz.py rotular --modelo hy4-flash-free --provedor opencode \
     --itens data/silver/lote-14b/labelled-silver.jsonl --base data/silver/lote-14b/base-questions.jsonl \
-    --saida data/input/lote-14b-juiz
+    --saida data/input/go-sem-filtro
 python3 src/enem/juiz.py atributos --atributos data/silver/lote-14b/features.jsonl \
-    --rotulados data/input/lote-14b-juiz/labelled-silver.jsonl --saida data/input/lote-14b-juiz/features.jsonl
+    --rotulados data/input/go-sem-filtro/labelled-silver.jsonl --saida data/input/go-sem-filtro/features.jsonl
 # lote-py: o mesmo, com os 8 atributos de embedding vindos do `logbook-ml classify-features`
-python3 src/enem/atributos_lexicais.py --lote data/input/lote-14b-juiz --lote data/input/lote-py-juiz \
+python3 src/enem/atributos_lexicais.py --lote data/input/go-sem-filtro --lote data/input/python-filtrado \
     --saida data/silver/lote-14b-py-juiz/features.jsonl --nomes data/silver/lote-14b-py-juiz/feature-names.txt
 python3 src/enem/treino.py --features data/silver/lote-14b-py-juiz/features.jsonl \
     --nomes data/silver/lote-14b-py-juiz/feature-names.txt --label-source silver \
@@ -30,7 +30,7 @@ python3 src/enem/treino.py --features data/silver/lote-14b-py-juiz/features.json
 NOME=final-silver src/enem/avaliar_filtro.sh data/silver/lote-14b-py-juiz
 ```
 
-Os rótulos commitados de `lote-14b-juiz` e `lote-py-juiz` vieram de `tencent/hy4-flash` pela OpenRouter; `hy4-flash-free` pela OpenCode Go deu o mesmo veredito em 24 de 24 itens de uma amostra, então é o caminho barato para repetir.
+Os rótulos commitados de `go-sem-filtro` e `python-filtrado` (antes `lote-14b-juiz` e `lote-py-juiz`) vieram de `tencent/hy4-flash` pela OpenRouter; `hy4-flash-free` pela OpenCode Go deu o mesmo veredito em 24 de 24 itens de uma amostra, então é o caminho barato para repetir.
 
 ### Resultado (212 itens silver no teste de 2024, só relatado)
 

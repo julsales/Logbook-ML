@@ -410,7 +410,10 @@ def resumir_lote(nome: str, linhas: list[dict]) -> dict:
     invalidos = sum(v["invalidos"] for v in por_area.values())
     return {
         "lote": nome, "itens": itens, "invalidos": invalidos,
-        "bases": len({r.get("baseId") for r in linhas}),
+        "bases": len({r.get("baseId") for r in linhas}), "idsBase": sorted({str(r.get("baseId")) for r in linhas}),
+        "dev": sum(1 for r in linhas if r.get("split") == "dev"), "teste": sum(1 for r in linhas if r.get("split") == "test"),
+        "basesDev": len({r.get("baseId") for r in linhas if r.get("split") == "dev"}),
+        "basesTeste": len({r.get("baseId") for r in linhas if r.get("split") == "test"}),
         "origem": sorted({str(r.get("labelSource") or "humano") for r in linhas}),
         "gerador": sorted({str(r["model"]) for r in linhas if r.get("model")}),
         "juiz": sorted({str(r["verifier"]) for r in linhas if r.get("verifier")}) if tem_juiz else [],
@@ -445,8 +448,20 @@ def load_lotes(root: Path) -> list[dict]:
         arquivo = next((pasta / n for n in ("labelled.jsonl", "labelled-silver.jsonl") if (pasta / n).is_file()), None)
         linhas = _load_jsonl(arquivo, []) if arquivo else None
         if linhas:
-            saida.append(resumir_lote(pasta.name, linhas))
+            resumo = resumir_lote(pasta.name, linhas)
+            resumo.update(manifesto_do_lote(pasta))
+            saida.append(resumo)
     return saida
+
+
+def manifesto_do_lote(pasta: Path) -> dict:
+    """O lote.json opcional da pasta: nome legível e descrição para a tela. Sem ele (ou ilegível), o nome é o da
+    pasta. O pipeline ignora este arquivo; o campo "lote" continua sendo o nome da pasta."""
+    dados = _load_json(Path(pasta) / "lote.json", [])
+    dados = dados if isinstance(dados, dict) else {}
+    texto = lambda k: str(dados.get(k) or "").strip()
+    return {"pasta": Path(pasta).name, "nome": texto("nome") or Path(pasta).name, "descricao": texto("descricao"),
+            "modelo": texto("modelo"), "filtroPrevio": texto("filtro_previo")}
 
 
 def load_rotulagem(root: Path) -> list[dict]:

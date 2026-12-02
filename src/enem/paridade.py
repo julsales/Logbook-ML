@@ -28,7 +28,7 @@ from treino import familias  # noqa: E402
 EXPORTAVEIS = ("logistic_regression", "knn", "decision_tree", "random_forest", "lightgbm", "xgboost")
 # O boosting do XGBoost guarda os cortes em float32 e as folhas em float32; as demais famílias batem a 1e-9.
 TOLERANCIA = {"lightgbm": 1e-9, "xgboost": 1e-6}
-LOTES_LEXICAIS = ("lote-14b-juiz", "lote-py-juiz")
+LOTES_LEXICAIS = ("go-sem-filtro", "python-filtrado")
 
 
 def dados_sinteticos(n=240, semente=7):

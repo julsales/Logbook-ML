@@ -1,0 +1,8 @@
+{
+  "nome": "Gerador Go, sem filtro",
+  "descricao": "Gerado pelo gerador em Go do app, com o Qwen3 14B local, antes das correções de concordância; nenhuma questão descartada antes do juiz.",
+  "gerador": "gerador em Go do app Logbook",
+  "modelo": "Qwen3 14B local (Ollama, qwen3:14b)",
+  "filtro_previo": "nenhum",
+  "juiz": "tencent/hy4-flash, regra humana (os quatro critérios das pessoas)"
+}

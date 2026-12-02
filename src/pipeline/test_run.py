@@ -11,7 +11,7 @@ import numpy as np
 import run
 
 REPO = Path(__file__).resolve().parents[2]
-LOTE_REAL = REPO / "data" / "input" / "lote-14b-juiz"
+LOTE_REAL = REPO / "data" / "input" / "go-sem-filtro"
 
 
 class FalsoOllama:

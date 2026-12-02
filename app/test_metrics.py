@@ -205,6 +205,24 @@ class LotesTest(unittest.TestCase):
     def test_soma_sem_lotes(self):
         self.assertEqual(metrics.somar_lotes([]), {"itens": 0, "invalidos": 0, "porArea": {}})
 
+    def test_lote_json_da_o_nome_legivel(self):
+        pasta = self.root / "input" / "go-sem-filtro"
+        pasta.mkdir(parents=True)
+        (pasta / "labelled.jsonl").write_text(json.dumps(self.item(0, "humanas", True)), encoding="utf-8")
+        (pasta / "lote.json").write_text(json.dumps({"nome": "Gerador Go, sem filtro", "descricao": "Sem descarte."}),
+                                         encoding="utf-8")
+        (lote,) = metrics.load_lotes(self.root)
+        self.assertEqual((lote["nome"], lote["pasta"], lote["lote"], lote["descricao"]),
+                         ("Gerador Go, sem filtro", "go-sem-filtro", "go-sem-filtro", "Sem descarte."))
+
+    def test_sem_lote_json_o_nome_e_a_pasta(self):
+        pasta = self.root / "input" / "lote-x"
+        pasta.mkdir(parents=True)
+        (pasta / "labelled.jsonl").write_text(json.dumps(self.item(0, "humanas", True)), encoding="utf-8")
+        (lote,) = metrics.load_lotes(self.root)
+        self.assertEqual((lote["nome"], lote["pasta"], lote["descricao"]), ("lote-x", "lote-x", ""))
+        self.assertEqual((lote["dev"], lote["teste"]), (0, 0))
+
     def test_sem_pasta_input(self):
         self.assertEqual(metrics.load_lotes(self.root), [])
 
