@@ -18,10 +18,12 @@ import math
 import struct
 
 try:
-    import pandas as pd  # para os type hints de predict, que o MLflow lê para inferir a assinatura
+    import pandas as pd
     from mlflow.pyfunc import PythonModel
+
+    DataFrame = pd.DataFrame  # o MLflow lê o type hint de predict (a classe de verdade, não texto) para inferir a assinatura
 except ImportError:  # os testes da conta não precisam do MLflow
-    pd = None
+    DataFrame = object
     PythonModel = object
 
 FEATURE_NAMES = [
@@ -119,7 +121,7 @@ class EnemValidityModel(PythonModel):
     def load_context(self, context):
         self.classifier = ValidityClassifier.load(context.artifacts["classificador"])
 
-    def predict(self, context, model_input: "pd.DataFrame", params=None) -> "pd.DataFrame":
+    def predict(self, context, model_input: DataFrame, params=None) -> DataFrame:
         import pandas as pd
 
         names = self.classifier.data.get("featureNames") or FEATURE_NAMES
@@ -132,7 +134,7 @@ class SocraticModel(PythonModel):
         self.tag = (context.model_config or {}).get("ollama_tag", SOCRATIC_TAG)
         self.url = (context.model_config or {}).get("ollama_url", "http://127.0.0.1:11434")
 
-    def predict(self, context, model_input, params=None):
+    def predict(self, context, model_input: DataFrame, params=None) -> list[str]:
         import urllib.request
 
         replies = []
