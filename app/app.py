@@ -196,48 +196,50 @@ def tab_dados() -> None:
         ]), unsafe_allow_html=True)
         st.dataframe(pd.DataFrame([{
             "Lote": l["lote"], "Questões": l["itens"], "Questões-base": l["bases"],
-            "Inválidas": f"{l['invalidos']} ({l['taxaInvalidos']:.0%})",
             "Gerador": ", ".join(l["gerador"]) or "—", "Juiz": ", ".join(l["juiz"]) or "—"} for l in lotes]),
             hide_index=True, use_container_width=True)
-        areas = [a for a in metrics.AREAS if any(a in l["porArea"] for l in lotes)]
-        nomes = [metrics.AREA_NOME[a] for a in areas]
+        st.caption("A tabela diz só o tamanho e a origem de cada lote. Os gráficos abaixo somam todos os lotes como um "
+                   "conjunto só: um lote não é comparado com outro.")
+        todos = metrics.somar_lotes(lotes)
+        juizados = metrics.somar_lotes([l for l in lotes if l["temJuiz"]])
+        areas = list(todos["porArea"])
+        nomes = [metrics.AREA_NOME.get(a, a) for a in areas]
+
+        def parte(soma: dict, a: str, campo: str) -> float:
+            v = soma["porArea"].get(a) or {}
+            return v.get(campo, 0) / max(v.get("itens", 0), 1)
+
         c1, c2 = st.columns(2)
         with c1:
-            fig = go.Figure()
-            for i, l in enumerate(lotes):
-                fig.add_bar(x=nomes, y=[(l["porArea"].get(a) or {}).get("invalidos", 0) / max((l["porArea"].get(a) or {}).get("itens", 0), 1)
-                                        for a in areas], name=l["lote"], marker_color=CAT[i % len(CAT)],
-                            hovertemplate="%{x}<br>%{y:.0%} inválidas<extra>" + l["lote"] + "</extra>")
-            show(fig_base(fig, "Questões inválidas, por área e lote", pct=True))
-            st.caption("Quanto menor, melhor o gerador. Mostra onde a IA mais erra: em exatas, o esperado é errar a conta; "
-                       "em texto, errar o comando ou as alternativas.")
+            fig = go.Figure(go.Bar(x=nomes, y=[parte(todos, a, "invalidos") for a in areas], marker_color=CAT[0],
+                                   customdata=[[todos["porArea"][a]["invalidos"], todos["porArea"][a]["itens"]] for a in areas],
+                                   hovertemplate="%{x}<br>%{y:.0%} inválidas (%{customdata[0]} de %{customdata[1]})<extra></extra>"))
+            show(fig_base(fig, "Questões inválidas, por área", pct=True))
+            st.caption("Mostra onde a IA mais erra: em exatas, o esperado é errar a conta; em texto, errar o comando "
+                       "ou as alternativas.")
         with c2:
-            juizados = [l for l in lotes if l["temJuiz"]]
-            fig = go.Figure()
-            for i, l in enumerate(juizados):
-                fig.add_bar(x=nomes, y=[(l["porArea"].get(a) or {}).get("comandoDiscorda", 0) / max((l["porArea"].get(a) or {}).get("itens", 0), 1)
-                                        for a in areas], name=l["lote"], marker_color=CAT[i % len(CAT)],
-                            hovertemplate="%{x}<br>%{y:.0%} com comando e alternativas discordando<extra>" + l["lote"] + "</extra>")
-            show(fig_base(fig, "Comando e alternativas não combinam, por área", pct=True))
-            st.caption("O juiz acha que o comando está cortado ou que alguma alternativa não completa a frase. "
-                       "É o problema da concordância gramatical, que a correção do gerador atacou.")
-        crit = [(c, n) for c, n in metrics.CRITERIOS.items()]
-        fig = go.Figure()
-        for i, l in enumerate(juizados):
-            total_l = max(l["itens"], 1)
-            fig.add_bar(x=[n for _, n in crit],
-                        y=[sum(v["criterios"][c] for v in l["porArea"].values()) / total_l for c, _ in crit],
-                        name=l["lote"], marker_color=CAT[i % len(CAT)],
-                        hovertemplate="%{x}<br>reprovado em %{y:.0%} das questões<extra>" + l["lote"] + "</extra>")
-        show(fig_base(fig, "Critérios em que o juiz reprovou (parte das questões do lote)", pct=True, height=300))
-        st.caption("Os quatro critérios são os mesmos das planilhas das pessoas. Um item é inválido se falha em algum.")
-        manter = [(l["lote"], a, v) for l in juizados for a, v in l["porArea"].items()
-                  if a in ("matematica", "natureza")]
-        if manter:
-            st.caption("Em matemática e natureza o juiz também checa se a questão ainda exige cálculo ou conceito da área, "
-                       "e não só a leitura do texto: " + "; ".join(
-                           f"{lote} · {metrics.AREA_NOME[a]}: {v['naoMantemArea']} de {v['itens']} perderam a habilidade"
-                           for lote, a, v in manter) + ".")
+            if juizados["itens"]:
+                fig = go.Figure(go.Bar(x=nomes, y=[parte(juizados, a, "comandoDiscorda") for a in areas], marker_color=CAT[1],
+                                       hovertemplate="%{x}<br>%{y:.0%} com comando e alternativas discordando<extra></extra>"))
+                show(fig_base(fig, "Comando e alternativas não combinam, por área", pct=True))
+                st.caption("O juiz acha que o comando está cortado ou que alguma alternativa não completa a frase.")
+            else:
+                empty("nenhum lote com o veredito do juiz")
+        if juizados["itens"]:
+            crit = list(metrics.CRITERIOS.items())
+            total_j = max(juizados["itens"], 1)
+            fig = go.Figure(go.Bar(x=[n for _, n in crit],
+                                   y=[sum(v["criterios"][c] for v in juizados["porArea"].values()) / total_j for c, _ in crit],
+                                   marker_color=CAT[2],
+                                   hovertemplate="%{x}<br>reprovado em %{y:.0%} das questões julgadas<extra></extra>"))
+            show(fig_base(fig, "Critérios em que o juiz reprovou (parte das questões julgadas)", pct=True, height=300))
+            st.caption("Os quatro critérios são os mesmos das planilhas das pessoas. Uma questão é inválida se falha em algum.")
+            manter = [(a, juizados["porArea"][a]) for a in ("matematica", "natureza") if a in juizados["porArea"]]
+            if manter:
+                st.caption("Em matemática e natureza o juiz também checa se a questão ainda exige cálculo ou conceito da área, "
+                           "e não só a leitura do texto: " + "; ".join(
+                               f"{metrics.AREA_NOME[a]}: {v['naoMantemArea']} de {v['itens']} perderam a habilidade"
+                               for a, v in manter) + ".")
     st.markdown("#### Rotulagem humana")
     andamento = metrics.load_rotulagem(DATA_ROOT if not IS_SAMPLE else ROOT)
     if andamento:
@@ -425,7 +427,8 @@ def tab_ganho() -> None:
             st.markdown(stat_html([("Válidas mantidas", f"{enem['validKept']:.0%}", "o filtro não joga fora o que presta"),
                                    ("Inválidas bloqueadas", f"{enem['invalidBlocked']:.0%}", f"de {enem['invalid']} inválidas no teste")]),
                         unsafe_allow_html=True)
-    rows = metrics.best_of_n_rows(R["filtro"])
+    # Os escopos batch-<lote> de filtro-eval.json ficam de fora: um lote contra outro não diz nada do modelo.
+    rows = [r for r in metrics.best_of_n_rows(R["filtro"]) if not str(r["escopo"]).startswith("batch-")]
     if rows:
         st.markdown("#### Best-of-N: o uso do modelo no app")
         st.caption("Cada questão-base tem N candidatas; o modelo escolhe a de menor P(inválida) e, se ela ainda passa do "

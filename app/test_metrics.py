@@ -187,6 +187,24 @@ class LotesTest(unittest.TestCase):
         self.assertFalse(lote["temJuiz"])
         self.assertEqual(lote["origem"], ["humano"])
 
+    def test_soma_os_lotes_num_conjunto_so(self):
+        for nome, linhas in (("lote-x", [self.item(0, "matematica", True), self.item(1, "matematica", False, concorda=False)]),
+                             ("lote-y", [self.item(2, "matematica", False, mantem=False,
+                                                   criterios={**{c: True for c in metrics.CRITERIOS}, "independente": False}),
+                                         self.item(3, "humanas", True)])):
+            pasta = self.root / "input" / nome
+            pasta.mkdir(parents=True)
+            (pasta / "labelled.jsonl").write_text("\n".join(json.dumps(x) for x in linhas), encoding="utf-8")
+        juntos = metrics.somar_lotes(metrics.load_lotes(self.root))
+        self.assertEqual((juntos["itens"], juntos["invalidos"]), (4, 2))
+        self.assertEqual(list(juntos["porArea"]), ["humanas", "matematica"])
+        mat = juntos["porArea"]["matematica"]
+        self.assertEqual((mat["itens"], mat["invalidos"], mat["comandoDiscorda"], mat["naoMantemArea"]), (3, 2, 1, 1))
+        self.assertEqual(mat["criterios"]["independente"], 1)
+
+    def test_soma_sem_lotes(self):
+        self.assertEqual(metrics.somar_lotes([]), {"itens": 0, "invalidos": 0, "porArea": {}})
+
     def test_sem_pasta_input(self):
         self.assertEqual(metrics.load_lotes(self.root), [])
 

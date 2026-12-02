@@ -409,13 +409,30 @@ def resumir_lote(nome: str, linhas: list[dict]) -> dict:
     itens = sum(v["itens"] for v in por_area.values())
     invalidos = sum(v["invalidos"] for v in por_area.values())
     return {
-        "lote": nome, "itens": itens, "invalidos": invalidos, "taxaInvalidos": invalidos / itens if itens else None,
+        "lote": nome, "itens": itens, "invalidos": invalidos,
         "bases": len({r.get("baseId") for r in linhas}),
         "origem": sorted({str(r.get("labelSource") or "humano") for r in linhas}),
         "gerador": sorted({str(r["model"]) for r in linhas if r.get("model")}),
         "juiz": sorted({str(r["verifier"]) for r in linhas if r.get("verifier")}) if tem_juiz else [],
         "temJuiz": tem_juiz, "porArea": por_area,
     }
+
+
+def somar_lotes(lotes: list[dict]) -> dict:
+    """Todos os lotes como um conjunto só: os números de resumir_lote somados por área. O dashboard não põe um
+    lote contra outro, porque cada lote mistura gerador, modelo, filtro prévio e tamanho de amostra."""
+    por_area: dict[str, dict] = {}
+    for lote in lotes:
+        for area, v in lote["porArea"].items():
+            soma = por_area.setdefault(area, {"itens": 0, "invalidos": 0, "comandoDiscorda": 0, "naoMantemArea": 0,
+                                              "copiaTexto": 0, "criterios": {c: 0 for c in CRITERIOS}})
+            for k in ("itens", "invalidos", "comandoDiscorda", "naoMantemArea", "copiaTexto"):
+                soma[k] += v.get(k, 0)
+            for c in CRITERIOS:
+                soma["criterios"][c] += (v.get("criterios") or {}).get(c, 0)
+    por_area = {a: por_area[a] for a in [*AREAS, *sorted(set(por_area) - set(AREAS))] if a in por_area}
+    return {"itens": sum(v["itens"] for v in por_area.values()),
+            "invalidos": sum(v["invalidos"] for v in por_area.values()), "porArea": por_area}
 
 
 def load_lotes(root: Path) -> list[dict]:
