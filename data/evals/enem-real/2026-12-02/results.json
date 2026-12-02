@@ -115,6 +115,51 @@
       "validasJuizA": 13,
       "validasJuizB": 30
     },
+    "segundoJuizDeepSeek": {
+      "itens": 40,
+      "concordancia": 0.875,
+      "kappa": 0.7311827956989247,
+      "validasJuizA": 13,
+      "validasJuizB": 16,
+      "campos": {
+        "consistente_gabarito": {
+          "concordancia": 0.925,
+          "kappa": 0.6250000000000003
+        },
+        "mesmo_conteudo": {
+          "concordancia": 0.925,
+          "kappa": 0.0
+        },
+        "independente": {
+          "concordancia": 1.0,
+          "kappa": null
+        },
+        "resposta_unica": {
+          "concordancia": 0.925,
+          "kappa": 0.6875000000000003
+        },
+        "concorda_com_comando": {
+          "concordancia": 0.9,
+          "kappa": 0.8
+        },
+        "mantem_a_area": {
+          "concordancia": 0.975,
+          "kappa": 0.0
+        },
+        "copia_texto": {
+          "concordancia": 1.0,
+          "kappa": null
+        },
+        "qualidade": {
+          "concordancia": 0.8
+        },
+        "qualidade_2_ou_mais": {
+          "concordancia": 0.85,
+          "kappa": 0.6808510638297872
+        }
+      },
+      "modelo": "deepseek-v4.1-flash"
+    },
     "juizPrincipalDeNovo": {
       "itens": 30,
       "concordancia": 0.9333333333333333,
@@ -160,6 +205,14 @@
       "chamadas": 32,
       "tokensEntrada": 39307,
       "tokensSaida": 142702,
+      "custoUsd": 0.0,
+      "chamadasSemCusto": 0,
+      "erros": 0
+    },
+    "juiz-deepseek": {
+      "chamadas": 41,
+      "tokensEntrada": 48321,
+      "tokensSaida": 177788,
       "custoUsd": 0.0,
       "chamadasSemCusto": 0,
       "erros": 0

@@ -10,5 +10,6 @@ Rótulos de um juiz de IA, não de pessoas. Protocolo fixado na issue #62 (LOG-5
 - Bases servidas sem fallback (escolhida abaixo do limiar): 0.260 [0.187, 0.341]; válidas entre elas: 0.719 [0.562, 0.865]
 - Com 3 candidatas sorteadas (123 bases): 0.095 [0.041, 0.152]
 - Critério de sucesso (extremo inferior > 0): ATINGIDO
-- Juiz, segundoJuiz: 40 itens, concordância 0.525, kappa 0.191
-- Juiz, juizPrincipalDeNovo: 30 itens, concordância 0.933, kappa 0.865
+- Juiz, segundoJuiz (substituído pelo DeepSeek): 40 itens, concordância 0.525, kappa 0.191, válidas 13 (principal) contra 30
+- Juiz, segundoJuizDeepSeek: 40 itens, concordância 0.875, kappa 0.731, válidas 13 (principal) contra 16
+- Juiz, juizPrincipalDeNovo: 30 itens, concordância 0.933, kappa 0.865, válidas 12 (principal) contra 14

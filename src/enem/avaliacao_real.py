@@ -542,6 +542,11 @@ def avaliar(saida, limiar=LIMIAR):
     checagens = {}
     if (saida / "judgements-juiz2.jsonl").is_file():
         checagens["segundoJuiz"] = concordancia(vereditos(saida / "judgements.jsonl"), vereditos(saida / "judgements-juiz2.jsonl"))
+    if (saida / "judgements-deepseek.jsonl").is_file():  # o segundo juiz que vale (o glm acima foi substituído)
+        pares = [{"antigo": l, "novo": n} for l, n in _pares(saida / "judgements.jsonl", saida / "judgements-deepseek.jsonl")]
+        checagens["segundoJuizDeepSeek"] = {**concordancia(vereditos(saida / "judgements.jsonl"), vereditos(saida / "judgements-deepseek.jsonl")),
+                                            **{k: v for k, v in comparar_juizes(pares).items() if k in ("campos",)}}
+        checagens["segundoJuizDeepSeek"]["modelo"] = _modelo_de(saida / "judgements-deepseek.jsonl")
     if (saida / "judgements-repetido.jsonl").is_file():
         checagens["juizPrincipalDeNovo"] = concordancia(vereditos(saida / "judgements.jsonl"),
                                                         vereditos(saida / "judgements-repetido.jsonl"))
@@ -551,6 +556,18 @@ def avaliar(saida, limiar=LIMIAR):
     if uso:
         resultado["uso"] = resumo_de_uso(uso)
     return resultado
+
+
+def _pares(arquivo_a, arquivo_b):
+    """Pares (linha do juiz A, linha do juiz B) dos itens que os dois julgaram sem erro."""
+    a = {l["itemId"]: l for l in ler_jsonl(arquivo_a) if not l.get("erro") and "criterios" in l}
+    b = {l["itemId"]: l for l in ler_jsonl(arquivo_b) if not l.get("erro") and "criterios" in l}
+    return [(a[i], b[i]) for i in sorted(set(a) & set(b))]
+
+
+def _modelo_de(arquivo):
+    linhas = ler_jsonl(arquivo)
+    return linhas[0]["judge"] if linhas else ""
 
 
 def _area(base_id, candidatas):
@@ -576,7 +593,9 @@ def resumo_em_texto(r):
         f"- Critério de sucesso (extremo inferior > 0): {'ATINGIDO' if r['criterioDeSucesso']['extremoInferiorAcimaDeZero'] else 'NÃO atingido'}",
     ]
     for nome, c in (r.get("checagensDoJuiz") or {}).items():
-        linhas.append(f"- Juiz, {nome}: {c['itens']} itens, concordância {f(c['concordancia'])}, kappa {f(c['kappa'])}")
+        rotulo = f"{nome} (substituído pelo DeepSeek)" if nome == "segundoJuiz" and "segundoJuizDeepSeek" in r["checagensDoJuiz"] else nome
+        linhas.append(f"- Juiz, {rotulo}: {c['itens']} itens, concordância {f(c['concordancia'])}, kappa {f(c['kappa'])}, "
+                      f"válidas {c['validasJuizA']} (principal) contra {c['validasJuizB']}")
     return "\n".join(linhas) + "\n"
 
 
@@ -694,6 +713,20 @@ def cmd_lotes_existentes(a):
     print(json.dumps(r, indent=2, ensure_ascii=False))
 
 
+def cmd_deepseek(a):
+    """O segundo juiz de outra família nas MESMAS 40 candidatas do primeiro (o glm, substituído): DeepSeek pelo OpenCode Go."""
+    saida = Path(a.saida)
+    candidatas = ler_jsonl(saida / "candidates.jsonl")
+    bases = {b["question"]["id"]: b for b in bases_de_2024(a.enem)}
+    usadas = [bases[i] for i in sorted({c["baseId"] for c in candidatas})]
+    por_id = {c["itemId"]: c for c in candidatas}
+    amostra = [por_id[i] for i in sorteio_para_checagem(candidatas, N_SEGUNDO_JUIZ, "segundo-juiz")]
+    registro = []
+    julgar_lote(cliente_do_juiz(a.modelo, a.env, registro, "juiz-deepseek"), a.modelo, amostra, usadas, saida / "judgements-deepseek.jsonl", 1, a.workers)
+    gravar_uso(saida / "usage.jsonl", registro)
+    print(json.dumps(resumo_de_uso(registro), ensure_ascii=False))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -725,10 +758,14 @@ def main(argv=None):
     l.add_argument("--n", type=int, default=30)
     l.add_argument("--modelo", default=MODELO_JUIZ)
     l.add_argument("--env", default=None)
+    d = sub.add_parser("deepseek", help="o segundo juiz (DeepSeek, OpenCode Go) nas mesmas 40 candidatas")
+    comum(d)
+    d.add_argument("--modelo", default="deepseek-v4.1-flash")
+    d.add_argument("--env", default=None)
     e = sub.add_parser("avaliar")
     comum(e)
     args = ap.parse_args(argv)
-    {"gerar": cmd_gerar, "julgar": cmd_julgar, "pontuar": cmd_pontuar, "checagens": cmd_checagens, "lotes-existentes": cmd_lotes_existentes, "avaliar": cmd_avaliar}[args.cmd](args)
+    {"gerar": cmd_gerar, "julgar": cmd_julgar, "pontuar": cmd_pontuar, "checagens": cmd_checagens, "lotes-existentes": cmd_lotes_existentes, "deepseek": cmd_deepseek, "avaliar": cmd_avaliar}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -255,6 +255,20 @@ class Avaliar(unittest.TestCase):
             self.assertEqual((c["juizPrincipalDeNovo"]["itens"], c["juizPrincipalDeNovo"]["concordancia"]), (10, 1.0))
             self.assertEqual(c["segundoJuiz"]["itens"], 8)
 
+    def test_segundo_juiz_deepseek_entra_com_campos_e_o_glm_fica_como_substituido(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.pasta(d)
+            js = ar.ler_jsonl(Path(d, "judgements.jsonl"))
+            ar.gravar_jsonl(Path(d, "judgements-juiz2.jsonl"), [dict(l, judge="glm") for l in js[:8]])
+            ar.gravar_jsonl(Path(d, "judgements-deepseek.jsonl"), [dict(l, judge="deepseek-v4.1-flash") for l in js[:10]])
+            r = ar.avaliar(d)
+            c = r["checagensDoJuiz"]
+            self.assertEqual((c["segundoJuizDeepSeek"]["itens"], c["segundoJuizDeepSeek"]["concordancia"]), (10, 1.0))
+            self.assertEqual(c["segundoJuizDeepSeek"]["modelo"], "deepseek-v4.1-flash")
+            self.assertIn("consistente_gabarito", c["segundoJuizDeepSeek"]["campos"])
+            self.assertEqual(c["segundoJuiz"]["itens"], 8)  # o glm continua registrado
+            self.assertIn("substituído", ar.resumo_em_texto(r))
+
     def test_sorteio_das_checagens_e_fixo(self):
         cs = [cand("b", 1, k, k) for k in range(5)] + [cand("c", 1, k, k) for k in range(5)]
         a = ar.sorteio_para_checagem(cs, 4, "segundo-juiz")
