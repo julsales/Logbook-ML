@@ -16,6 +16,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import metrics
+import servicos
 
 HERE = Path(__file__).resolve().parent
 DATA_ROOT = Path(os.environ.get("DATA_ROOT", HERE.parent / "data"))
@@ -127,7 +128,22 @@ def metric_table(section_prefix: str) -> None:
         st.dataframe(frame, hide_index=True, use_container_width=True)
 
 
+AJUDA_SECAO = {
+    "Geração": "metas da geração de questões; o relatório vem do gerador antigo, por isso aparece vazio",
+    "Rotulagem": "as duas pessoas rotulando; precisa das planilhas preenchidas",
+    "Classificador": "o modelo que barra questões inválidas, avaliado no teste 2024",
+    "Modelo ENEM": "o que muda para o aluno com e sem o modelo",
+    "Modelo socrático": "o tutor que pergunta em vez de dar a resposta",
+    "RAG": "a busca nas anotações do aluno",
+    "Execução": "tempo de resposta na máquina de teste",
+}
+
+
 def tiles() -> None:
+    st.markdown("##### Metas do projeto")
+    st.caption("Cada cartão é uma parte do projeto. O número é quantas das metas dela já foram **atingidas**; a barra "
+               "mostra verde = atingidas, vermelho = não atingidas e cinza = ainda **sem dados** (essa avaliação "
+               "ainda não rodou). Os detalhes de cada parte estão nas abas abaixo.")
     html = ["<div class='lb-tiles'>"]
     for section in dict.fromkeys(m.section for m in BOARD.metrics):
         items = [m for m in BOARD.metrics if m.section == section and m.status != metrics.INFO]
@@ -138,8 +154,10 @@ def tiles() -> None:
         bar = "".join(f"<span style='width:{100 * n / total:.1f}%;background:{c}'></span>"
                       for n, c in ((met, OK_C), (fail, BAD_C), (miss, BORDER)) if n)
         detail = f"{fail} não atingiu · {miss} sem dados" if (fail or miss) else "todas as metas"
-        html.append(f"<div class='lb-tile'><div class='k'>{section}</div><div class='v'>{met}/{len(items)}</div>"
-                    f"<div class='s'>metas atingidas · {detail}</div><div class='lb-bar'>{bar}</div></div>")
+        ajuda = next((h for k, h in AJUDA_SECAO.items() if section.startswith(k)), "")
+        html.append(f"<div class='lb-tile' title='{ajuda}'><div class='k'>{section}</div><div class='v'>{met}/{len(items)}</div>"
+                    f"<div class='s'>metas atingidas · {detail}</div><div class='s'>{ajuda}</div>"
+                    f"<div class='lb-bar'>{bar}</div></div>")
     html.append("</div>")
     st.markdown("".join(html), unsafe_allow_html=True)
 
@@ -148,97 +166,214 @@ def tiles() -> None:
 
 
 def tab_generation() -> None:
-    derive, labelled, agreement = R["derive"], R["labelled"], R["agreement"]
-    c1, c2 = st.columns(2)
-    with c1:
-        if derive:
-            df = pd.DataFrame(derive)
+    lotes = metrics.load_lotes(DATA_ROOT if not IS_SAMPLE else ROOT)
+    st.markdown("#### Lotes de questões geradas pela IA")
+    st.caption("São as pastas de `data/input/`: o que o pipeline lê para treinar. Cada lote traz as questões derivadas "
+               "(geradas a partir de questões do ENEM) e o veredito de cada uma. Se os rótulos são `silver`, quem "
+               "julgou foi uma IA (o juiz), não uma pessoa: serve para testar o pipeline, não é resultado final.")
+    if not lotes:
+        empty("nenhum lote em data/input/ (coloque lá uma pasta com labelled-silver.jsonl e base-questions.jsonl)")
+    else:
+        total = sum(l["itens"] for l in lotes)
+        invalidos = sum(l["invalidos"] for l in lotes)
+        st.markdown(stat_html([
+            ("Lotes", str(len(lotes)), ", ".join(l["lote"] for l in lotes)),
+            ("Questões derivadas", str(total), "somando os lotes"),
+            ("Questões-base do ENEM", str(sum(l["bases"] for l in lotes)), "de onde as derivadas saíram"),
+            ("Inválidas", f"{invalidos / total:.0%}" if total else "—",
+             f"{invalidos} de {total}: é a classe que o modelo aprende a barrar"),
+        ]), unsafe_allow_html=True)
+        st.dataframe(pd.DataFrame([{
+            "Lote": l["lote"], "Questões": l["itens"], "Questões-base": l["bases"],
+            "Inválidas": f"{l['invalidos']} ({l['taxaInvalidos']:.0%})", "Rótulos": ", ".join(l["origem"]),
+            "Gerador": ", ".join(l["gerador"]) or "—", "Juiz": ", ".join(l["juiz"]) or "—"} for l in lotes]),
+            hide_index=True, use_container_width=True)
+        areas = [a for a in metrics.AREAS if any(a in l["porArea"] for l in lotes)]
+        nomes = [metrics.AREA_NOME[a] for a in areas]
+        c1, c2 = st.columns(2)
+        with c1:
             fig = go.Figure()
-            for i, (split, label) in enumerate((("dev", "2009–2017, 2022, 2023, 2025"), ("test", "2024"))):
-                part = df[df.split == split]
-                fig.add_bar(x=part.model, y=part.formatRate, name=label, marker_color=CAT[i],
-                            hovertemplate="%{x}<br>formato válido %{y:.1%}<extra>" + label + "</extra>")
-            target(fig, 0.95, "meta 95%")
-            show(fig_base(fig, "Formato válido por modelo", pct=True))
-        else:
-            empty("derive-report.json (Logbook: logbook-ml derive-report -json)")
-    with c2:
-        if derive:
+            for i, l in enumerate(lotes):
+                fig.add_bar(x=nomes, y=[(l["porArea"].get(a) or {}).get("invalidos", 0) / max((l["porArea"].get(a) or {}).get("itens", 0), 1)
+                                        for a in areas], name=l["lote"], marker_color=CAT[i % len(CAT)],
+                            hovertemplate="%{x}<br>%{y:.0%} inválidas<extra>" + l["lote"] + "</extra>")
+            show(fig_base(fig, "Questões inválidas, por área e lote", pct=True))
+            st.caption("Quanto menor, melhor o gerador. Mostra onde a IA mais erra: em exatas, o esperado é errar a conta; "
+                       "em texto, errar o comando ou as alternativas.")
+        with c2:
+            juizados = [l for l in lotes if l["temJuiz"]]
             fig = go.Figure()
-            for i, (split, label) in enumerate((("dev", "2009–2017, 2022, 2023, 2025"), ("test", "2024"))):
-                part = df[df.split == split]
-                fig.add_bar(x=part.model, y=part.diversityRate, name=label, marker_color=CAT[i],
-                            hovertemplate="%{x}<br>triplas diversas %{y:.1%}<extra>" + label + "</extra>")
-            target(fig, 0.90, "meta 90%")
-            show(fig_base(fig, "Diversidade das triplas", pct=True))
-    c1, c2 = st.columns(2)
-    with c1:
-        if labelled:
-            df = pd.DataFrame(labelled)
-            rate = df.groupby(["area", "model"]).questaoValida.mean().reset_index()
-            fig = go.Figure()
-            for i, model in enumerate(sorted(rate.model.unique())):
-                part = rate[rate.model == model]
-                fig.add_bar(x=part.area, y=part.questaoValida, name=model, marker_color=CAT[i],
-                            hovertemplate="%{x}<br>válidas %{y:.1%}<extra>" + model + "</extra>")
-            show(fig_base(fig, "Questões derivadas válidas, por área e modelo", pct=True))
-        else:
-            empty("labelled.jsonl (label-merge)")
-    with c2:
-        if agreement:
-            crit = agreement.get("criteriaKappa") or {}
-            names = list(crit)
-            vals = [crit[n] if crit[n] is not None else 0 for n in names]
-            fig = go.Figure(go.Bar(x=vals, y=names, orientation="h", marker_color=CAT[0],
-                                   text=[f"{v:.2f}" if crit[n] is not None else "indef." for v, n in zip(vals, names)],
-                                   textposition="outside", textfont_color=INK,
-                                   hovertemplate="%{y}: κ %{x:.2f}<extra></extra>"))
-            target(fig, 0.60, "meta κ 0,60", horizontal=False)
-            k = agreement.get("kappa")
-            fig = fig_base(fig, f"Kappa por critério · geral κ = {k:.2f}" if k is not None else "Kappa por critério")
-            fig.update_xaxes(range=[0, 1], gridcolor=GRID, showgrid=True)
-            show(fig)
-        else:
-            empty("label-agreement.json (Logbook: logbook-ml label-agreement -json)")
+            for i, l in enumerate(juizados):
+                fig.add_bar(x=nomes, y=[(l["porArea"].get(a) or {}).get("comandoDiscorda", 0) / max((l["porArea"].get(a) or {}).get("itens", 0), 1)
+                                        for a in areas], name=l["lote"], marker_color=CAT[i % len(CAT)],
+                            hovertemplate="%{x}<br>%{y:.0%} com comando e alternativas discordando<extra>" + l["lote"] + "</extra>")
+            show(fig_base(fig, "Comando e alternativas não combinam, por área", pct=True))
+            st.caption("O juiz acha que o comando está cortado ou que alguma alternativa não completa a frase. "
+                       "É o problema da concordância gramatical, que a correção do gerador atacou.")
+        crit = [(c, n) for c, n in metrics.CRITERIOS.items()]
+        fig = go.Figure()
+        for i, l in enumerate(juizados):
+            total_l = max(l["itens"], 1)
+            fig.add_bar(x=[n for _, n in crit],
+                        y=[sum(v["criterios"][c] for v in l["porArea"].values()) / total_l for c, _ in crit],
+                        name=l["lote"], marker_color=CAT[i % len(CAT)],
+                        hovertemplate="%{x}<br>reprovado em %{y:.0%} das questões<extra>" + l["lote"] + "</extra>")
+        show(fig_base(fig, "Critérios em que o juiz reprovou (parte das questões do lote)", pct=True, height=300))
+        st.caption("Os quatro critérios são os mesmos das planilhas das pessoas. Um item é inválido se falha em algum.")
+        manter = [(l["lote"], a, v) for l in juizados for a, v in l["porArea"].items()
+                  if a in ("matematica", "natureza")]
+        if manter:
+            st.caption("Em matemática e natureza o juiz também checa se a questão ainda exige cálculo ou conceito da área, "
+                       "e não só a leitura do texto: " + "; ".join(
+                           f"{lote} · {metrics.AREA_NOME[a]}: {v['naoMantemArea']} de {v['itens']} perderam a habilidade"
+                           for lote, a, v in manter) + ".")
+    st.markdown("#### Rotulagem humana")
+    andamento = metrics.load_rotulagem(DATA_ROOT if not IS_SAMPLE else ROOT)
+    if andamento:
+        st.dataframe(pd.DataFrame([{
+            "Lote": a["lote"], "Planilha": a["planilha"], "Questões": a["itens"], "Preenchidas": a["preenchidos"],
+            "Andamento": f"{a['preenchidos'] / a['itens']:.0%}" if a["itens"] else "—"} for a in andamento]),
+            hide_index=True, use_container_width=True)
+        st.caption("Planilhas em `data/labeling/`. Pessoa 1 preenche as `a`, pessoa 2 as `b`, sem olhar a do outro, "
+                   "começando pelo piloto. Uma linha conta como preenchida quando os quatro critérios têm resposta.")
+    else:
+        empty("nenhuma planilha em data/labeling/")
+    agreement, labelled = R["agreement"], R["labelled"]
+    if agreement:
+        crit = agreement.get("criteriaKappa") or {}
+        names = list(crit)
+        vals = [crit[n] if crit[n] is not None else 0 for n in names]
+        fig = go.Figure(go.Bar(x=vals, y=names, orientation="h", marker_color=CAT[0],
+                               text=[f"{v:.2f}" if crit[n] is not None else "indef." for v, n in zip(vals, names)],
+                               textposition="outside", textfont_color=INK,
+                               hovertemplate="%{y}: κ %{x:.2f}<extra></extra>"))
+        target(fig, 0.60, "meta κ 0,60", horizontal=False)
+        k = agreement.get("kappa")
+        fig = fig_base(fig, f"Concordância entre as duas pessoas · geral κ = {k:.2f}" if k is not None else "Concordância entre as duas pessoas")
+        fig.update_xaxes(range=[0, 1], gridcolor=GRID, showgrid=True)
+        show(fig)
+        st.caption("Kappa de Cohen: 1 = concordam sempre, 0 = só o que o acaso daria. A meta do projeto é 0,60 ou mais.")
+    else:
+        st.caption("A concordância (kappa) aparece quando as duas pessoas terminarem as planilhas e o arquivo "
+                   "`label-agreement.json` for gerado.")
+    if labelled:
+        df = pd.DataFrame(labelled)
+        rate = df.groupby(["area", "model"]).questaoValida.mean().reset_index()
+        fig = go.Figure()
+        for i, model in enumerate(sorted(rate.model.unique())):
+            part = rate[rate.model == model]
+            fig.add_bar(x=part.area, y=part.questaoValida, name=model, marker_color=CAT[i % len(CAT)],
+                        hovertemplate="%{x}<br>válidas %{y:.1%}<extra>" + model + "</extra>")
+        show(fig_base(fig, "Questões válidas segundo as pessoas, por área e modelo", pct=True))
+    derive = R["derive"]
+    if derive:
+        df = pd.DataFrame(derive)
+        fig = go.Figure()
+        for i, (split, label) in enumerate((("dev", "2009–2017, 2022, 2023, 2025"), ("test", "2024"))):
+            part = df[df.split == split]
+            fig.add_bar(x=part.model, y=part.formatRate, name=label, marker_color=CAT[i],
+                        hovertemplate="%{x}<br>formato válido %{y:.1%}<extra>" + label + "</extra>")
+        target(fig, 0.95, "meta 95%")
+        show(fig_base(fig, "Formato válido por modelo (derive-report.json)", pct=True))
     metric_table("Geração")
     metric_table("Rotulagem")
 
 
 def tab_classifier() -> None:
-    rep, enem = R["validity"], R["enem"]
+    rep, enem, run = R["validity"], R["enem"], R["pipeline"]
     if not rep:
-        empty("validity-report.json (src/enem/train.sh)")
+        empty("validity-report.json (o pipeline principal grava: docker compose up --build)")
     else:
         res = rep.get("results") or []
-        fams = [x["family"] for x in res]
-        colors = [WITHOUT if x.get("baseline") else CAT[0] for x in res]
+        tabela = metrics.comparacao_de_modelos(rep)
+        grade = metrics.grade_de_hiperparametros(rep)
+        selecionado = rep.get("selected", "—")
+        fonte = "silver (juiz de IA)" if rep.get("labelSource") == "silver" else "humanos"
+        st.markdown("#### 1. Dados e atributos")
+        atributos = (run or {}).get("atributos") or {}
+        st.markdown(stat_html([
+            ("Questões", str((run or {}).get("itens", rep.get("devExamples", 0) + rep.get("testExamples", 0))),
+             f"{rep.get('devExamples', '—')} para desenvolver · {rep.get('testExamples', '—')} no teste (ENEM 2024)"),
+            ("Atributos por questão", str(atributos.get("colunas", "—")),
+             "8 de embedding (o quanto o texto se parece com a original) + 34 léxicos (tamanho, números, formato)"),
+            ("Validação", f"{rep.get('folds', 5)} dobras", "a CV agrupa por questão-base: o modelo nunca vê a base no treino e no teste"),
+            ("Rótulos", fonte, "teste do pipeline, não é resultado final" if rep.get("labelSource") == "silver" else ""),
+        ]), unsafe_allow_html=True)
+
+        st.markdown("#### 2. Baselines × modelos")
+        st.caption("Baseline é a régua mínima: um \"modelo\" que não aprende nada (classe majoritária, regra de similaridade). "
+                   "Um modelo só vale se bater os baselines. A métrica é o **F1 da classe inválida** (0 a 1, quanto maior melhor): "
+                   "ele pesa acertar as inválidas e não barrar as válidas à toa.")
+        nomes = [("◆ " if x["escolhido"] else "") + x["familia"] for x in tabela]
         c1, c2 = st.columns(2)
         with c1:
             fig = go.Figure()
-            fig.add_bar(x=fams, y=[(x.get("test") or {}).get("f1", 0) for x in res], marker_color=colors,
-                        name="teste 2024", showlegend=False,
-                        hovertemplate="%{x}<br>F1 teste %{y:.2f}<extra></extra>")
-            fig.add_scatter(x=fams, y=[x.get("cvF1Mean", 0) for x in res], mode="markers", name="média da CV",
-                            marker={"size": 10, "color": INK, "symbol": "diamond", "line": {"color": CARD, "width": 2}},
-                            error_y={"array": [x.get("cvF1Std", 0) for x in res], "color": INK2, "thickness": 1.5},
-                            hovertemplate="%{x}<br>F1 CV %{y:.2f}<extra></extra>")
-            fig = fig_base(fig, "F1 da classe inválida (barras: teste 2024 · ◆ CV)")
+            for i, (chave, rotulo) in enumerate((("cv", "CV agrupada (5 dobras)"), ("logo", "Leave-one-group-out"),
+                                                 ("teste", "Teste 2024 (só relatório)"))):
+                fig.add_bar(x=nomes, y=[x[chave] if x[chave] is not None else 0 for x in tabela], name=rotulo,
+                            marker_color=[WITHOUT, CAT[0], CAT[1]][i],
+                            hovertemplate="%{x}<br>" + rotulo + ": F1 %{y:.2f}<extra></extra>")
+            fig = fig_base(fig, "F1 da classe inválida, por forma de validar")
             fig.update_yaxes(range=[0, 1])
             show(fig)
-            st.caption(f"Cinza = baselines. Modelo exportado: **{rep.get('selected', '—')}** "
-                       "(escolhido pela CV, nunca pelo teste).")
+            st.caption(f"◆ = modelo exportado: **{selecionado}**. Ele é escolhido só pela CV de desenvolvimento; "
+                       "o teste 2024 nunca decide nada.")
         with c2:
             fig = go.Figure()
-            for i, (key, label) in enumerate((("precision", "precisão"), ("recall", "recall"), ("prAuc", "PR-AUC"))):
-                fig.add_bar(x=fams, y=[(x.get("test") or {}).get(key, 0) for x in res], name=label,
-                            marker_color=CAT[i], hovertemplate="%{x}<br>" + label + " %{y:.2f}<extra></extra>")
+            for i, (chave, rotulo) in enumerate((("precisao", "precisão"), ("recall", "recall"), ("prAuc", "PR-AUC"))):
+                fig.add_bar(x=nomes, y=[x[chave] or 0 for x in tabela], name=rotulo, marker_color=CAT[i],
+                            hovertemplate="%{x}<br>" + rotulo + " %{y:.2f}<extra></extra>")
             target(fig, 0.80, "recall mínimo 0,80")
-            fig = fig_base(fig, "Precisão, recall e PR-AUC no teste 2024")
+            fig = fig_base(fig, "No teste 2024: precisão, recall e PR-AUC")
             fig.update_yaxes(range=[0, 1])
             show(fig)
+            st.caption("Recall = das inválidas, quantas o modelo pegou (a meta é 0,80). Precisão = das que ele barrou, "
+                       "quantas eram mesmo inválidas. PR-AUC resume as duas em todos os limiares.")
+        st.dataframe(pd.DataFrame([{
+            "Modelo": ("◆ " if x["escolhido"] else "") + x["familia"], "Tipo": "baseline" if x["baseline"] else "modelo",
+            "Melhor configuração": x["params"] or "—", "F1 CV": x["cv"], "± desvio": x["cvDesvio"], "F1 LOGO": x["logo"],
+            "F1 CV aninhada": x["aninhada"], "F1 teste 2024": x["teste"], "Recall teste": x["recall"],
+            "Configurações testadas": x["configuracoes"]} for x in tabela]),
+            hide_index=True, use_container_width=True)
+
+        st.markdown("#### 3. Busca de hiperparâmetros")
+        if grade:
+            st.caption(f"{len(grade)} configurações testadas nas {len({g['familia'] for g in grade})} famílias de modelo, "
+                       "cada uma avaliada na CV de desenvolvimento. Cada ponto é uma configuração; o losango é a escolhida.")
+            fig = go.Figure()
+            familias = list(dict.fromkeys(g["familia"] for g in grade))
+            for g in grade:
+                fig.add_scatter(x=[g["familia"]], y=[g["cvF1"]], mode="markers", showlegend=False,
+                                marker={"size": 13 if g["escolhida"] else 9, "color": CAT[0] if g["escolhida"] else WITHOUT,
+                                        "symbol": "diamond" if g["escolhida"] else "circle", "line": {"color": CARD, "width": 1}},
+                                error_y={"array": [g["cvF1Desvio"] or 0], "color": GRID, "thickness": 1},
+                                hovertemplate=g["params"] + "<br>F1 CV %{y:.2f}<extra>" + g["familia"] + "</extra>")
+            fig = fig_base(fig, "F1 de CV de cada configuração, por família")
+            fig.update_xaxes(categoryorder="array", categoryarray=familias)
+            fig.update_yaxes(range=[0, max(1.0, max(g["cvF1"] or 0 for g in grade) * 1.1)])
+            show(fig)
+        else:
+            empty("a busca de hiperparâmetros não aparece neste relatório")
+
+        st.markdown("#### 4. Modelo escolhido e registro")
+        registro = (run or {}).get("registro") or {}
+        escolhido = next((x for x in tabela if x["escolhido"]), None)
+        experimentos = [("Baselines", sum(1 for x in tabela if x["baseline"])),
+                        ("Comparação de modelos", sum(1 for x in tabela if not x["baseline"])),
+                        ("Hiperparâmetros", len(grade))]
+        st.markdown(stat_html([
+            ("Escolhido", selecionado, f"{escolhido['params']} · F1 CV {escolhido['cv']:.2f}" if escolhido and escolhido["cv"] is not None else ""),
+            ("Model Registry", f"v{registro.get('versao', '—')} · {registro.get('estagio', '—')}",
+             "silver nunca vai para Production" if rep.get("labelSource") == "silver" else "estágio no MLflow"),
+            ("Experimentos no MLflow", " · ".join(f"{n} {v}" for n, v in experimentos), "uma rodada por baseline, por modelo e por configuração"),
+        ]), unsafe_allow_html=True)
+        link = servicos.mlflow_url()
+        if link:
+            st.caption(f"Abra o MLflow em {link.replace('mlflow:5000', 'localhost:5000')} para ver cada rodada: "
+                       "experimentos `logbook-enem-baseline`, `logbook-enem-comparacao` e `logbook-enem-hiperparametros`.")
     st.markdown("#### Modelo ENEM: com e sem")
     if not enem:
-        empty("enem-eval.json (src/enem/train.sh)")
+        empty("enem-eval.json (src/pipeline/run.py)")
     else:
         c1, c2 = st.columns([3, 2])
         with c1:
@@ -256,6 +391,19 @@ def tab_classifier() -> None:
             st.markdown(stat_html([("Válidas mantidas", f"{enem['validKept']:.0%}", "o filtro não joga fora o que presta"),
                                    ("Inválidas bloqueadas", f"{enem['invalidBlocked']:.0%}", f"de {enem['invalid']} inválidas no teste")]),
                         unsafe_allow_html=True)
+    rows = metrics.best_of_n_rows(R["filtro"])
+    if rows:
+        st.markdown("#### Best-of-N: o uso do modelo no app")
+        st.caption("Cada questão-base tem N candidatas; o modelo escolhe a de menor P(inválida) e, se ela ainda passa do "
+                   "limiar, o app serve a questão original do ENEM. Fonte: `filtro-eval.json`.")
+        todos = [r for r in rows if r["escopo"] in ("all", "linguagens", "humanas", "natureza", "matematica")] or rows
+        fig = go.Figure()
+        for i, (key, label) in enumerate((("sorteio", "candidata sorteada"), ("escolha", "candidata escolhida"),
+                                          ("comFallback", "com a original como reserva"))):
+            fig.add_bar(x=[r["escopo"] for r in todos], y=[r[key] or 0 for r in todos], name=label,
+                        marker_color=[WITHOUT, WITH, CAT[2]][i],
+                        hovertemplate="%{x}<br>" + label + " %{y:.0%}<extra></extra>")
+        show(fig_base(fig, "Questões válidas servidas, por área", pct=True))
     metric_table("Classificador")
     metric_table("Modelo ENEM")
 
@@ -264,6 +412,100 @@ def stat_html(items) -> str:
     return "<div class='lb-tiles'>" + "".join(
         f"<div class='lb-tile'><div class='k'>{k}</div><div class='v'>{v}</div><div class='s'>{s}</div></div>"
         for k, v, s in items) + "</div>"
+
+
+def render_status_body() -> None:
+    status = metrics.read_status(DATA_ROOT)
+    if not status:
+        st.info("Nenhuma execução do pipeline neste ambiente ainda. Ela começa assim que o Ollama termina de baixar o "
+                "modelo de embedding (na primeira vez são cerca de 270 MB) e a API fica no ar; esta página atualiza sozinha.")
+        return
+    situacao = status.get("situacao")
+    chave = f"{status.get('rodada')}|{situacao}"
+    anterior = st.session_state.get("status_chave")
+    st.session_state["status_chave"] = chave
+    if anterior and anterior != chave and situacao in ("ok", "falhou"):
+        st.rerun(scope="app")  # a execução acabou: recarrega as abas com os resultados novos
+    feitos, total = metrics.status_progress(status)
+    linhas = "  \n".join(f"{metrics.STATUS_ICON.get(p['situacao'], '○')} **{p['passo']}**"
+                         + (f" · {p['segundos']} s" if p.get("segundos") else "")
+                         + (" · rodando agora" if p["situacao"] == "rodando" else "")
+                         for p in status.get("passos", []))
+    if situacao in ("rodando", "em andamento"):
+        st.markdown(f"##### ● Treino em andamento · execução {status.get('rodada')}")
+        st.progress(feitos / total if total else 0.0, text=f"{feitos} de {total} passos prontos")
+        st.caption("Os gráficos e tabelas abaixo continuam sendo os da última execução completa. Eles só mudam quando "
+                   "esta terminar com sucesso.")
+    elif situacao == "falhou":
+        st.error(f"A execução {status.get('rodada')} falhou: {status.get('erro') or 'veja o log'}. "
+                 "Os resultados abaixo continuam sendo os da última execução completa (nada foi trocado).")
+    else:
+        st.success(f"Última execução {status.get('rodada')} terminou com sucesso: {feitos} de {total} passos.")
+    with st.expander("Passos e log", expanded=situacao in ("rodando", "em andamento", "falhou")):
+        st.markdown(linhas)
+        log = metrics.log_tail(DATA_ROOT)
+        if log:
+            st.code(log, language="text")
+
+
+if hasattr(st, "fragment"):
+    render_status = st.fragment(run_every=3)(render_status_body)
+else:  # streamlit antigo: sem atualização automática, só o botão "Recarregar"
+    render_status = render_status_body
+
+
+def tab_pipeline() -> None:
+    run = R["pipeline"]
+    st.markdown("#### Última execução do pipeline")
+    if not run:
+        empty("pipeline-run.json (docker compose up --build, ou python3 src/pipeline/run.py)")
+    else:
+        lotes = run.get("lotes") or []
+        origem = run.get("labelSource", "—")
+        st.markdown(stat_html([
+            ("Execução", run.get("rodada", "—"), run.get("inicio", "")),
+            ("Itens", f"{run.get('itens', 0)}", ", ".join(f"{l['lote']} ({l['itens']})" for l in lotes) or "—"),
+            ("Rótulos", origem, "teste do pipeline, não é resultado" if origem == "silver" else "humanos"),
+            ("Modelo escolhido", (run.get("treino") or {}).get("selecionado", "—"),
+             f"Registry: versão {(run.get('registro') or {}).get('versao', '—')} em {(run.get('registro') or {}).get('estagio', '—')}"),
+        ]), unsafe_allow_html=True)
+        steps = metrics.pipeline_steps(run)
+        st.dataframe(pd.DataFrame([{"Passo": s["passo"], "Situação": "✓ ok" if s["ok"] else f"✗ {s['erro']}",
+                                    "Segundos": s["segundos"]} for s in steps]), hide_index=True, use_container_width=True)
+        st.caption(f"Dados lidos de `{run.get('entrada', 'data/input')}`. Para treinar com outros dados, troque os arquivos "
+                   "dessa pasta e rode o pipeline de novo; este painel muda junto.")
+    st.markdown("#### Serviços")
+    cols = st.columns(2)
+    for col, (nome, url, caminho) in zip(cols, (("API de inferência", servicos.api_url(), "/health"),
+                                                 ("MLflow", servicos.mlflow_url(), "/health"))):
+        ok, detalhe = servicos.saude(url, caminho)
+        col.markdown(stat_html([(nome, "● no ar" if ok else "○ fora do ar", detalhe if not ok else url)]),
+                     unsafe_allow_html=True)
+    st.markdown("#### Inferências da API")
+    if not servicos.api_url():
+        empty("API_URL não configurada (docker compose up --build configura sozinho)")
+        return
+    dados, erro = servicos.buscar_json(servicos.api_url() + "/predictions?limit=1000")
+    if erro:
+        empty(f"a API não respondeu ({erro})")
+        return
+    resumo = servicos.resumo_inferencias(dados)
+    if not resumo["total"]:
+        empty("a API ainda não gravou inferências (passo inferencia do pipeline, ou a DAG inferencia_enem)")
+        return
+    taxa = resumo["taxaBloqueio"]
+    st.markdown(stat_html([("Inferências", str(resumo["total"]), "gravadas pela API"),
+                           ("Bloqueadas", f"{taxa:.0%}", f"{resumo['bloqueadas']} acima do limiar"),
+                           ("Modelo", ", ".join(resumo["versoes"]), "origem e versão"),
+                           ("Rótulos do modelo", ", ".join(resumo["origemRotulos"]), "silver = só teste")]),
+                unsafe_allow_html=True)
+    fig = go.Figure(go.Histogram(x=resumo["pInvalid"], nbinsx=20, marker_color=WITH,
+                                 hovertemplate="P(inválida) %{x}<br>%{y} questões<extra></extra>"))
+    fig.update_xaxes(range=[0, 1])
+    show(fig_base(fig, "P(inválida) das questões que passaram pela API"))
+    st.dataframe(pd.DataFrame([{"Quando": i["createdAt"], "Item": i.get("itemId"), "P(inválida)": round(i["pInvalid"], 3),
+                                "Bloqueada": i["invalid"], "Modelo": f"{i['modelSource']} v{i['modelVersion'] or '—'}"}
+                               for i in dados[:100]]), hide_index=True, use_container_width=True)
 
 
 def tab_socratic() -> None:
@@ -409,19 +651,22 @@ BOARD = metrics.build(ROOT)
 R = metrics.load_reports(ROOT)
 
 st.markdown("# Logbook ML")
-st.markdown("<p class='lb-sub'>Métricas prometidas da trilha de ML: geração, rotulagem, classificador ENEM, "
-            "modelo socrático, RAG e desempenho local.</p>", unsafe_allow_html=True)
+st.markdown("<p class='lb-sub'>Do dado ao modelo: os lotes de questões que a IA gerou, o treino com baselines e "
+            "famílias de modelo, a busca de hiperparâmetros, a validação (CV, LOGO e teste 2024), o MLflow e a API. "
+            "Tudo vem dos arquivos que o pipeline gravou em <code>data/</code>.</p>", unsafe_allow_html=True)
 if IS_SAMPLE:
     st.markdown("<div class='lb-sample'>DADOS DE EXEMPLO. Nenhum número desta página é resultado do projeto: "
-                "são valores fictícios para mostrar o formato. Os resultados reais aparecem quando os relatórios "
-                "forem gerados.</div>", unsafe_allow_html=True)
+                "são valores fictícios para mostrar o formato. Os resultados reais aparecem quando o pipeline rodar: "
+                "<code>docker compose up --build</code>.</div>", unsafe_allow_html=True)
 for message in BOARD.errors:
     st.warning(message)
 
+render_status()
+
 tiles()
 
-tabs = st.tabs(["Geração e rotulagem", "Classificador e modelo ENEM", "Modelo socrático", "RAG",
-                "Desempenho local", "Planilhas"])
-for tab, fn in zip(tabs, (tab_generation, tab_classifier, tab_socratic, tab_rag, tab_bench, tab_tables)):
+tabs = st.tabs(["Pipeline e inferências", "Dados e rotulagem", "Treino e modelo ENEM", "Modelo socrático",
+                "RAG", "Desempenho local", "Planilhas"])
+for tab, fn in zip(tabs, (tab_pipeline, tab_generation, tab_classifier, tab_socratic, tab_rag, tab_bench, tab_tables)):
     with tab:
         fn()

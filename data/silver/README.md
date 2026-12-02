@@ -15,11 +15,11 @@ Para repetir (a chave vem de `OPENCODE_KEY` ou `OPENROUTER_API_KEY`, no ambiente
 ```
 python3 src/enem/juiz.py rotular --modelo hy4-flash-free --provedor opencode \
     --itens data/silver/lote-14b/labelled-silver.jsonl --base data/silver/lote-14b/base-questions.jsonl \
-    --saida data/silver/lote-14b-juiz
+    --saida data/input/lote-14b-juiz
 python3 src/enem/juiz.py atributos --atributos data/silver/lote-14b/features.jsonl \
-    --rotulados data/silver/lote-14b-juiz/labelled-silver.jsonl --saida data/silver/lote-14b-juiz/features.jsonl
+    --rotulados data/input/lote-14b-juiz/labelled-silver.jsonl --saida data/input/lote-14b-juiz/features.jsonl
 # lote-py: o mesmo, com os 8 atributos de embedding vindos do `logbook-ml classify-features`
-python3 src/enem/atributos_lexicais.py --lote data/silver/lote-14b-juiz --lote data/silver/lote-py-juiz \
+python3 src/enem/atributos_lexicais.py --lote data/input/lote-14b-juiz --lote data/input/lote-py-juiz \
     --saida data/silver/lote-14b-py-juiz/features.jsonl --nomes data/silver/lote-14b-py-juiz/feature-names.txt
 python3 src/enem/treino.py --features data/silver/lote-14b-py-juiz/features.jsonl \
     --nomes data/silver/lote-14b-py-juiz/feature-names.txt --label-source silver \

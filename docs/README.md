@@ -104,11 +104,11 @@ python3 src/geracao/rotulagem.py juntar -a data/labeling/sheet-a.csv -b data/lab
 ## RF04 — questao_valida classifier
 
 ```bash
-# 1. (Logbook) Embed each labelled question, its answer, the base stem, and the alternatives into 8 features (needs Ollama)
-go run ./cmd/logbook-ml classify-features      # writes data/features.jsonl here
-
-# 2. (here) Grouped 5-fold CV on the development editions, one test on 2024, report + exported model
-src/enem/train.sh                              # or: docker compose run --rm treino
+# One command: data/input/ -> features (8 embedding via Ollama, 34 lexical) -> grouped 5-fold CV on the
+# development editions, one test on 2024 -> report + exported model -> MLflow -> Model Registry
+docker compose up --build                      # or: python3 src/pipeline/run.py   (ADR 0018)
+# The Logbook CLI (`go run ./cmd/logbook-ml classify-features`) is no longer needed to train; it stays the
+# reference for the app-side features: python3 src/enem/embeddings.py verificar data/input/<batch>
 ```
 
 The positive class is **invalid**, since the app uses the classifier to discard questions. Features (Logbook `internal/ml/validity/features.go`, the same code the app filter runs) are embedding similarities of the derived question to the stem, of the answer to the correct and to the closest wrong alternative (and their margin), of the question+answer pair to stem+key, of the question to its own answer, plus log word counts.
@@ -129,7 +129,7 @@ python3 src/enem/paridade.py \
 
 ```bash
 # 1. (here) The training also writes data/enem-eval.json: with and without the model on 2024 (held out)
-src/enem/train.sh
+python3 src/pipeline/run.py
 
 # 2. (Logbook) Pack the trained classifier with the ENEM questions into the downloadable model
 go run ./cmd/logbook-ml enem-model-pack

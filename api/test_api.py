@@ -20,7 +20,7 @@ def classificador_de_teste(pasta):
 
 
 SILVER = Path(__file__).resolve().parents[1] / "data" / "silver"
-LOTE = SILVER / "lote-14b-juiz"
+LOTE = Path(__file__).resolve().parents[1] / "data" / "input" / "lote-14b-juiz"
 
 
 def _jsonl(caminho, n=1):
@@ -164,6 +164,27 @@ class ApiTest(unittest.TestCase):
     def test_atributos_errados_dao_422(self):
         r = self.client.post("/predict", json={"features": [1.0, 2.0]})
         self.assertEqual(r.status_code, 422)
+
+    def test_reload_le_o_modelo_de_novo(self):
+        app = create_app(None, service.Store(":memory:"))
+        chamadas = []
+        original = service.Predictor.auto
+
+        def auto(cls):
+            chamadas.append(1)
+            return service.Predictor.from_file(classificador_de_teste(self.tmp.name))
+
+        service.Predictor.auto = classmethod(auto)
+        try:
+            cliente = TestClient(app)
+            cliente.post("/predict", json={"features": [0.5] * 8})
+            self.assertEqual(len(chamadas), 1)
+            r = cliente.post("/reload")
+            self.assertEqual(r.status_code, 200, r.text)
+            self.assertEqual(r.json()["modelSource"], "file:validity-model.json")
+            self.assertEqual(len(chamadas), 2)
+        finally:
+            service.Predictor.auto = original
 
     def test_sem_modelo_da_503(self):
         app = create_app(None, service.Store(":memory:"))
