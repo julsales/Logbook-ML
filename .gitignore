@@ -12,6 +12,10 @@
 /data/releases/*/*.gz
 /data/enem/.completo
 
+# Chave do cegamento da nota socrática: fica só na máquina de quem roda a avaliação até as duas pessoas avaliarem.
+/data/socratic-blind-key.csv
+/data/evals/socratic/*/socratic-blind-key.csv
+
 # Banco e artefatos do MLflow (local).
 /mlruns/
 

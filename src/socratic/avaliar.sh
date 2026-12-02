@@ -26,6 +26,7 @@ python3 src/socratic/avaliacao.py "$@"
 RUN="$ROOT/evals/socratic/$(date +%Y-%m-%d-%H%M%S)-$NOME"
 mkdir -p "$ROOT/evals/socratic"
 mkdir "$RUN" || { echo "erro: $RUN já existe; não sobrescrevo resultados congelados" >&2; exit 1; }
+# A chave vai para a rodada, mas o .gitignore a deixa fora do git ate as duas pessoas avaliarem.
 cp "$ROOT/socratic-eval.json" "$ROOT/socratic-blind.csv" "$ROOT/socratic-blind-key.csv" "$RUN/"
 cat > "$RUN/NOTES.md" <<NOTES
 # Avaliação do modelo socrático com e sem o modelo, $(date +%Y-%m-%d)

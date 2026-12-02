@@ -15,7 +15,7 @@ discordantes. Também sai uma planilha cega (A/B em ordem sorteada) para a
 nota pedagógica de 1 a 5 dada por pessoas, com a chave em outro arquivo.
 
 Escreve em data/: socratic-eval.json, socratic-blind.csv e
-socratic-blind-key.csv. Depois registre no MLflow com
+socratic-blind-key.csv (a chave fica fora do git). Depois registre no MLflow com
   python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv
 
 Uso (com o Ollama rodando e os dois modelos baixados):

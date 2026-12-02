@@ -7,6 +7,11 @@ resposta e do modelo) e devolve. Este script desembaralha com a chave, junta as
 duas pessoas e escreve `socratic-human.json`, que o Registry (`registry.py`) e o
 painel leem.
 
+A chave (`socratic-blind-key.csv`) nao e versionada: fica so na maquina de quem
+rodou a avaliacao (o .gitignore a deixa fora do git) ate as duas pessoas
+avaliarem. Este script precisa desse arquivo local, na pasta da rodada ou em
+--chave.
+
 Uso (so biblioteca padrao do Python):
   python3 src/socratic/nota_cega.py --rodada data/evals/socratic/<rodada> \\
       --planilha ana.csv bia.csv [--nomes Ana Bia] [--media-minima 3.5]
@@ -129,10 +134,10 @@ def resumir(por_pessoa, media_minima=MEDIA_MINIMA):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--rodada", required=True, help="pasta da rodada congelada (tem socratic-blind-key.csv)")
+    p.add_argument("--rodada", required=True, help="pasta da rodada congelada")
     p.add_argument("--planilha", nargs="+", required=True, help="uma copia preenchida da planilha por pessoa")
     p.add_argument("--nomes", nargs="+", help="nome de cada pessoa (padrao: o nome do arquivo)")
-    p.add_argument("--chave", help="chave (padrao: socratic-blind-key.csv da rodada)")
+    p.add_argument("--chave", help="chave local, fora do git (padrao: socratic-blind-key.csv da rodada)")
     p.add_argument("--media-minima", type=float, default=MEDIA_MINIMA)
     p.add_argument("--saida", help="padrao: socratic-human.json na rodada")
     a = p.parse_args(argv)
@@ -143,7 +148,10 @@ def main(argv=None):
     if len(nomes) != 2 or nomes[0] == nomes[1]:
         sys.exit("erro: dê dois nomes diferentes")
     rodada = Path(a.rodada)
-    chave = ler_csv(a.chave or rodada / "socratic-blind-key.csv")
+    caminho_chave = Path(a.chave) if a.chave else rodada / "socratic-blind-key.csv"
+    if not caminho_chave.is_file():
+        sys.exit(f"erro: falta a chave {caminho_chave}; ela nao vai para o git, use a copia local de quem rodou a avaliacao")
+    chave = ler_csv(caminho_chave)
     por_pessoa = {n: notas_da_planilha(ler_csv(x), chave) for n, x in zip(nomes, a.planilha)}
     for n, v in por_pessoa.items():
         if not v:

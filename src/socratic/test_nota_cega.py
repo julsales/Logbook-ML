@@ -94,6 +94,13 @@ class NotaCegaTest(unittest.TestCase):
             self.assertTrue(r["atingeMeta"])
             self.assertEqual(r["nomes"], ["ana", "bia"])
 
+    def test_sem_a_chave_local_para_com_erro_claro(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            with self.assertRaises(SystemExit) as erro:
+                nc.main(["--rodada", str(d), "--planilha", str(d / "ana.csv"), str(d / "bia.csv")])
+            self.assertIn("falta a chave", str(erro.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
