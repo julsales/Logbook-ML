@@ -17,6 +17,8 @@ The course requires the whole solution to come up with a single Docker Compose c
 - **The dashboard reads the run.** `data/pipeline-run.json` (written at publish) (run id, batches and hashes, label source, steps and times) and the reports of `data/` are what the dashboard shows as "last run"; it also reads the API (`/predictions`, `/health`) and shows the Best-of-N result.
 - **MLflow has three experiments for the comparison.** Besides the run the Registry uses (`logbook-modelo-enem`), each run logs `logbook-enem-baseline`, `logbook-enem-comparacao` and `logbook-enem-hiperparametros`.
 
+- **Training can be skipped.** `TREINAR=0` (environment or `.env`) or `--sem-treino` makes `run.py` exit without touching `data/` or the Registry, so the stack comes up with the last complete run and model. `docker compose up --build no-training` does the same by starting only the services (the `no-training` profile service depends on the dashboard, MLflow, API and Airflow, not on the pipeline or Ollama). Both are plain Docker Compose, so they work the same on Windows, macOS and Linux; no Makefile or shell script. `docker compose up --build` stays the official one command. The default stays "train everything".
+
 ## Consequences
 
 - A fresh clone produces results and a populated dashboard with one command, from the batches committed in `data/input/` (the two silver batches that used to be in `data/silver/`).

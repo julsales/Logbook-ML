@@ -49,6 +49,15 @@ data/input/ -> atributos -> treino e busca -> avaliação -> MLflow -> Registry 
 - Airflow em http://127.0.0.1:8080 (a DAG `treino_enem` roda os mesmos passos, uma tarefa por passo)
 - Dashboard em http://127.0.0.1:8501: no topo, o treino ao vivo; a aba **Pipeline e inferências** mostra a última execução completa (dados, rótulos, passos, modelo e versão no Registry), os serviços e as inferências que a API gravou. As outras abas leem os relatórios publicados em `data/`. Num clone novo ela mostra "nenhuma execução ainda" até o pipeline começar (na primeira vez ele espera o Ollama baixar o `nomic-embed-text`).
 
+**Subir sem treinar.** O treino é o que mais demora. Para subir o dashboard, o MLflow, a API e o Airflow com os resultados e o modelo da **última execução**, sem treinar de novo:
+
+```bash
+docker compose up --build            # o padrão: treina e sobe tudo
+docker compose up --build no-training     # sobe dashboard, MLflow, API e Airflow SEM treinar, com a última execução
+```
+
+São só comandos do Docker Compose, então valem igual no Windows (PowerShell), no macOS e no Linux. O `no-training` não puxa o pipeline nem o Ollama. A variável também funciona: `TREINAR=0 docker compose up --build` sobe tudo e o pipeline só avisa que pulou o treino (ou ponha `TREINAR=0` no `.env`). O padrão continua sendo treinar (`TREINAR=1`). Com `TREINAR=0` nada em `data/` é trocado. Se ainda não houve nenhuma execução completa, os serviços sobem vazios. A DAG do Airflow e `python3 src/pipeline/run.py --passo X` não leem essa variável.
+
 **Trocar os dados.** Troque o que está em [`data/input/`](data/input/README.md) (uma pasta por lote, com `labelled.jsonl` e `base-questions.jsonl`) ou aponte outra pasta com `INPUT_DIR=data/meus-lotes docker compose up --build`, e rode o mesmo comando. Quem já tem atributos de embedding no `features.jsonl` do lote não passa pelo Ollama de novo; itens novos passam. O pipeline para com uma mensagem se os rótulos misturarem silver e humanos.
 
 Só o pipeline, sem subir os serviços, e os testes:

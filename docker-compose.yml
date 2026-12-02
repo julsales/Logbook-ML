@@ -64,6 +64,8 @@ services:
       HOME: /tmp
       OLLAMA_HOST: http://ollama:11434
       INPUT_DIR: ${INPUT_DIR:-}
+      # TREINAR=0 (no .env ou na frente do comando) sobe tudo sem treinar, com a última execução.
+      TREINAR: ${TREINAR:-1}
       LOGBOOK_API_URL: http://api:8000
     command: sh -c "python3 src/pipeline/run.py"
     depends_on:
@@ -134,6 +136,27 @@ services:
     command: ["bash", "-c", "mkdir -p mlruns/airflow && airflow standalone"]
     ports:
       - "127.0.0.1:8080:8080"
+
+  # `docker compose up no-training`: sobe dashboard, MLflow, API e Airflow SEM treinar, com a última execução
+  # (não puxa o pipeline nem o Ollama). Funciona igual em Windows, macOS e Linux.
+  no-training:
+    <<: *repo
+    build:
+      context: .
+      dockerfile: src/Dockerfile
+    profiles: [no-training]
+    command: >-
+      sh -c "echo 'No ar, sem treinar (última execução em data/): dashboard http://127.0.0.1:8501,
+      MLflow http://127.0.0.1:5000, API http://127.0.0.1:8000/docs, Airflow http://127.0.0.1:8080'"
+    depends_on:
+      dashboard:
+        condition: service_started
+      api:
+        condition: service_healthy
+      mlflow:
+        condition: service_started
+      airflow:
+        condition: service_started
 
   testes:
     <<: *repo

@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import tempfile
@@ -238,6 +240,55 @@ class PipelineTest(unittest.TestCase):
             run.executar(["dados"], f"r{n}")
             os.utime(self.trab(f"r{n}"), (n + 1, n + 1))
         self.assertEqual(len([p for p in (self.dados / ".work").iterdir()]), run.EXECUCOES_GUARDADAS)
+
+    def rodar_main(self, *args, treinar=None):
+        antes = os.environ.get("TREINAR")
+        if treinar is None:
+            os.environ.pop("TREINAR", None)
+        else:
+            os.environ["TREINAR"] = treinar
+        self.addCleanup(lambda: os.environ.pop("TREINAR", None) if antes is None else os.environ.__setitem__("TREINAR", antes))
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida):
+            run.main(list(args))
+        return saida.getvalue()
+
+    def test_sem_treino_nao_toca_em_nada_e_diz_que_pulou(self):
+        self.dados.mkdir(parents=True)
+        (self.dados / "pipeline-run.json").write_text('{"rodada": "antiga"}', encoding="utf-8")
+        (self.dados / "validity-report.json").write_text("{}", encoding="utf-8")
+        for argumentos, env in ((("--sem-treino",), None), ((), "0"), ((), "false"), ((), "não")):
+            texto = self.rodar_main(*argumentos, treinar=env)
+            self.assertIn("treino desligado", texto)
+            self.assertIn("última execução", texto)
+        self.assertEqual(sorted(p.name for p in self.dados.iterdir()), ["pipeline-run.json", "validity-report.json"])
+        self.assertEqual((self.dados / "pipeline-run.json").read_text(encoding="utf-8"), '{"rodada": "antiga"}')
+
+    def test_sem_treino_e_sem_execucao_anterior_avisa(self):
+        self.assertIn("ainda não há nenhuma execução", self.rodar_main(treinar="0"))
+
+    def test_no_training_nao_depende_do_pipeline_nem_do_ollama(self):
+        linhas = (REPO / "docker-compose.yml").read_text(encoding="utf-8").splitlines()
+        inicio = linhas.index("  no-training:")
+        bloco = []
+        for linha in linhas[inicio + 1:]:
+            if linha.startswith("  ") and not linha.startswith("   "):
+                break
+            bloco.append(linha)
+        texto = "\n".join(bloco)
+        self.assertIn("profiles: [no-training]", texto)  # `docker compose up` sozinho continua treinando
+        dependencias = [l.strip().rstrip(":") for l in bloco if l.startswith("      ") and l.rstrip().endswith(":")]
+        self.assertEqual(sorted(dependencias), ["airflow", "api", "dashboard", "mlflow"])
+
+    def test_o_padrao_continua_sendo_treinar(self):
+        self.addCleanup(os.environ.pop, "TREINAR", None)
+        os.environ.pop("TREINAR", None)
+        self.assertFalse(run.treino_desligado())
+        for valor in ("1", "true", "sim", ""):
+            os.environ["TREINAR"] = valor
+            self.assertFalse(run.treino_desligado(), valor)
+        os.environ.pop("TREINAR", None)
+        self.assertTrue(run.treino_desligado(sem_treino=True))
 
     def test_os_dados_do_repositorio_reproduzem_as_features_commitadas(self):
         os.environ["INPUT_DIR"] = str(REPO / "data" / "input")
