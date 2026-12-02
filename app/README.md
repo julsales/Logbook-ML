@@ -6,7 +6,13 @@ docker compose up --build dashboard   # da raiz do repositório; abre em http://
 
 Sem Docker: `pip install -r requirements.txt && streamlit run app.py` (lê `../data`, ou `DATA_ROOT`).
 
-- Abas por área (geração e rotulagem, classificador e modelo ENEM, modelo socrático, RAG, desempenho local) com gráficos das metas de `docs/specs/ml-track.md`, e uma aba **Planilhas** para ver, filtrar e baixar `labelled.jsonl`, as planilhas dos anotadores, a planilha cega do socrático e outras.
+- Quatro abas, cada uma abrindo com a pergunta que responde:
+  - **Dados**: de onde vêm as questões e o que o juiz rejeitou (lotes de `data/input/`, questões por área, critérios reprovados, rotulagem humana).
+  - **Treino**: como o modelo foi escolhido (baselines × modelos, busca de hiperparâmetros, modelo escolhido e registro).
+  - **Ganho**: se o modelo ajuda (com e sem o modelo e Best-of-N contra sorteio de `filtro-eval.json`, com o ganho em pontos percentuais no topo).
+  - **Produção**: o que está rodando agora (execução atual do pipeline, passos de `pipeline-status.json` e `pipeline-run.json`, serviços e inferências da API).
+- Depois delas, **Modelo socrático**, **RAG**, **Desempenho local** e **Planilhas** (ver, filtrar e baixar `labelled.jsonl`, as planilhas dos anotadores, a planilha cega do socrático e outras) só aparecem quando os arquivos delas existem e não estão vazios.
+- Os cartões das metas de `docs/specs/ml-track.md` ficam na seção **Metas**, no fim da página; a tabela de metas de cada parte fica no fim da aba dela.
 - Lê os relatórios de `data/` (última execução) ou de uma rodada congelada em `data/evals/`.
 - Cores e fontes do design do Logbook (teal, argila, roxo e ocre; Newsreader nos títulos, Hanken Grotesk no texto). A ordem das cores dos gráficos foi validada para daltonismo e contraste.
 - Enquanto não houver relatórios reais, a origem "Exemplo (dados fictícios)" usa `sample/`, gerada por `make_sample.py`. Tudo que vem de lá tem o aviso DADOS DE EXEMPLO e a marca EXEMPLO em cada gráfico.

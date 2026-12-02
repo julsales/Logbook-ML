@@ -72,7 +72,7 @@ def sources() -> dict[str, Path]:
     evals = DATA_ROOT / "evals"
     if evals.is_dir():
         for run in sorted(p for p in evals.glob("*/*") if p.is_dir()):
-            found[f"data/evals/{run.parent.name}/{run.name}"] = run
+            found[metrics.sem_silver(f"data/evals/{run.parent.name}/{run.name}")] = run
     found["Exemplo (dados fictícios)"] = SAMPLE_ROOT
     return found
 
@@ -113,7 +113,12 @@ def show(fig: go.Figure) -> None:
 
 
 def empty(msg: str) -> None:
-    st.markdown(f"<div class='lb-empty'>○ Sem dados ainda: {msg}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='lb-empty'>○ Sem dados ainda: {metrics.sem_silver(msg)}</div>", unsafe_allow_html=True)
+
+
+def pergunta(texto: str) -> None:
+    """A frase que abre cada aba: a pergunta que ela responde."""
+    st.caption(texto)
 
 
 def metric_table(section_prefix: str) -> None:
@@ -139,13 +144,17 @@ AJUDA_SECAO = {
 }
 
 
-def tiles() -> None:
-    st.markdown("##### Metas do projeto")
+# A parte das metas que pertence a cada aba opcional: some junto com a aba quando ela não tem dados.
+SECAO_DA_ABA = {"socratic": "Modelo socrático", "rag": "RAG", "bench": "Execução"}
+
+
+def tiles(ocultas: tuple[str, ...] = ()) -> None:
+    st.markdown("### Metas")
     st.caption("Cada cartão é uma parte do projeto. O número é quantas das metas dela já foram **atingidas**; a barra "
                "mostra verde = atingidas, vermelho = não atingidas e cinza = ainda **sem dados** (essa avaliação "
-               "ainda não rodou). Os detalhes de cada parte estão nas abas abaixo.")
+               "ainda não rodou). Os detalhes de cada parte estão nas abas acima.")
     html = ["<div class='lb-tiles'>"]
-    for section in dict.fromkeys(m.section for m in BOARD.metrics):
+    for section in dict.fromkeys(m.section for m in BOARD.metrics if not m.section.startswith(ocultas)):
         items = [m for m in BOARD.metrics if m.section == section and m.status != metrics.INFO]
         met = sum(m.status == metrics.OK for m in items)
         fail = sum(m.status == metrics.FAIL for m in items)
@@ -165,14 +174,16 @@ def tiles() -> None:
 # ---------------------------------------------------------------- abas
 
 
-def tab_generation() -> None:
+def tab_dados() -> None:
+    pergunta("De onde vêm as questões e o que o juiz rejeitou?")
     lotes = metrics.load_lotes(DATA_ROOT if not IS_SAMPLE else ROOT)
+    for l in lotes:
+        l["lote"] = metrics.sem_silver(l["lote"])
     st.markdown("#### Lotes de questões geradas pela IA")
     st.caption("São as pastas de `data/input/`: o que o pipeline lê para treinar. Cada lote traz as questões derivadas "
-               "(geradas a partir de questões do ENEM) e o veredito de cada uma. Se os rótulos são `silver`, quem "
-               "julgou foi uma IA (o juiz), não uma pessoa: serve para testar o pipeline, não é resultado final.")
+               "(geradas a partir de questões do ENEM) e o veredito de cada uma.")
     if not lotes:
-        empty("nenhum lote em data/input/ (coloque lá uma pasta com labelled-silver.jsonl e base-questions.jsonl)")
+        empty("nenhum lote em data/input/ (coloque lá uma pasta com as questões rotuladas e base-questions.jsonl)")
     else:
         total = sum(l["itens"] for l in lotes)
         invalidos = sum(l["invalidos"] for l in lotes)
@@ -185,7 +196,7 @@ def tab_generation() -> None:
         ]), unsafe_allow_html=True)
         st.dataframe(pd.DataFrame([{
             "Lote": l["lote"], "Questões": l["itens"], "Questões-base": l["bases"],
-            "Inválidas": f"{l['invalidos']} ({l['taxaInvalidos']:.0%})", "Rótulos": ", ".join(l["origem"]),
+            "Inválidas": f"{l['invalidos']} ({l['taxaInvalidos']:.0%})",
             "Gerador": ", ".join(l["gerador"]) or "—", "Juiz": ", ".join(l["juiz"]) or "—"} for l in lotes]),
             hide_index=True, use_container_width=True)
         areas = [a for a in metrics.AREAS if any(a in l["porArea"] for l in lotes)]
@@ -231,7 +242,7 @@ def tab_generation() -> None:
     andamento = metrics.load_rotulagem(DATA_ROOT if not IS_SAMPLE else ROOT)
     if andamento:
         st.dataframe(pd.DataFrame([{
-            "Lote": a["lote"], "Planilha": a["planilha"], "Questões": a["itens"], "Preenchidas": a["preenchidos"],
+            "Lote": metrics.sem_silver(a["lote"]), "Planilha": a["planilha"], "Questões": a["itens"], "Preenchidas": a["preenchidos"],
             "Andamento": f"{a['preenchidos'] / a['itens']:.0%}" if a["itens"] else "—"} for a in andamento]),
             hide_index=True, use_container_width=True)
         st.caption("Planilhas em `data/labeling/`. Pessoa 1 preenche as `a`, pessoa 2 as `b`, sem olhar a do outro, "
@@ -279,8 +290,9 @@ def tab_generation() -> None:
     metric_table("Rotulagem")
 
 
-def tab_classifier() -> None:
-    rep, enem, run = R["validity"], R["enem"], R["pipeline"]
+def tab_treino() -> None:
+    pergunta("Como o modelo foi escolhido?")
+    rep, run = R["validity"], R["pipeline"]
     if not rep:
         empty("validity-report.json (o pipeline principal grava: docker compose up --build)")
     else:
@@ -288,7 +300,6 @@ def tab_classifier() -> None:
         tabela = metrics.comparacao_de_modelos(rep)
         grade = metrics.grade_de_hiperparametros(rep)
         selecionado = rep.get("selected", "—")
-        fonte = "silver (juiz de IA)" if rep.get("labelSource") == "silver" else "humanos"
         st.markdown("#### 1. Dados e atributos")
         atributos = (run or {}).get("atributos") or {}
         st.markdown(stat_html([
@@ -297,7 +308,6 @@ def tab_classifier() -> None:
             ("Atributos por questão", str(atributos.get("colunas", "—")),
              "8 de embedding (o quanto o texto se parece com a original) + 34 léxicos (tamanho, números, formato)"),
             ("Validação", f"{rep.get('folds', 5)} dobras", "a CV agrupa por questão-base: o modelo nunca vê a base no treino e no teste"),
-            ("Rótulos", fonte, "teste do pipeline, não é resultado final" if rep.get("labelSource") == "silver" else ""),
         ]), unsafe_allow_html=True)
 
         st.markdown("#### 2. Baselines × modelos")
@@ -364,14 +374,38 @@ def tab_classifier() -> None:
         st.markdown(stat_html([
             ("Escolhido", selecionado, f"{escolhido['params']} · F1 CV {escolhido['cv']:.2f}" if escolhido and escolhido["cv"] is not None else ""),
             ("Model Registry", f"v{registro.get('versao', '—')} · {registro.get('estagio', '—')}",
-             "silver nunca vai para Production" if rep.get("labelSource") == "silver" else "estágio no MLflow"),
+             "estágio no MLflow"),
             ("Experimentos no MLflow", " · ".join(f"{n} {v}" for n, v in experimentos), "uma rodada por baseline, por modelo e por configuração"),
         ]), unsafe_allow_html=True)
         link = servicos.mlflow_url()
         if link:
             st.caption(f"Abra o MLflow em {link.replace('mlflow:5000', 'localhost:5000')} para ver cada rodada: "
                        "experimentos `logbook-enem-baseline`, `logbook-enem-comparacao` e `logbook-enem-hiperparametros`.")
-    st.markdown("#### Modelo ENEM: com e sem")
+    metric_table("Classificador")
+
+
+def pp(x: float) -> str:
+    return f"{x:+.1f}".replace(".", ",")
+
+
+def tab_ganho() -> None:
+    pergunta("O modelo ajuda?")
+    enem = R["enem"]
+    principal = metrics.ganho_principal(R["filtro"])
+    if principal:
+        ic = principal["ic95"]
+        st.markdown(stat_html([
+            ("Best-of-N contra sorteio", f"{pp(principal['pp'])} p.p.",
+             " · ".join(([f"IC 95%: {pp(ic[0])} a {pp(ic[1])} p.p."] if ic else [])
+                        + ([f"{principal['bases']} questões-base"] if principal["bases"] else []))),
+            ("Candidata sorteada", f"{principal['sorteio']:.0%}" if principal["sorteio"] is not None else "—",
+             "válidas sem o modelo escolher"),
+            ("Candidata escolhida", f"{principal['escolha']:.0%}" if principal["escolha"] is not None else "—",
+             "válidas com o modelo escolhendo"),
+        ]), unsafe_allow_html=True)
+    else:
+        empty("filtro-eval.json (o pipeline principal grava: docker compose up --build)")
+    st.markdown("#### Com e sem o modelo")
     if not enem:
         empty("enem-eval.json (src/pipeline/run.py)")
     else:
@@ -404,7 +438,11 @@ def tab_classifier() -> None:
                         marker_color=[WITHOUT, WITH, CAT[2]][i],
                         hovertemplate="%{x}<br>" + label + " %{y:.0%}<extra></extra>")
         show(fig_base(fig, "Questões válidas servidas, por área", pct=True))
-    metric_table("Classificador")
+        st.dataframe(pd.DataFrame([{
+            "Escopo": metrics.sem_silver(r["escopo"]), "Questões-base": r["bases"], "Sorteio": r["sorteio"],
+            "Escolha do modelo": r["escolha"], "Ganho (p.p.)": None if r["ganho"] is None else round(100 * r["ganho"], 1),
+            "Usa a original": r["fallback"], "Com a original como reserva": r["comFallback"]} for r in rows]),
+            hide_index=True, use_container_width=True)
     metric_table("Modelo ENEM")
 
 
@@ -434,18 +472,18 @@ def render_status_body() -> None:
     if situacao in ("rodando", "em andamento"):
         st.markdown(f"##### ● Treino em andamento · execução {status.get('rodada')}")
         st.progress(feitos / total if total else 0.0, text=f"{feitos} de {total} passos prontos")
-        st.caption("Os gráficos e tabelas abaixo continuam sendo os da última execução completa. Eles só mudam quando "
-                   "esta terminar com sucesso.")
+        st.caption("Os gráficos e tabelas das outras abas continuam sendo os da última execução completa. Eles só mudam "
+                   "quando esta terminar com sucesso.")
     elif situacao == "falhou":
-        st.error(f"A execução {status.get('rodada')} falhou: {status.get('erro') or 'veja o log'}. "
-                 "Os resultados abaixo continuam sendo os da última execução completa (nada foi trocado).")
+        st.error(f"A execução {status.get('rodada')} falhou: {metrics.sem_silver(status.get('erro') or 'veja o log')}. "
+                 "Os resultados das outras abas continuam sendo os da última execução completa (nada foi trocado).")
     else:
         st.success(f"Última execução {status.get('rodada')} terminou com sucesso: {feitos} de {total} passos.")
     with st.expander("Passos e log", expanded=situacao in ("rodando", "em andamento", "falhou")):
         st.markdown(linhas)
         log = metrics.log_tail(DATA_ROOT)
         if log:
-            st.code(log, language="text")
+            st.code(metrics.sem_silver(log), language="text")
 
 
 if hasattr(st, "fragment"):
@@ -454,25 +492,26 @@ else:  # streamlit antigo: sem atualização automática, só o botão "Recarreg
     render_status = render_status_body
 
 
-def tab_pipeline() -> None:
+def tab_producao() -> None:
+    pergunta("O que está rodando agora?")
+    render_status()
     run = R["pipeline"]
-    st.markdown("#### Última execução do pipeline")
+    st.markdown("#### Última execução completa do pipeline")
     if not run:
         empty("pipeline-run.json (docker compose up --build, ou python3 src/pipeline/run.py)")
     else:
         lotes = run.get("lotes") or []
-        origem = run.get("labelSource", "—")
         st.markdown(stat_html([
             ("Execução", run.get("rodada", "—"), run.get("inicio", "")),
-            ("Itens", f"{run.get('itens', 0)}", ", ".join(f"{l['lote']} ({l['itens']})" for l in lotes) or "—"),
-            ("Rótulos", origem, "teste do pipeline, não é resultado" if origem == "silver" else "humanos"),
+            ("Itens", f"{run.get('itens', 0)}",
+             ", ".join(f"{metrics.sem_silver(l['lote'])} ({l['itens']})" for l in lotes) or "—"),
             ("Modelo escolhido", (run.get("treino") or {}).get("selecionado", "—"),
              f"Registry: versão {(run.get('registro') or {}).get('versao', '—')} em {(run.get('registro') or {}).get('estagio', '—')}"),
         ]), unsafe_allow_html=True)
         steps = metrics.pipeline_steps(run)
-        st.dataframe(pd.DataFrame([{"Passo": s["passo"], "Situação": "✓ ok" if s["ok"] else f"✗ {s['erro']}",
+        st.dataframe(pd.DataFrame([{"Passo": s["passo"], "Situação": "✓ ok" if s["ok"] else f"✗ {metrics.sem_silver(s['erro'])}",
                                     "Segundos": s["segundos"]} for s in steps]), hide_index=True, use_container_width=True)
-        st.caption(f"Dados lidos de `{run.get('entrada', 'data/input')}`. Para treinar com outros dados, troque os arquivos "
+        st.caption(f"Dados lidos de `{metrics.sem_silver(run.get('entrada', 'data/input'))}`. Para treinar com outros dados, troque os arquivos "
                    "dessa pasta e rode o pipeline de novo; este painel muda junto.")
     st.markdown("#### Serviços")
     cols = st.columns(2)
@@ -496,19 +535,20 @@ def tab_pipeline() -> None:
     taxa = resumo["taxaBloqueio"]
     st.markdown(stat_html([("Inferências", str(resumo["total"]), "gravadas pela API"),
                            ("Bloqueadas", f"{taxa:.0%}", f"{resumo['bloqueadas']} acima do limiar"),
-                           ("Modelo", ", ".join(resumo["versoes"]), "origem e versão"),
-                           ("Rótulos do modelo", ", ".join(resumo["origemRotulos"]), "silver = só teste")]),
+                           ("Modelo", metrics.sem_silver(", ".join(resumo["versoes"])), "origem e versão")]),
                 unsafe_allow_html=True)
     fig = go.Figure(go.Histogram(x=resumo["pInvalid"], nbinsx=20, marker_color=WITH,
                                  hovertemplate="P(inválida) %{x}<br>%{y} questões<extra></extra>"))
     fig.update_xaxes(range=[0, 1])
     show(fig_base(fig, "P(inválida) das questões que passaram pela API"))
     st.dataframe(pd.DataFrame([{"Quando": i["createdAt"], "Item": i.get("itemId"), "P(inválida)": round(i["pInvalid"], 3),
-                                "Bloqueada": i["invalid"], "Modelo": f"{i['modelSource']} v{i['modelVersion'] or '—'}"}
+                                "Bloqueada": i["invalid"],
+                                "Modelo": metrics.sem_silver(f"{i['modelSource']} v{i['modelVersion'] or '—'}")}
                                for i in dados[:100]]), hide_index=True, use_container_width=True)
 
 
 def tab_socratic() -> None:
+    pergunta("O tutor socrático pergunta melhor que o modelo sem ajuste?")
     rep, (ws, wos), plaus = R["socratic"], R["blind"], R["plausibility"]
     c1, c2 = st.columns([3, 2])
     with c1:
@@ -553,6 +593,7 @@ def tab_socratic() -> None:
 
 
 def tab_rag() -> None:
+    pergunta("A busca nas anotações do aluno acha o trecho certo?")
     rep = R["rag"]
     if not rep:
         empty("rag-report.json (rag-score)")
@@ -589,6 +630,7 @@ def tab_rag() -> None:
 
 
 def tab_bench() -> None:
+    pergunta("Quanto tempo o modelo leva para responder na máquina de teste?")
     rep = R["bench"]
     if not rep:
         empty("bench.json (Logbook: logbook-ml bench)")
@@ -614,6 +656,7 @@ def tab_bench() -> None:
 
 
 def tab_tables() -> None:
+    pergunta("Quais são os arquivos que alimentam as outras abas? Aqui dá para conferir e baixar cada um.")
     available = [rel for rel in metrics.TABLE_FILES if (ROOT / rel).is_file()]
     if not available:
         empty("nenhuma planilha nesta origem")
@@ -623,6 +666,7 @@ def tab_tables() -> None:
     df = pd.DataFrame(rows)
     if "year" in df:
         df["year"] = df["year"].astype(str)
+    df = df.drop(columns=["labelSource"], errors="ignore")  # a origem dos rótulos não aparece no dashboard
     query = st.text_input("Filtrar linhas (texto em qualquer coluna)")
     if query:
         mask = df.astype(str).apply(lambda col: col.str.contains(query, case=False, regex=False)).any(axis=1)
@@ -642,7 +686,7 @@ options = sources()
 choice = st.sidebar.selectbox("Origem dos relatórios", list(options))
 ROOT = options[choice]
 IS_SAMPLE = ROOT == SAMPLE_ROOT
-st.sidebar.caption(f"Pasta: `{ROOT}`")
+st.sidebar.caption(f"Pasta: `{metrics.sem_silver(ROOT)}`")
 if st.sidebar.button("Recarregar"):
     st.rerun()
 st.sidebar.markdown("Metas: `docs/specs/ml-track.md` no Logbook.")
@@ -659,14 +703,18 @@ if IS_SAMPLE:
                 "são valores fictícios para mostrar o formato. Os resultados reais aparecem quando o pipeline rodar: "
                 "<code>docker compose up --build</code>.</div>", unsafe_allow_html=True)
 for message in BOARD.errors:
-    st.warning(message)
+    st.warning(metrics.sem_silver(message))
 
-render_status()
+# As quatro abas principais sempre aparecem; as outras, só quando a origem tem os arquivos delas.
+ABAS = [("Dados", tab_dados), ("Treino", tab_treino), ("Ganho", tab_ganho), ("Produção", tab_producao)]
+OPCIONAIS = {"socratic": ("Modelo socrático", tab_socratic), "rag": ("RAG", tab_rag),
+             "bench": ("Desempenho local", tab_bench), "tables": ("Planilhas", tab_tables)}
+com_dados = metrics.abas_com_dados(ROOT)
+ABAS += [OPCIONAIS[k] for k in OPCIONAIS if k in com_dados]
 
-tiles()
-
-tabs = st.tabs(["Pipeline e inferências", "Dados e rotulagem", "Treino e modelo ENEM", "Modelo socrático",
-                "RAG", "Desempenho local", "Planilhas"])
-for tab, fn in zip(tabs, (tab_pipeline, tab_generation, tab_classifier, tab_socratic, tab_rag, tab_bench, tab_tables)):
+for tab, (_, fn) in zip(st.tabs([nome for nome, _ in ABAS]), ABAS):
     with tab:
         fn()
+
+st.divider()
+tiles(tuple(SECAO_DA_ABA[k] for k in SECAO_DA_ABA if k not in com_dados))

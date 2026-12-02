@@ -109,6 +109,17 @@ def main():
                             "withModel": {"served": 101, "invalidServed": 10, "invalidRate": 10 / 101},
                             "validKept": 91 / 92, "invalidBlocked": 42 / 52, "real": False})
 
+    # Best-of-N: o modelo escolhe uma entre N candidatas por questão-base (filtro-eval.json)
+    def best(bases, sorteio, escolha, fallback, reserva):
+        return {"baseQuestions": bases, "meanCandidates": 3.0, "randomPickValid": sorteio, "bestPickValid": escolha,
+                "bestPickGain": escolha - sorteio, "fallbackRate": fallback, "validWithFallback": reserva,
+                "ci95": {"bestPickGain": [escolha - sorteio - 0.06, escolha - sorteio + 0.06]}}
+
+    dump("filtro-eval.json", {"split": "test", "threshold": 0.41, "family": "logistic", "real": False, "bestOfN": {
+        "all": best(48, 0.64, 0.75, 0.30, 0.90), "linguagens": best(12, 0.70, 0.79, 0.25, 0.92),
+        "humanas": best(12, 0.68, 0.78, 0.27, 0.91), "natureza": best(12, 0.60, 0.72, 0.33, 0.88),
+        "matematica": best(12, 0.58, 0.71, 0.35, 0.89)}})
+
     # RF10: socrático com e sem
     dump("socratic-eval.json", {
         "scenarios": 60, "withOnlyValid": 17, "withoutOnlyValid": 4, "mcnemarP": 0.0072, "beatsBaseline": True,
