@@ -27,19 +27,39 @@ cd Logbook-ML
 docker compose up --build
 ```
 
-- MLflow em http://127.0.0.1:5000 (banco e artefatos em `mlruns/`)
-- Dashboard em http://127.0.0.1:8501 (lê `data/`)
+Esse comando sobe os serviços e roda, ao lado deles, o **pipeline principal** (`src/pipeline/run.py`). O dashboard abre logo e **mostra o treino andando** (passo atual, barra de progresso e log). É seguro: o pipeline trabalha em `data/.work/` e só o último passo, `publicar`, troca os resultados de `data/`; se algum passo falhar, o dashboard avisa o erro e continua mostrando a última execução completa.
 
-Treino e testes, também em Docker:
+```
+data/input/ -> atributos -> treino e busca -> avaliação -> MLflow -> Registry -> API -> dashboard
+```
+
+| Passo | O que faz |
+| --- | --- |
+| `dados` | lê e confere os lotes de `data/input/` |
+| `atributos` | 8 atributos de embedding (Ollama, só dos itens novos) e 34 lexicais, em `data/features.jsonl` |
+| `treino` | baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out e teste 2024; grava `validity-report.json`, `validity-model.json` e `enem-eval.json` |
+| `filtro` | avaliação com e sem o modelo e Best-of-N, em `filtro-eval.json` |
+| `mlflow` | rodadas nos experimentos `baseline`, `comparacao`, `hiperparametros` e do modelo |
+| `registro` | registra a versão no Model Registry e tenta Staging (Production é decisão de uma pessoa) |
+| `publicar` | só se todos os passos deram certo: troca os resultados de `data/` pelos desta execução |
+| `inferencia` | recarrega o modelo na API e manda os itens de teste para ela (só com `LOGBOOK_API_URL`, que o Compose define) |
+
+- MLflow em http://127.0.0.1:5000 (banco e artefatos em `mlruns/`)
+- API de inferência em http://127.0.0.1:8000/docs
+- Airflow em http://127.0.0.1:8080 (a DAG `treino_enem` roda os mesmos passos, uma tarefa por passo)
+- Dashboard em http://127.0.0.1:8501: no topo, o treino ao vivo; a aba **Pipeline e inferências** mostra a última execução completa (dados, rótulos, passos, modelo e versão no Registry), os serviços e as inferências que a API gravou. As outras abas leem os relatórios publicados em `data/`. Num clone novo ela mostra "nenhuma execução ainda" até o pipeline começar (na primeira vez ele espera o Ollama baixar o `nomic-embed-text`).
+
+**Trocar os dados.** Troque o que está em [`data/input/`](data/input/README.md) (uma pasta por lote, com `labelled.jsonl` e `base-questions.jsonl`) ou aponte outra pasta com `INPUT_DIR=data/meus-lotes docker compose up --build`, e rode o mesmo comando. Quem já tem atributos de embedding no `features.jsonl` do lote não passa pelo Ollama de novo; itens novos passam. O pipeline para com uma mensagem se os rótulos misturarem silver e humanos.
+
+Só o pipeline, sem subir os serviços, e os testes:
 
 ```bash
-docker compose run --rm treino      # treina o classificador do modelo ENEM com data/features.jsonl,
-                                    # avalia com e sem o modelo e registra no MLflow
+docker compose run --rm pipeline    # o mesmo que python3 src/pipeline/run.py
 docker compose run --rm testes      # testes Python e os notebooks
 docker compose --profile gpu run --rm treino-socratico   # modelo socrático (GPU NVIDIA + NVIDIA Container Toolkit)
 ```
 
-O treino do ENEM precisa de `data/features.jsonl`, os atributos das questões rotuladas, que o Logbook calcula com o mesmo código que o app usa (veja "Dados que vêm do Logbook"); sem ele o treino para com uma mensagem dizendo o que falta. Os contêineres rodam com o usuário 1000; se o seu id for outro, use `UID=$(id -u) GID=$(id -g) docker compose ...`.
+Na primeira vez o Compose baixa a imagem do Ollama e o `nomic-embed-text` (cerca de 270 MB), que ficam em `data/model/ollama`. Os contêineres rodam com o usuário 1000; se o seu id for outro, use `UID=$(id -u) GID=$(id -g) docker compose ...`.
 
 ## Como o código está dividido
 
@@ -63,10 +83,10 @@ A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requis
 
 ```
 Logbook-ML/
-├── data/          # dados e resultados: dataset do ENEM, planilhas de rotulagem, dataset rotulado, relatórios, rodadas congeladas
+├── data/          # input/ (os dados que o pipeline lê) e resultados: dataset do ENEM, planilhas de rotulagem, dataset rotulado, relatórios, rodadas congeladas
 ├── notebooks/     # EDA, treino do classificador e Model Registry (rodam no CI)
-├── src/           # enem/ (treino do classificador), geracao/ (geração do dataset), socratic/, mlflow/, Dockerfile
-├── dags/          # DAGs do Apache Airflow (a criar)
+├── src/           # pipeline/ (o comando único), enem/ (treino do classificador), geracao/ (geração do dataset), socratic/, mlflow/, Dockerfile
+├── dags/          # DAGs do Apache Airflow: treino_enem (um passo por tarefa) e inferencia_enem
 ├── api/           # API de inferência (FastAPI): /predict, /best-of-n, /predictions
 ├── app/           # dashboard Streamlit, com Dockerfile
 ├── mlruns/        # banco e artefatos do MLflow (fora do git)
@@ -90,7 +110,7 @@ Precisa de Python 3.11+.
 
 ```bash
 pip install -r requirements.txt   # ou src/mlflow/setup.sh para usar uma .venv
-src/enem/train.sh                 # treino do modelo ENEM
+python3 src/pipeline/run.py       # o pipeline principal (precisa do Ollama só para itens sem atributos)
 src/testes.sh                     # testes Python e notebooks
 ```
 
@@ -111,13 +131,15 @@ O `install.sh` pode rodar de novo: o que já foi baixado é pulado. Ele baixa `q
 
 ### Modelo ENEM (Python)
 
-Com `data/features.jsonl` (no Logbook: `go run ./cmd/logbook-ml classify-features`):
+Com os lotes de `data/input/` (veja [`data/input/README.md`](data/input/README.md)):
 
 ```bash
-docker compose run --rm treino   # ou src/enem/train.sh
+docker compose run --rm pipeline   # ou python3 src/pipeline/run.py; só o treino: --passo treino
 ```
 
-Compara os baselines (classe majoritária e regra de similaridade) com Regressão Logística, KNN, Árvore de Decisão, Random Forest, LightGBM e XGBoost, e mostra se o modelo passa de um baseline que só conhece a taxa de inválidas de cada área em cada lote (`priorBaseline` no relatório). A busca em grade usa k-fold agrupado (5 folds; as questões da mesma questão-base ficam no mesmo fold) no desenvolvimento, a escolha é só pela validação cruzada, o modelo escolhido ganha também uma estimativa leave-one-group-out, e 2024 é o teste único. Grava `data/validity-report.json`, `data/validity-model.json` (o classificador no formato do app) e `data/enem-eval.json` (com e sem o modelo), congela os resultados em `data/evals/enem/<data>-train/` e registra no MLflow. Para publicar, siga "Publishing the predictive models" em `docs/README.md`.
+O pipeline calcula os atributos sozinho (`src/enem/embeddings.py` para os 8 de embedding, no mesmo cálculo do Go do app; `atributos_lexicais.py` para os 34 lexicais). O `classify-features` do Logbook continua valendo para conferir a conta (`python3 src/enem/embeddings.py verificar data/input/<lote>`).
+
+Compara os baselines (classe majoritária e regra de similaridade) com Regressão Logística, KNN, Árvore de Decisão, Random Forest, LightGBM e XGBoost, e mostra se o modelo passa de um baseline que só conhece a taxa de inválidas de cada área em cada lote (`priorBaseline` no relatório). A busca em grade usa k-fold agrupado (5 folds; as questões da mesma questão-base ficam no mesmo fold) no desenvolvimento, a escolha é só pela validação cruzada, o modelo escolhido ganha também uma estimativa leave-one-group-out, e 2024 é o teste único. Grava `data/validity-report.json`, `data/validity-model.json` (o classificador no formato do app) e `data/enem-eval.json` (com e sem o modelo), congela os resultados em `data/evals/enem/<data>-pipeline/`, registra no MLflow (rodada do modelo e os experimentos de baseline, comparação e hiperparâmetros) e no Model Registry. Para publicar, siga "Publishing the predictive models" em `docs/README.md`.
 
 ### Modelo socrático (Python)
 
@@ -169,7 +191,7 @@ O banco fica em `mlruns/mlflow.db` e os artefatos em `mlruns/artifacts`, os dois
 
 **Registro.** Os treinos registram sozinhos quando o MLflow está instalado:
 
-- `src/enem/train.sh` registra os relatórios, o classificador e o modelo.
+- O pipeline (`src/pipeline/run.py`) registra os relatórios, o classificador e o modelo, e as rodadas por baseline, por família e por configuração da grade (`src/mlflow/log_experimentos.py`).
 - O `train.py` do socrático registra as curvas de perda, o adaptador e o modelo.
 
 As avaliações são registradas com `python3 src/mlflow/log_run.py <tipo>`. Os tipos são `derive`, `labels`, `enem-train`, `enem-eval`, `socratic-train`, `socratic-eval`, `rag` e `bench`. `enem-train` e `enem-eval` saem do treino do modelo ENEM, `socratic-train` do treino socrático e `socratic-eval` de `src/socratic/avaliacao.py`; os outros são os resultados que o Logbook grava em `data/`. Em cada rodada, números viram métricas, textos viram parâmetros e o JSON vai como artefato. A rodada leva também o commit deste repositório e a marca de dado real ou sintético.
