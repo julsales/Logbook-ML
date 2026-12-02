@@ -6,7 +6,7 @@ texto-base. Tudo sai só do texto do item e da questão-base, então vale para q
 (humano ou silver) sem vazar o veredito.
 
 Uso:
-  python3 src/enem/atributos_lexicais.py --lote data/input/lote-14b-juiz --lote data/input/lote-py-juiz \
+  python3 src/enem/atributos_lexicais.py --lote data/input/go-sem-filtro --lote data/input/python-filtrado \
       --saida data/silver/lote-14b-py-juiz/features.jsonl --nomes data/silver/lote-14b-py-juiz/feature-names.txt
 Acrescenta os atributos ao vetor `features` de cada linha (depois dos 8 do classify-features).
 """

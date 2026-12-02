@@ -73,7 +73,6 @@ class SmokeTest(unittest.TestCase):
         texto = self.texto(self.abrir())
         self.assertIn("Quando uma questão conta como inválida", texto)
         self.assertIn("nota de qualidade", texto)
-        self.assertIn("O que o modelo aprendeu a barrar", texto)
         self.assertNotIn("silver", texto.lower())
 
 

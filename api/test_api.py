@@ -20,7 +20,7 @@ def classificador_de_teste(pasta):
 
 
 SILVER = Path(__file__).resolve().parents[1] / "data" / "silver"
-LOTE = Path(__file__).resolve().parents[1] / "data" / "input" / "lote-14b-juiz"
+LOTE = Path(__file__).resolve().parents[1] / "data" / "input" / "go-sem-filtro"
 
 
 def _jsonl(caminho, n=1):

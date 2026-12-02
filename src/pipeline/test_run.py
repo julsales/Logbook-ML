@@ -11,7 +11,7 @@ import numpy as np
 import run
 
 REPO = Path(__file__).resolve().parents[2]
-LOTE_REAL = REPO / "data" / "input" / "lote-14b-juiz"
+LOTE_REAL = REPO / "data" / "input" / "go-sem-filtro"
 
 
 class FalsoOllama:
@@ -207,7 +207,7 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual({l["lote"]: l["regraDoRotulo"] for l in estado["lotes"]}, {"a": "completa", "b": "questaoValida"})
 
     def test_o_lote_commitado_tem_os_numeros_da_regra_completa(self):
-        for nome, validas in (("lote-14b-juiz", 38), ("lote-py-juiz", 276)):
+        for nome, validas in (("go-sem-filtro", 38), ("python-filtrado", 276)):
             linhas = ler(REPO / "data" / "input" / nome / "labelled-silver.jsonl")
             self.assertEqual(sum(run.rotulo_valido(l)[0] for l in linhas), validas, nome)
             self.assertEqual(sum(l["questaoValida"] for l in linhas), validas, nome)  # o arquivo já está na regra completa
@@ -382,7 +382,7 @@ class PipelineTest(unittest.TestCase):
         pior = max(abs(a - b) for k in referencia for a, b in zip(feitos[k]["features"], referencia[k]["features"]))
         self.assertLess(pior, 1e-9)
         # O silver commitado em data/silver/ foi treinado com a regra antiga (humana); o pipeline usa a completa.
-        regras = {r["itemId"]: r["judgeRules"] for n in ("lote-14b-juiz", "lote-py-juiz")
+        regras = {r["itemId"]: r["judgeRules"] for n in ("go-sem-filtro", "python-filtrado")
                   for r in ler(REPO / "data" / "input" / n / "labelled-silver.jsonl")}
         self.assertTrue(all(referencia[k]["invalid"] == (not regras[k]["humana"]) for k in referencia))
         self.assertTrue(all(feitos[k]["invalid"] == (not regras[k]["completa"]) for k in referencia))

@@ -379,22 +379,9 @@ CRITERIOS = {
 }
 
 
-# O que "inválida" quer dizer em cada execução, em português simples. A chave vem do pipeline-run.json
-# (regraDoRotulo; a regra em si está em src/enem/juiz.py e no ADR 0019).
-REGRAS_DO_ROTULO = {
-    "completa": ("Uma questão é válida só se o juiz confirma tudo isto: o gabarito está certo e é a única resposta certa, "
-                 "ela trata do mesmo conteúdo do original, se resolve sozinha, o comando é uma frase completa que todas as "
-                 "alternativas completam, ainda exige a habilidade da área e não copia o texto-base; e a nota de qualidade "
-                 "que o juiz dá (de 1 a 3) é 2 ou 3. Falhou em qualquer ponto, ou nota 1, a questão é inválida."),
-    "estrita": ("Uma questão é válida só se o juiz confirma os quatro critérios das planilhas das pessoas, o comando completo, "
-                "a habilidade da área e a ausência de cópia do texto-base. A nota de qualidade não entra."),
-    "humana": ("Uma questão é válida só se o juiz confirma os quatro critérios das planilhas das pessoas: gabarito certo, "
-               "mesmo conteúdo, resolve sozinha e uma só resposta certa. O resto do que o juiz observa não entra."),
-    "questaoValida": ("Cada lote já traz o veredito pronto de cada questão (válida ou inválida) e o pipeline usa esse "
-                      "veredito como está."),
-    "mista": ("Alguns lotes trazem a avaliação completa do juiz e outros só o veredito pronto de cada questão; o pipeline "
-              "usa a avaliação completa quando ela existe e o veredito pronto nos demais."),
-}
+# As regras que o pipeline registra em pipeline-run.json (regraDoRotulo; a regra em si está em src/enem/juiz.py e no
+# ADR 0019). O texto de cada uma, em português simples, está no glossário: chaves regra_do_rotulo_<regra em minúsculas>.
+REGRAS_DO_ROTULO = ("completa", "estrita", "humana", "questaoValida", "mista")
 
 
 def regra_do_rotulo(run: Optional[dict], lotes: Optional[list[dict]] = None) -> Optional[str]:
@@ -438,13 +425,33 @@ def resumir_lote(nome: str, linhas: list[dict]) -> dict:
     itens = sum(v["itens"] for v in por_area.values())
     invalidos = sum(v["invalidos"] for v in por_area.values())
     return {
-        "lote": nome, "itens": itens, "invalidos": invalidos, "taxaInvalidos": invalidos / itens if itens else None,
-        "bases": len({r.get("baseId") for r in linhas}),
+        "lote": nome, "itens": itens, "invalidos": invalidos,
+        "bases": len({r.get("baseId") for r in linhas}), "idsBase": sorted({str(r.get("baseId")) for r in linhas}),
+        "dev": sum(1 for r in linhas if r.get("split") == "dev"), "teste": sum(1 for r in linhas if r.get("split") == "test"),
+        "basesDev": len({r.get("baseId") for r in linhas if r.get("split") == "dev"}),
+        "basesTeste": len({r.get("baseId") for r in linhas if r.get("split") == "test"}),
         "origem": sorted({str(r.get("labelSource") or "humano") for r in linhas}),
         "gerador": sorted({str(r["model"]) for r in linhas if r.get("model")}),
         "juiz": sorted({str(r["verifier"]) for r in linhas if r.get("verifier")}) if tem_juiz else [],
         "temJuiz": tem_juiz, "porArea": por_area,
     }
+
+
+def somar_lotes(lotes: list[dict]) -> dict:
+    """Todos os lotes como um conjunto só: os números de resumir_lote somados por área. O dashboard não põe um
+    lote contra outro, porque cada lote mistura gerador, modelo, filtro prévio e tamanho de amostra."""
+    por_area: dict[str, dict] = {}
+    for lote in lotes:
+        for area, v in lote["porArea"].items():
+            soma = por_area.setdefault(area, {"itens": 0, "invalidos": 0, "comandoDiscorda": 0, "naoMantemArea": 0,
+                                              "copiaTexto": 0, "criterios": {c: 0 for c in CRITERIOS}})
+            for k in ("itens", "invalidos", "comandoDiscorda", "naoMantemArea", "copiaTexto"):
+                soma[k] += v.get(k, 0)
+            for c in CRITERIOS:
+                soma["criterios"][c] += (v.get("criterios") or {}).get(c, 0)
+    por_area = {a: por_area[a] for a in [*AREAS, *sorted(set(por_area) - set(AREAS))] if a in por_area}
+    return {"itens": sum(v["itens"] for v in por_area.values()),
+            "invalidos": sum(v["invalidos"] for v in por_area.values()), "porArea": por_area}
 
 
 def load_lotes(root: Path) -> list[dict]:
@@ -457,8 +464,20 @@ def load_lotes(root: Path) -> list[dict]:
         arquivo = next((pasta / n for n in ("labelled.jsonl", "labelled-silver.jsonl") if (pasta / n).is_file()), None)
         linhas = _load_jsonl(arquivo, []) if arquivo else None
         if linhas:
-            saida.append(resumir_lote(pasta.name, linhas))
+            resumo = resumir_lote(pasta.name, linhas)
+            resumo.update(manifesto_do_lote(pasta))
+            saida.append(resumo)
     return saida
+
+
+def manifesto_do_lote(pasta: Path) -> dict:
+    """O lote.json opcional da pasta: nome legível e descrição para a tela. Sem ele (ou ilegível), o nome é o da
+    pasta. O pipeline ignora este arquivo; o campo "lote" continua sendo o nome da pasta."""
+    dados = _load_json(Path(pasta) / "lote.json", [])
+    dados = dados if isinstance(dados, dict) else {}
+    texto = lambda k: str(dados.get(k) or "").strip()
+    return {"pasta": Path(pasta).name, "nome": texto("nome") or Path(pasta).name, "descricao": texto("descricao"),
+            "modelo": texto("modelo"), "filtroPrevio": texto("filtro_previo")}
 
 
 def load_rotulagem(root: Path) -> list[dict]:
