@@ -1,0 +1,8 @@
+{
+  "nome": "Gerador Python, filtrado pelo DeepSeek",
+  "descricao": "Gerado pelo gerador em Python deste repositório, com o Qwen3 14B pela OpenRouter e prompts por área; o DeepSeek descartou as ruins antes do juiz.",
+  "gerador": "gerador em Python deste repositório (src/geracao)",
+  "modelo": "Qwen3 14B pela OpenRouter (qwen/qwen3-14b)",
+  "filtro_previo": "verificador DeepSeek (deepseek/deepseek-v4.1-flash-1017) descartou as derivadas ruins",
+  "juiz": "tencent/hy4-flash, regra completa (os quatro critérios das pessoas, comando completo, habilidade da área, sem cópia do texto-base e nota de qualidade 2 ou 3)"
+}

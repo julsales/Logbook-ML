@@ -19,10 +19,10 @@ Os prompts de geração (src/geracao/prompts.py) não mudam; este texto é só d
 Passos (a chave vem do ambiente ou do .env, nunca é impressa; --provedor opencode usa OPENCODE_KEY,
 o plano OpenCode Go; o padrão é OPENROUTER_API_KEY):
   python3 src/enem/juiz.py rotular --modelo hy4-flash-free --provedor opencode --itens labelled-silver.jsonl \
-      --base base-questions.jsonl --saida data/input/lote-14b-juiz
-  python3 src/enem/juiz.py reaplicar data/input/lote-14b-juiz --regra completa   # sem API, a partir de judgements.jsonl
+      --base base-questions.jsonl --saida data/input/go-sem-filtro
+  python3 src/enem/juiz.py reaplicar data/input/go-sem-filtro --regra completa   # sem API, a partir de judgements.jsonl
   python3 src/enem/juiz.py atributos --atributos features-do-lote.jsonl \
-      --rotulados data/input/lote-14b-juiz/labelled-silver.jsonl --saida data/input/lote-14b-juiz/features.jsonl
+      --rotulados data/input/go-sem-filtro/labelled-silver.jsonl --saida data/input/go-sem-filtro/features.jsonl
 """
 
 import argparse

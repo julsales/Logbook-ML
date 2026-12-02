@@ -6,9 +6,9 @@ Rótulos **silver**: o veredito do verificador (DeepSeek) usado como rótulo pro
 - Um modelo treinado aqui imita o verificador, não as pessoas que rotulam. O relatório sai com `labelSource: silver` e `finalResult: false`, e o MLflow ganha a tag `label_source=silver`.
 - Gerado por `python3 src/enem/silver.py` (veja o docstring do arquivo para o passo a passo).
 
-## Rótulos do juiz e treino com 42 atributos (`lote-14b-juiz`, `lote-py-juiz`, `lote-14b-py-juiz`)
+## Rótulos do juiz e treino com 42 atributos (`data/input/go-sem-filtro`, antes `lote-14b-juiz`; `data/input/python-filtrado`, antes `lote-py-juiz`; `lote-14b-py-juiz`)
 
-O verificador antigo (DeepSeek) aprovava 87% dos itens e o classificador treinado com esses rótulos não aprendeu nada (ROC-AUC de CV 0,38 a 0,43). O juiz `tencent/hy4-flash` reaplica os quatro critérios das pessoas que rotulam (`consistente_gabarito`, `mesmo_conteudo`, `independente`, `resposta_unica`, esta última calculada julgando cada alternativa) e aprova só 62% do lote-14b e 85% do lote-py (já filtrado pelo DeepSeek). O juiz também responde à concordância do comando, à habilidade da área, à cópia do texto-base e dá a nota de qualidade de 1 a 3. Desde o ADR 0019 o rótulo é a regra `completa`: os quatro critérios, mais comando completo, habilidade da área, sem cópia e nota 2 ou 3 (`estrita` é a mesma sem a nota; `humana`, só os quatro critérios; as três ficam gravadas em `judgeRules`). Com ela, só 38 das 438 questões do `lote-14b-juiz` e 276 das 363 do `lote-py-juiz` são válidas (eram 270 e 310 pela regra `humana`). Nada disso é resultado: o modelo imita o juiz, não as pessoas.
+O verificador antigo (DeepSeek) aprovava 87% dos itens e o classificador treinado com esses rótulos não aprendeu nada (ROC-AUC de CV 0,38 a 0,43). O juiz `tencent/hy4-flash` reaplica os quatro critérios das pessoas que rotulam (`consistente_gabarito`, `mesmo_conteudo`, `independente`, `resposta_unica`, esta última calculada julgando cada alternativa) e aprova só 62% do lote-14b (hoje `go-sem-filtro`) e 85% do lote-py (hoje `python-filtrado`, já filtrado pelo DeepSeek). O juiz também responde à concordância do comando, à habilidade da área, à cópia do texto-base e dá a nota de qualidade de 1 a 3. Desde o ADR 0019 o rótulo é a regra `completa`: os quatro critérios, mais comando completo, habilidade da área, sem cópia e nota 2 ou 3 (`estrita` é a mesma sem a nota; `humana`, só os quatro critérios; as três ficam gravadas em `judgeRules`). Com ela, só 38 das 438 questões do `go-sem-filtro` e 276 das 363 do `python-filtrado` são válidas (eram 270 e 310 pela regra `humana`). Nada disso é resultado: o modelo imita o juiz, não as pessoas.
 
 **Os números da seção "Resultado" abaixo são de antes dessa mudança**: foram treinados com a regra `humana` (a pasta `lote-14b-py-juiz/` guarda essa rodada, congelada). Não são comparáveis com as execuções novas do pipeline, que usam a regra `completa`.
 
@@ -19,13 +19,13 @@ As entradas do primeiro passo (`data/silver/lote-14b/`, rótulos do DeepSeek e a
 ```
 python3 src/enem/juiz.py rotular --modelo hy4-flash-free --provedor opencode \
     --itens data/silver/lote-14b/labelled-silver.jsonl --base data/silver/lote-14b/base-questions.jsonl \
-    --saida data/input/lote-14b-juiz
+    --saida data/input/go-sem-filtro
 python3 src/enem/juiz.py atributos --atributos data/silver/lote-14b/features.jsonl \
-    --rotulados data/input/lote-14b-juiz/labelled-silver.jsonl --saida data/input/lote-14b-juiz/features.jsonl
+    --rotulados data/input/go-sem-filtro/labelled-silver.jsonl --saida data/input/go-sem-filtro/features.jsonl
 # trocar só a regra, sem chamar o juiz de novo (usa o judgements.jsonl que já está na pasta):
-python3 src/enem/juiz.py reaplicar data/input/lote-14b-juiz --regra completa
+python3 src/enem/juiz.py reaplicar data/input/go-sem-filtro --regra completa
 # lote-py: o mesmo, com os 8 atributos de embedding vindos do `logbook-ml classify-features`
-python3 src/enem/atributos_lexicais.py --lote data/input/lote-14b-juiz --lote data/input/lote-py-juiz \
+python3 src/enem/atributos_lexicais.py --lote data/input/go-sem-filtro --lote data/input/python-filtrado \
     --saida data/silver/lote-14b-py-juiz/features.jsonl --nomes data/silver/lote-14b-py-juiz/feature-names.txt
 python3 src/enem/treino.py --features data/silver/lote-14b-py-juiz/features.jsonl \
     --nomes data/silver/lote-14b-py-juiz/feature-names.txt --label-source silver \
@@ -34,7 +34,7 @@ python3 src/enem/treino.py --features data/silver/lote-14b-py-juiz/features.json
 NOME=final-silver src/enem/avaliar_filtro.sh data/silver/lote-14b-py-juiz
 ```
 
-Os rótulos commitados de `lote-14b-juiz` e `lote-py-juiz` vieram de `tencent/hy4-flash` pela OpenRouter; `hy4-flash-free` pela OpenCode Go deu o mesmo veredito em 24 de 24 itens de uma amostra, então é o caminho barato para repetir.
+Os rótulos commitados de `go-sem-filtro` e `python-filtrado` (antes `lote-14b-juiz` e `lote-py-juiz`) vieram de `tencent/hy4-flash` pela OpenRouter; `hy4-flash-free` pela OpenCode Go deu o mesmo veredito em 24 de 24 itens de uma amostra, então é o caminho barato para repetir.
 
 ### Resultado (212 itens silver no teste de 2024, só relatado)
 
