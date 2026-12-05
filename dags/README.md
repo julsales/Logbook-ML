@@ -2,7 +2,7 @@
 
 | DAG | Quando roda | O que faz |
 | --- | --- | --- |
-| `treino_enem` | manual | Confere `data/features.jsonl`, treina (`src/enem/train.sh`, registra no MLflow), registra o modelo no Registry e tenta promover a Staging. Production continua manual. |
+| `treino_enem` | manual | O pipeline principal, uma tarefa por passo (`dados`, `atributos`, `treino`, `filtro`, `mlflow`, `registro`), sobre o que estiver em `data/input/`. Registra o modelo no Registry e tenta Staging. Production continua manual. |
 | `inferencia_enem` | de hora em hora | Confere a API, lê `data/inference/inbox/*.jsonl` (atributos novos), chama `POST /predict` e grava em `data/inference/results/`. Os arquivos lidos vão para `inbox/processados/`. |
 
 A lógica de `inferencia_enem` fica em `inferir.py` (só biblioteca padrão), testada sem o Airflow.

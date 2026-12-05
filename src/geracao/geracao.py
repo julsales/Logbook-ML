@@ -4,6 +4,7 @@
   python3 src/geracao/geracao.py amostra     # sorteia as questões-base (dev e teste)
   python3 src/geracao/geracao.py gerar       # gera 3 itens A-E por questão-base
   python3 src/geracao/geracao.py verificar   # rejulga os itens com o verificador externo
+  python3 src/geracao/geracao.py planb       # notas do plano B da demonstração (LOG-24)
   python3 src/geracao/geracao.py relatorio   # contagens por área e motivo de descarte
 
 Gera com qwen/qwen3-14b e verifica com deepseek/deepseek-v4.1-flash-1017, os dois pela
@@ -24,6 +25,7 @@ import threading
 import amostra
 import gerador
 import openrouter
+import planb
 import verificador
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
@@ -87,7 +89,7 @@ def executar_em_paralelo(tarefas, funcao, trabalhadores):
 
 
 def gerar_cmd(a):
-    chave_api = openrouter.ler_chave(a.env)
+    chave_api = "" if openrouter.local(a.url) else openrouter.ler_chave(a.env)
     rotulo = a.rotulo or a.modelo
     bases = ler_jsonl(a.base)
     aparar_cauda(a.saida)
@@ -96,7 +98,7 @@ def gerar_cmd(a):
     if a.limite:
         tarefas = tarefas[:a.limite]
     embedder = gerador.Embedder() if a.similaridade > 0 else None
-    ger = gerador.Gerador(openrouter.OpenRouter(a.modelo, chave_api), embedder, a.similaridade)
+    ger = gerador.Gerador(openrouter.OpenRouter(a.modelo, chave_api, url=a.url), embedder, a.similaridade)
     trava = threading.Lock()
     pathlib.Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
 
@@ -133,6 +135,12 @@ def verificar_cmd(a):
                 print(f"{v['model']} {v['baseId']} kept={len(v['pairs'])} rejected={len(v['rejected'])}", flush=True)
         executar_em_paralelo(tarefas, uma, a.workers)
     print(f"verificadas {len(tarefas)} gerações em {a.saida}")
+
+
+def planb_cmd(a):
+    nomes = planb.escrever_pacote(ler_jsonl(a.base), ler_jsonl(a.entrada), a.modelo, a.n, a.semente, a.saida,
+                                  a.min_pares)
+    print(f"gravadas {len(nomes)} notas do plano B em {a.saida}")
 
 
 def selecionar_cmd(a):
@@ -222,6 +230,8 @@ def main(argv=None):
     g.add_argument("--base", default=str(PASTA / "base-questions.jsonl"))
     g.add_argument("--saida", default=str(PASTA / "derived.jsonl"), help="JSONL anexado; o que já existe é pulado")
     g.add_argument("--modelo", default=MODELO_GERADOR, help="id do modelo na OpenRouter")
+    g.add_argument("--url", default=openrouter.URL,
+                   help="endpoint de chat compativel com a OpenAI; um Ollama local (http://127.0.0.1:11434/v1/chat/completions) dispensa a chave")
     g.add_argument("--rotulo", default="", help="nome do modelo gravado na saída (padrão: o id)")
     g.add_argument("--limite", type=int, default=0, help="para após N gerações novas (0 = todas)")
     g.add_argument("--workers", type=int, default=2)
@@ -238,6 +248,16 @@ def main(argv=None):
     v.add_argument("--workers", type=int, default=2)
     v.add_argument("--env", default=None)
     v.set_defaults(funcao=verificar_cmd)
+
+    b = sub.add_parser("planb", help="escreve as notas do plano B da demonstracao")
+    b.add_argument("--base", default=str(PASTA / "base-questions.jsonl"))
+    b.add_argument("--entrada", default=str(PASTA / "derived-planb.jsonl"), help="geracoes que alimentam o pacote")
+    b.add_argument("--modelo", default=planb.MODELO_PLANO_B, help="nome do modelo gravado nas geracoes")
+    b.add_argument("--n", type=int, default=20)
+    b.add_argument("--semente", type=int, default=20261020)
+    b.add_argument("--min-pares", type=int, default=3, help="pares aprovados exigidos por questao-base")
+    b.add_argument("--saida", default=str(RAIZ / "data" / "plan-b"))
+    b.set_defaults(funcao=planb_cmd)
 
     c = sub.add_parser("selecionar", help="fica com até N itens aprovados por área, para a rotulagem")
     c.add_argument("--entrada", default=str(PASTA / "derived-verified.jsonl"))

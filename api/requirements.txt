@@ -1,4 +1,21 @@
-# API de inferência (src/mlflow/requirements.txt traz MLflow e SQLAlchemy).
-fastapi==0.115.6
-uvicorn[standard]==0.34.0
-httpx==0.28.1  # só para os testes (TestClient)
+annotated-types==0.8.0    # via pydantic, -c src/mlflow/requirements.txt
+anyio==4.16.0             # via httpx, starlette, watchfiles, -c src/mlflow/requirements.txt
+certifi==2026.11.20       # via httpcore, httpx, -c src/mlflow/requirements.txt
+click==8.5.1              # via uvicorn, -c src/mlflow/requirements.txt
+fastapi==0.115.6          # via -c src/mlflow/requirements.txt, -r api/requirements.in
+h11==0.16.0               # via httpcore, uvicorn, -c src/mlflow/requirements.txt
+httpcore==1.0.9           # via httpx, -c src/mlflow/requirements.txt
+httptools==0.9.0          # via uvicorn
+httpx==0.29.0             # via -c src/mlflow/requirements.txt, -r api/requirements.in
+idna==3.20                # via anyio, httpx, -c src/mlflow/requirements.txt
+pydantic==2.14.4          # via fastapi, -c src/mlflow/requirements.txt
+pydantic-core==2.50.5     # via pydantic, -c src/mlflow/requirements.txt
+python-dotenv==1.2.4      # via uvicorn
+pyyaml==6.0.4             # via uvicorn, -c src/mlflow/requirements.txt
+starlette==0.41.3         # via fastapi, -c src/mlflow/requirements.txt
+typing-extensions==4.16.0  # via anyio, fastapi, pydantic, pydantic-core, typing-inspection, -c src/mlflow/requirements.txt
+typing-inspection==0.4.5  # via pydantic, -c src/mlflow/requirements.txt
+uvicorn==0.34.0           # via -c src/mlflow/requirements.txt, -r api/requirements.in
+uvloop==0.23.0            # via uvicorn
+watchfiles==1.3.0         # via uvicorn
+websockets==17.4          # via uvicorn

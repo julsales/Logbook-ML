@@ -1,0 +1,221 @@
+{
+  "protocolo": "issue #62 (LOG-56): pré-registro",
+  "provisorio": true,
+  "limiar": 0.17731965861512142,
+  "regra": "completa",
+  "replicasBootstrap": 1000,
+  "semente": 20261202,
+  "basesNaMedidaPrincipal": 123,
+  "basesSemDuasCandidatasJulgadas": [],
+  "medidas": {
+    "bases": 123,
+    "efeitoPrincipal": 0.13170731707317074,
+    "validaEscolhida": 0.44715447154471544,
+    "validaMediaDasCandidatas": 0.31544715447154476,
+    "aucDePares": 0.7402234636871509,
+    "pares": 358,
+    "basesServidas": 0.2601626016260163,
+    "validaQuandoServida": 0.71875,
+    "efeitoComTresCandidatas": 0.09485094850948513,
+    "basesComTres": 123
+  },
+  "intervalos95": {
+    "efeitoPrincipal": [
+      0.06666666666666667,
+      0.1951219512195122
+    ],
+    "validaEscolhida": [
+      0.36585365853658536,
+      0.5365853658536586
+    ],
+    "validaMediaDasCandidatas": [
+      0.2634146341463415,
+      0.367479674796748
+    ],
+    "aucDePares": [
+      0.6694915254237288,
+      0.8040201005025126
+    ],
+    "basesServidas": [
+      0.18699186991869918,
+      0.34146341463414637
+    ],
+    "validaQuandoServida": [
+      0.5625,
+      0.8648648648648649
+    ],
+    "efeitoComTresCandidatas": [
+      0.040650406504065054,
+      0.15176151761517617
+    ]
+  },
+  "contagens": {
+    "candidatas": 615,
+    "julgadas": 615,
+    "bases": 123,
+    "validasPeloJuiz": 194,
+    "barradasPeloCodigo": 262,
+    "validasEntreBarradasPeloCodigo": 54,
+    "validasEntreNaoBarradas": 140,
+    "candidatasPorBase": {
+      "5": 123
+    },
+    "candidatasPorArea": {
+      "humanas": 210,
+      "linguagens": 185,
+      "matematica": 135,
+      "natureza": 85
+    },
+    "validasPorPosicao": {
+      "0": {
+        "julgadas": 123,
+        "validas": 36
+      },
+      "1": {
+        "julgadas": 123,
+        "validas": 40
+      },
+      "2": {
+        "julgadas": 123,
+        "validas": 33
+      },
+      "3": {
+        "julgadas": 123,
+        "validas": 45
+      },
+      "4": {
+        "julgadas": 123,
+        "validas": 40
+      }
+    }
+  },
+  "porArea": {
+    "humanas": {
+      "bases": 42
+    },
+    "linguagens": {
+      "bases": 37
+    },
+    "matematica": {
+      "bases": 27
+    },
+    "natureza": {
+      "bases": 17
+    }
+  },
+  "criterioDeSucesso": {
+    "extremoInferiorAcimaDeZero": true,
+    "extremoInferior": 0.06666666666666667
+  },
+  "checagensDoJuiz": {
+    "segundoJuiz": {
+      "itens": 40,
+      "concordancia": 0.525,
+      "kappa": 0.19148936170212766,
+      "validasJuizA": 13,
+      "validasJuizB": 30
+    },
+    "segundoJuizDeepSeek": {
+      "itens": 40,
+      "concordancia": 0.875,
+      "kappa": 0.7311827956989247,
+      "validasJuizA": 13,
+      "validasJuizB": 16,
+      "campos": {
+        "consistente_gabarito": {
+          "concordancia": 0.925,
+          "kappa": 0.6250000000000003
+        },
+        "mesmo_conteudo": {
+          "concordancia": 0.925,
+          "kappa": 0.0
+        },
+        "independente": {
+          "concordancia": 1.0,
+          "kappa": null
+        },
+        "resposta_unica": {
+          "concordancia": 0.925,
+          "kappa": 0.6875000000000003
+        },
+        "concorda_com_comando": {
+          "concordancia": 0.9,
+          "kappa": 0.8
+        },
+        "mantem_a_area": {
+          "concordancia": 0.975,
+          "kappa": 0.0
+        },
+        "copia_texto": {
+          "concordancia": 1.0,
+          "kappa": null
+        },
+        "qualidade": {
+          "concordancia": 0.8
+        },
+        "qualidade_2_ou_mais": {
+          "concordancia": 0.85,
+          "kappa": 0.6808510638297872
+        }
+      },
+      "modelo": "deepseek-v4.1-flash"
+    },
+    "juizPrincipalDeNovo": {
+      "itens": 30,
+      "concordancia": 0.9333333333333333,
+      "kappa": 0.8648648648648649,
+      "validasJuizA": 12,
+      "validasJuizB": 14
+    }
+  },
+  "uso": {
+    "gerador": {
+      "chamadas": 920,
+      "tokensEntrada": 696069,
+      "tokensSaida": 801632,
+      "custoUsd": 0.34309,
+      "chamadasSemCusto": 0,
+      "erros": 0
+    },
+    "juiz": {
+      "chamadas": 740,
+      "tokensEntrada": 784815,
+      "tokensSaida": 2712784,
+      "custoUsd": 0.0,
+      "chamadasSemCusto": 100,
+      "erros": 100
+    },
+    "juiz-lotes-existentes": {
+      "chamadas": 31,
+      "tokensEntrada": 38535,
+      "tokensSaida": 142148,
+      "custoUsd": 0.0,
+      "chamadasSemCusto": 0,
+      "erros": 0
+    },
+    "juiz2": {
+      "chamadas": 40,
+      "tokensEntrada": 45687,
+      "tokensSaida": 18854,
+      "custoUsd": 0.0,
+      "chamadasSemCusto": 0,
+      "erros": 0
+    },
+    "juiz-repetido": {
+      "chamadas": 32,
+      "tokensEntrada": 39307,
+      "tokensSaida": 142702,
+      "custoUsd": 0.0,
+      "chamadasSemCusto": 0,
+      "erros": 0
+    },
+    "juiz-deepseek": {
+      "chamadas": 41,
+      "tokensEntrada": 48321,
+      "tokensSaida": 177788,
+      "custoUsd": 0.0,
+      "chamadasSemCusto": 0,
+      "erros": 0
+    }
+  }
+}

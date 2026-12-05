@@ -1,0 +1,2 @@
+# Fixtures written by the Go command are compared byte for byte, so git must not change their line endings.
+src/rag/testdata/** -text

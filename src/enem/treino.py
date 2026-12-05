@@ -54,9 +54,6 @@ PRIOR_ALISAMENTO = 5.0  # pseudo-contagens da taxa global nas chaves com poucos 
 RECALL_ALVO = 0.80  # recall mínimo da classe inválida que o filtro do app precisa
 SEMENTE = 20261020
 
-# O scikit-learn 1.6 com o SciPy mais novo avisa de uma opção do lbfgs que ele mesmo passa.
-warnings.filterwarnings("ignore", message="Unknown solver options")
-
 
 # ---------------------------------------------------------------- modelos
 
@@ -322,6 +319,64 @@ def ic_bootstrap(y, proba, grupos, limiar, n=1000, semente=SEMENTE, nivel=0.95):
 
 # ---------------------------------------------------------------- experimento
 
+GRUPOS_DE_ATRIBUTOS = (
+    ("embeddings", "só os 8 de embedding (parecença do texto com a questão original)"),
+    ("lexicais", "só os lexicais (tamanho, números, formato do texto)"),
+    ("todos", "todos os atributos juntos"),
+)
+
+
+def _auc(y, proba):
+    """ROC-AUC, ou None quando só há uma classe (não dá para ordenar válidas e inválidas)."""
+    y = np.asarray(y, dtype=bool)
+    if len(y) == 0 or y.all() or not y.any():
+        return None
+    return round(float(roc_auc_score(y, proba)), 4)
+
+
+def colunas_dos_grupos(nomes):
+    """{chave do grupo: índices das colunas}. Sem atributos lexicais (só os 8 do app) não há o que comparar."""
+    embedding = [i for i, n in enumerate(nomes) if n in FEATURE_NAMES]
+    lexicais = [i for i, n in enumerate(nomes) if n not in FEATURE_NAMES]
+    if not embedding or not lexicais:
+        return {}
+    return {"embeddings": embedding, "lexicais": lexicais, "todos": list(range(len(nomes)))}
+
+
+def comparar_grupos_de_atributos(fabrica, nomes, dev, teste, folds, familia="", params=""):
+    """Quanto cada grupo de atributos sabe sozinho: o mesmo modelo escolhido, treinado só com as colunas de embedding,
+    só com as lexicais e com todas.
+
+    Para cada grupo: ROC-AUC fora do fold (a mesma CV agrupada por questão-base do treino) e ROC-AUC no teste 2024
+    (o modelo ajustado em todo o desenvolvimento). `byBatch` repete as duas medidas dentro de cada lote, usando as
+    previsões do modelo treinado com todos os lotes: dentro de um lote só vale a ordem entre as questões dele, então
+    o que distingue um lote do outro (a diferença de geração) não conta como sinal. Só relatório: nada aqui escolhe
+    nem muda o modelo exportado.
+    """
+    grupos = colunas_dos_grupos(nomes)
+    if not grupos:
+        return None
+    x_dev, y_dev = matriz(dev)
+    x_teste, y_teste = matriz(teste)
+    lotes_dev = np.array([e.get("lote") or "" for e in dev])
+    lotes_teste = np.array([e.get("lote") or "" for e in teste])
+    lotes = sorted({str(l) for l in (*lotes_dev, *lotes_teste) if l})
+    saida = []
+    for chave, rotulo in GRUPOS_DE_ATRIBUTOS:
+        cols = grupos[chave]
+        oof = fora_do_fold(fabrica, x_dev[:, cols], y_dev, folds)
+        proba_teste = fabrica().fit(x_dev[:, cols], y_dev).predict_proba(x_teste[:, cols])[:, 1]
+        por_lote = {}
+        for lote in lotes:
+            d, t = lotes_dev == lote, lotes_teste == lote
+            por_lote[lote] = {"devItems": int(d.sum()), "testItems": int(t.sum()),
+                              "devInvalid": int(y_dev[d].sum()), "testInvalid": int(y_teste[t].sum()),
+                              "cvRocAuc": _auc(y_dev[d], oof[d]), "testRocAuc": _auc(y_teste[t], proba_teste[t])}
+        saida.append({"key": chave, "label": rotulo, "columns": len(cols), "cvRocAuc": _auc(y_dev, oof),
+                      "testRocAuc": _auc(y_teste, proba_teste), "byBatch": por_lote})
+    return {"family": familia, "params": params, "groups": saida}
+
+
 def ler_exemplos(caminho):
     with open(caminho, encoding="utf-8") as f:
         return [json.loads(linha) for linha in f if linha.strip()]
@@ -403,7 +458,9 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
                  "results": resultados, "selected": selecionado["family"],
                  "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn",
                  "labelSource": label_source, "finalResult": label_source == "human",
-                 "priorBaseline": prior, "diagnostics": diagnosticar(selecionado, prior)}
+                 "priorBaseline": prior, "diagnostics": diagnosticar(selecionado, prior),
+                 "featureGroups": comparar_grupos_de_atributos(modelos[selecionado["family"]][1], nomes, dev, teste, folds,
+                                                               selecionado["family"], selecionado["params"])}
     classificador = exportar(modelos[selecionado["family"]][0], selecionado["family"],
                              selecionado["params"], selecionado["threshold"], nomes)
     return relatorio, classificador
@@ -482,6 +539,13 @@ def main(argv=None):
     if d["noSignal"] or d["rejectsAlmostAll"]:
         print(f"AVISO: ROC-AUC CV {d['cvRocAuc']}, teste {d['testRocAuc']}; rejeita {d['testRejectionRate']:.0%} no teste. "
               "Os atributos nao distinguem validas de invalidas (ou o filtro rejeita quase tudo): nao use este modelo.")
+    grupos = relatorio.get("featureGroups")
+    if grupos:
+        print(f"grupos de atributos ({grupos['family']} {grupos['params']}), ROC-AUC CV agrupada / teste 2024:")
+        for g in grupos["groups"]:
+            cv = "—" if g["cvRocAuc"] is None else f"{g['cvRocAuc']:.3f}"
+            ts = "—" if g["testRocAuc"] is None else f"{g['testRocAuc']:.3f}"
+            print(f"  {g['key']:11} {g['columns']:2} atributos  CV {cv}  teste {ts}")
     print(f"escolhido pela validação cruzada: {relatorio['selected']} → {args.modelo}")
     print(f"com o modelo: {avaliacao['withModel']['invalidRate']:.1%} de inválidas servidas "
           f"(sem: {avaliacao['withoutModel']['invalidRate']:.1%})")

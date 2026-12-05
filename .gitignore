@@ -12,6 +12,23 @@
 /data/releases/*/*.gz
 /data/enem/.completo
 
+# Saídas do pipeline principal (src/pipeline/run.py): refeitas a cada execução.
+/data/features.jsonl
+/data/feature-names.txt
+/data/validity-report.json
+/data/validity-model.json
+/data/enem-eval.json
+/data/filtro-eval.json
+/data/pipeline-run.json
+/data/pipeline-status.json
+/data/pipeline-run.log
+/data/.work/
+/data/.*.novo
+/data/.*.tmp
+/data/inference/
+/data/evals/enem/*-pipeline/
+/data/evals/enem-filtro/*-pipeline/
+
 # Chave do cegamento da nota socrática: fica só na máquina de quem roda a avaliação até as duas pessoas avaliarem.
 /data/socratic-blind-key.csv
 /data/evals/socratic/*/socratic-blind-key.csv

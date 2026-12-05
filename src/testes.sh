@@ -8,6 +8,8 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python3 "$REPO/src/check_decisions.py"
 (cd "$REPO/src/enem" && python3 -m unittest -v)
 (cd "$REPO/src/geracao" && python3 -m unittest -v)
+(cd "$REPO/src/rag" && python3 -m unittest -v)
+(cd "$REPO/src/pipeline" && python3 -m unittest -v)
 (cd "$REPO/src/mlflow" && python3 -m unittest -v)
 (cd "$REPO/src/socratic" && python3 -m unittest -v)
 (cd "$REPO/app" && python3 -m unittest -v)

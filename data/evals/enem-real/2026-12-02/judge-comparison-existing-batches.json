@@ -1,0 +1,54 @@
+{
+  "itens": 30,
+  "regraCompleta": {
+    "concordancia": 0.8333333333333334,
+    "kappa": 0.6636771300448431,
+    "validasAntigo": 14,
+    "validasNovo": 13
+  },
+  "campos": {
+    "consistente_gabarito": {
+      "concordancia": 1.0,
+      "kappa": 1.0
+    },
+    "mesmo_conteudo": {
+      "concordancia": 0.9333333333333333,
+      "kappa": 0.6341463414634149
+    },
+    "independente": {
+      "concordancia": 1.0,
+      "kappa": null
+    },
+    "resposta_unica": {
+      "concordancia": 0.9333333333333333,
+      "kappa": 0.7142857142857144
+    },
+    "concorda_com_comando": {
+      "concordancia": 0.8666666666666667,
+      "kappa": 0.6842105263157896
+    },
+    "mantem_a_area": {
+      "concordancia": 1.0,
+      "kappa": 1.0
+    },
+    "copia_texto": {
+      "concordancia": 1.0,
+      "kappa": 1.0
+    },
+    "qualidade": {
+      "concordancia": 0.7666666666666667
+    },
+    "qualidade_2_ou_mais": {
+      "concordancia": 0.8333333333333334,
+      "kappa": 0.6636771300448431
+    }
+  },
+  "abaixoDe90PorCentoNaRegraCompleta": true,
+  "modeloNovo": "hy4-flash",
+  "modeloGuardado": "tencent/hy4-flash (OpenRouter)",
+  "semente": 20261202,
+  "lotes": {
+    "go-sem-filtro": 15,
+    "python-filtrado": 15
+  }
+}

@@ -6,7 +6,7 @@ Requirements from the group and from the course, with the decisions on where the
 
 Decisions about training, data and evaluation, one per file: [`decisions/`](decisions/README.md). Kinds of docs here: this file is the how-to guide; [`specs/ml-track.md`](specs/ml-track.md) and [`requisitos.md`](requisitos.md) are reference; [`decisions/`](decisions/README.md) explains why; [`plan.md`](plan.md) is the plan and [`memory.md`](memory.md) lists the working conventions.
 
-RF08 retrieval and human answer evaluation evaluates the app itself, so it lives in the Logbook (`docs/rag/README.md` and `specs/technical/rag-evaluation.md` there); its reports land in `data/` here.
+RF08 retrieval and human answer evaluation evaluates the app itself, so it lives in the Logbook (`docs/rag/README.md` and `specs/technical/rag-evaluation.md` there); its reports land in `data/` here. The step that scores the two humans' answer sheets (`rag-score`, now `src/rag/pontuar.py`) only reads result files, so it lives here: `python3 src/rag/pontuar.py --run <run.json> --a <sheet-a> --b <sheet-b>` writes `data/rag-report.json`, byte for byte what the Go command wrote. Tests: `cd src/rag && python3 -m unittest`.
 
 Operational guide for the offline steps of the ML track. This repository holds the data and the training (Python). Everything that runs the app's code is in the Logbook, in Go: `internal/ml/` (ENEM base, derived questions, labeling, classifier features and inference, the ENEM model bundle, Socratic mode, RAG evaluation) and the command line `cmd/logbook-ml`. The contract (targets, splits, metrics) is [`docs/specs/ml-track.md`](specs/ml-track.md); the source proposal is [`docs/Logbook_Revisao_SR1.pdf`](Logbook_Revisao_SR1.pdf).
 
@@ -20,9 +20,6 @@ python3 src/enem/enem_dataset.py --out data/enem
 
 # 2. (Logbook) Import the text-only questions and embed them with the app's embedding model (needs Ollama running)
 go run ./cmd/logbook-ml enem-import -dir ../Logbook-ML/data/enem
-
-# 3. (Logbook) Retrieve the ENEM questions closest to some study content
-go run ./cmd/logbook-ml enem-retrieve -query "fotossíntese e respiração celular" -k 8
 ```
 
 `src/enem/enem_dataset.py` merges three Hugging Face datasets into one file per edition, with an explicit `area` on every record: `maritaca-ai/enem` (2022–2024, preferred where editions overlap), `rlimazzz/enem-2025-d1/d2-multimodal` (2025) and `eduagarcia/enem_challenge` (2009–2017; its second 2016 application is kept as `aplicacao2_questao_NN`). Areas of the older editions come from the question number in each edition's block order (2009: Natureza, Humanas, Linguagens, Matemática; 2010–2016: Humanas, Natureza, Linguagens, Matemática; from 2017: Linguagens, Humanas, Natureza, Matemática), checked by embedding each block against the 2022–2025 areas. `MANIFEST.json` lists counts per edition, source and area: 1,662 text-only questions (humanas 535, linguagens 464, natureza 361, matemática 302). The merged files are versioned in `data/enem/`, so runs do not depend on the sources staying online; rerun the script only to refresh them. `enem-import` prints the stored count per edition and area. Records marked `IU` (image understanding), with figures or image placeholders, are skipped. The `ledor` flag only says the question also appears in the screen-reader edition, so those records are kept. Area comes from an explicit `area` field when present, otherwise from the standard ENEM question numbering. Retrieval searches only the development editions (2009–2017, 2022, 2023, 2025) by default; pass `-years 2024` (or another list) to search the test edition explicitly, and `-area natureza` to restrict the area.
@@ -102,27 +99,42 @@ python3 src/geracao/rotulagem.py concordancia -a data/labeling/sheet-a.csv -b da
 python3 src/geracao/rotulagem.py juntar -a data/labeling/sheet-a.csv -b data/labeling/sheet-b.csv --adjudicacao data/labeling/disagreements.csv
 ```
 
-`questao_valida` is 1 only when all four criteria are 1. The merged dataset (`data/labelled.jsonl`) keeps split, area, model, and base id for the classifier, and marks every row synthetic because the questions are LLM-generated even though the labels are human.
+Each sheet has the four criteria plus the three extra yes/no columns the AI judge also answers (`concorda_com_comando`: the command is a complete sentence that every alternative completes; `nao_copia_texto`: the alternatives do not copy the base text; `mantem_a_area`: the item still needs the skill of its area) and a 1-3 `qualidade` grade. `questao_valida` is 1 when the four criteria, the three extras are 1 and `qualidade` is 2 or 3 (the judge's full rule). A sheet that only has the four criteria (the ones already handed out) still reads, and then `questao_valida` is 1 only when all four are 1; `concordancia` and `juntar` print a warning saying which rule applied. Sheets already exported keep their old columns: export again to get the new ones (the labeling app also adds them when you open an old sheet). `concordancia` reports the kappa of each extra column and a quadratic-weighted kappa (plus the exact agreement) for `qualidade`, over the items both people answered fully.
+
+The merged dataset (`data/labelled.jsonl`) also carries the judge's field names, so the pipeline reads a human batch like an AI-judged one: `judgeCriteria`, `judgeCommandAgrees`, `judgeKeepsArea`, `judgeCopiedText` (the inverse of `nao_copia_texto`) and `judgeQuality`, plus `labelRule` (`completa` or `humana`, whichever applied). Where both people agree each criterion is 1 only if both said 1 and the grade is the lower one; an adjudicated item keeps the fields of the person the decision confirms, so the label and the fields never contradict each other. Without the extras only `judgeCriteria` is written. The merged dataset (`data/labelled.jsonl`) keeps split, area, model, and base id for the classifier, and marks every row synthetic because the questions are LLM-generated even though the labels are human.
 
 ## RF04 — questao_valida classifier
 
 ```bash
-# 1. (Logbook) Embed each labelled question, its answer, the base stem, and the alternatives into 8 features (needs Ollama)
-go run ./cmd/logbook-ml classify-features      # writes data/features.jsonl here
-
-# 2. (here) Grouped 5-fold CV on the development editions, one test on 2024, report + exported model
-src/enem/train.sh                              # or: docker compose run --rm treino
+# One command: data/input/ -> features (8 embedding read from each batch's cached features.jsonl, Ollama only for
+# items without them (optional `embeddings` Compose profile, ADR 0021); 34 lexical) -> grouped 5-fold CV on the
+# development editions, one test on 2024 -> report + exported model -> MLflow -> Model Registry
+docker compose up --build                      # or: python3 src/pipeline/run.py   (ADR 0018)
+# The Logbook CLI (`go run ./cmd/logbook-ml classify-features`) is no longer needed to train; it stays the
+# reference for the app-side features: python3 src/enem/embeddings.py verificar data/input/<batch>
 ```
 
 The positive class is **invalid**, since the app uses the classifier to discard questions. Features (Logbook `internal/ml/validity/features.go`, the same code the app filter runs) are embedding similarities of the derived question to the stem, of the answer to the correct and to the closest wrong alternative (and their margin), of the question+answer pair to stem+key, of the question to its own answer, plus log word counts.
 
 Training is `src/enem/treino.py` (scikit-learn, LightGBM and XGBoost). LightGBM and XGBoost join the families listed next (trees × depth grids), the report adds an area-and-batch prior baseline, and the filter evaluation reports per batch and Best-of-N ([ADR 0016](decisions/0016-the-app-serves-the-best-of-n-candidates-with-a-fallback-to-the-original-question.md), [ADR 0017](decisions/0017-the-classifier-compares-six-families-against-an-area-and-batch-prior.md)). Compared families: two baselines (majority-class prior; a one-feature rule on answer-vs-key similarity) and Logistic Regression (C grid), KNN (k grid), Decision Tree (depth grid) and Random Forest (trees × depth grid). Folds group all derived questions of a base question together; `--folds` must be at least 2 and no greater than the number of distinct development base questions. Each learner family keeps its best configuration by mean fold F1; its decision threshold is the best out-of-fold F1 that keeps invalid recall ≥ 0.80. Baselines keep their fixed label semantics: the prior predicts the training majority class at threshold 0.5, and the similarity rule uses its fitted cut without a second recall-driven threshold adjustment. Each family is then refit on all development data and scored **once** on 2024. The exported model (`data/validity-model.json`, in the JSON shape the app's `validity.Classifier` reads, written by `src/enem/exportar.py`) is the non-baseline family with the best cross-validated F1, never chosen by the test score; it also gets a leave-one-group-out estimate (one base question held out at a time) on the development data. The Logbook checks that its Go inference gives the same P(invalid) as scikit-learn, with a fixture written by `src/enem/paridade.py`. Reported: invalid-class F1 (primary), precision, recall, PR-AUC, Brier, whether each model beats both baselines on 2024, and whether recall ≥ 0.80. The threshold is tuned on the same out-of-fold predictions the CV F1 summarizes, so CV F1 is slightly optimistic; the 2024 score is the unbiased one.
 
+**Which feature group matters.** `validity-report.json` also carries `featureGroups`: the chosen family and configuration trained again on only the 8 embedding features, only the 34 lexical ones and all of them, with ROC-AUC in the grouped CV and on the 2024 test, pooled and inside each batch (the pooled model's out-of-fold and test predictions, restricted to the batch, so telling the batches apart does not count as signal). The dashboard shows it in the Treino tab and `treino.py` prints it. It only reports; the exported model keeps all 42 features ([ADR 0021](decisions/0021-embedding-features-are-computed-once-per-batch-and-ollama-is-optional.md)).
+
+**What the app reproduces, and how it is checked.** The exported JSON lists the features the model reads (`featureNames`: the 8 embedding features, then the 34 lexical ones of `src/enem/atributos_lexicais.py`), and the app builds that vector by name ([Logbook ADR 0036](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0036-the-enem-model-declares-its-features-and-the-app-computes-them.md)). Python is the source of truth for both the model and the lexical features. Two fixtures carry that contract to the Logbook, and they must be regenerated and committed there whenever a family, a feature or a lexical rule changes:
+
+```bash
+python3 src/enem/paridade.py \
+  --saida ../Logbook/internal/ml/validity/testdata/sklearn-paridade.json \
+  --lexicais ../Logbook/internal/ml/validity/testdata/lexical-paridade.json
+```
+
+`sklearn-paridade.json` has one exported model per family, LightGBM and XGBoost included, with the probability the library gave for the same rows. `lexical-paridade.json` has silver items and hand-written edge cases with the lexical features of `atributos_do_app`, which is what the app computes (the alternatives get the generator's style first). The Go tests `TestClassifiersScoreLikeTheirLibrary` and `TestLexicalFeaturesMatchPython` fail when the two sides disagree.
+
 ## RF06 — Filter in the app (the ENEM model)
 
 ```bash
 # 1. (here) The training also writes data/enem-eval.json: with and without the model on 2024 (held out)
-src/enem/train.sh
+python3 src/pipeline/run.py
 
 # 2. (Logbook) Pack the trained classifier with the ENEM questions into the downloadable model
 go run ./cmd/logbook-ml enem-model-pack
@@ -133,13 +145,28 @@ go run ./cmd/logbook-ml enem-model-pack
 
 In the app, `enemstudy.ModelFilter` reads the classifier from the downloaded model at each check and runs `validity.NewFilter(classifier, embedder).Check(ctx, base, pairs)`, which returns one verdict per derived pair, in order: `approved` or `rejected` with P(invalid) and the classifier id (`family params`), using the exported `Threshold`. Features come from `validity.PairFeatures`, the same code `classify-features` exports for training. With embeddings unavailable, or a model file that cannot be read, every pair is `unfiltered` and the call still succeeds, so the quiz is never blocked. The quiz and flashcard flows (RF05/RF07) store the verdict with each derived question and never use `rejected` ones.
 
+### Measuring the filter with fresh generation
+
+`src/enem/avaliacao_real.py` measures the Best-of-N effect with candidates generated for the run instead of a fixed pool (protocol: issue #62). Each step resumes where it stopped and writes into one folder, for example `data/evals/enem-real/2026-12-02/`:
+
+```bash
+python3 src/enem/avaliacao_real.py gerar --saida <pasta> [--limite 5] --env <.env with OPENROUTER_API_KEY>   # 5 candidates per 2024 base (two runs of the generator), OpenRouter
+python3 src/enem/avaliacao_real.py julgar --saida <pasta> --env <.env with OPENCODE_KEY>                      # judge `hy4-flash` on OpenCode Go, rule `completa`
+python3 src/enem/avaliacao_real.py pontuar --saida <pasta> --modelo data/validity-model.json                  # P(invalid), needs the local Ollama for the embeddings
+python3 src/enem/avaliacao_real.py checagens --saida <pasta> --env <.env>                                      # second judge on 40, main judge again on 30
+python3 src/enem/avaliacao_real.py lotes-existentes --saida <pasta> --lote data/input/go-sem-filtro --lote data/input/python-filtrado --env <.env>
+python3 src/enem/avaliacao_real.py avaliar --saida <pasta>                                                     # results.json and summary.md, no API
+```
+
+The primary metric is the valid share of the chosen candidate (lowest P(invalid)) minus the mean valid share of the base's candidates, with a bootstrap over bases. The labels come from an AI judge, so every result is provisional. Keys are read from the environment or the given `.env` and are never printed or stored; the cost of the generator calls comes from the `usage` field of each response (`usage.jsonl`).
+
 ## Publishing the predictive models
 
 The app downloads exactly what a build pins, so publishing is a release step plus a one-line code change:
 
 Start from the MLflow Model Registry: promote the version to Production and run `python3 src/mlflow/registry.py release enem` (or `socratico`). For the ENEM model it copies the run's classifier to `data/releases/enem-<tag>/` and writes `release.json` with the tag, Registry version, MLflow run and this repository's commit; it prints the pack, upload, tag and code-change commands below without uploading anything (see `README.md`).
 
-1. **ENEM model.** Both models are published on Hugging Face, because the app downloads them without signing in and this repository is private. Create the public model repository `julsales/logbook-enem-model` (`enemmodel.HFRepo`), pack `data/releases/enem-v1/validity-model.json` in the Logbook (`go run ./cmd/logbook-ml enem-model-pack -classifier ../Logbook-ML/data/releases/enem-v1/validity-model.json -out ../Logbook-ML/data/releases/enem-v1/enem-model.json.gz`), upload that file as `enem-model.json.gz`, and tag that commit `v1` (`enemmodel.HFRevision`), for example with `huggingface-cli upload julsales/logbook-enem-model data/releases/enem-v1/enem-model.json.gz enem-model.json.gz` followed by `huggingface-cli tag julsales/logbook-enem-model v1`. Then pass the sha256 that `enem-model-pack` printed to `enemmodel.Published` (Logbook `internal/ml/enemmodel/enemmodel.go`). Until that value is set, the app shows the ENEM model as "Not published yet". A new model version gets a new tag and checksum.
+1. **ENEM model.** Both models are published on Hugging Face, because the app downloads them without signing in and this repository is private. Create the public model repository `julsales/logbook-enem-model` (`enemmodel.HFRepo`), pack `data/releases/enem-v1/validity-model.json` in the Logbook (`go run ./cmd/logbook-ml enem-model-pack -classifier ../Logbook-ML/data/releases/enem-v1/validity-model.json -out ../Logbook-ML/data/releases/enem-v1/enem-model.json.gz`), upload that file as `enem-model.json.gz`, and tag that commit `v1` (`enemmodel.HFRevision`), for example with `huggingface-cli upload julsales/logbook-enem-model data/releases/enem-v1/enem-model.json.gz enem-model.json.gz` followed by `huggingface-cli tag julsales/logbook-enem-model v1`. The app refuses a model whose `featureNames` it does not know, so pack it with a Logbook build that is at least as new as the one that will download it. Then pass the sha256 that `enem-model-pack` printed to `enemmodel.Published` (Logbook `internal/ml/enemmodel/enemmodel.go`). Until that value is set, the app shows the ENEM model as "Not published yet". A new model version gets a new tag and checksum.
 2. **Socratic model.** Export the QLoRA-merged model as a Q4_K_M GGUF (RF09) and upload it to the Hugging Face repository `julsales/logbook-socratic-qwen3-1.7b`, so Ollama can pull `hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M`, then set `socratic.Published = true` (Logbook `internal/ml/socratic/socratic.go`). Until then the app shows the Socratic model as "Not published yet" and Socratic mode uses the selected chat model with the current instruction.
 
 ## RF10 + RF11 — The Socratic model, with and without
@@ -162,11 +189,15 @@ In the app, Socratic turns use the Socratic model once it is downloaded from Set
 #    time three derived questions and a Socratic tutor reply for 10 base questions
 go run ./cmd/logbook-ml bench -model qwen3:1.7b -n 10 -out ../Logbook-ML/data/bench.json
 
-# 2. Generate the plan B derivations (resumable) and keep the valid, diverse ones
-go run ./cmd/logbook-ml derive-generate -models qwen3:1.7b
-go run ./cmd/logbook-ml planb-pack -n 20 -out ../Logbook-ML/data/plan-b
+# 2. (this repository) Draw the base questions, generate three derived questions per base with
+#    qwen/qwen3-14b through OpenRouter (resumable; OPENROUTER_API_KEY in the environment or .env), and write the pack
+python3 src/geracao/geracao.py amostra
+python3 src/geracao/geracao.py gerar --modelo qwen/qwen3-14b --saida data/geracao/derived-planb.jsonl --workers 2 --limite 40
+python3 src/geracao/geracao.py planb
 ```
 
 `bench` records OS, architecture, CPU count, RAM and VRAM next to the timings. The targets are a median of 30 s or less for three derived questions (from `derive-report`) and 10 s or less for a tutor reply. The tutor reply uses the side chat's Socratic instructions, with the base question as the note. `bench` runs in the Logbook and writes `data/bench.json` here; freeze it in `data/evals/bench/<date>-<machine>/` with the name of the machine model, and log it with `python3 src/mlflow/log_run.py bench`.
 
-`planb-pack` picks 20 base questions whose `qwen3:1.7b` triple has a valid format and is diverse, stratified by area with a fixed seed. It writes one Markdown note per question: the base question, its alternatives, the answer key, and the three `Q:`/`A:` pairs marked as synthetic. Import the folder through the app's folder picker, and the demo then shows ENEM questions and derived questions without live generation. The rehearsal steps are in [`sr2-rehearsal.md`](sr2-rehearsal.md).
+`geracao.py planb` (the old `planb-pack` of the Logbook) picks 20 base questions whose `qwen/qwen3-14b` triple has a valid format, is diverse and kept all three items, stratified by area with a fixed seed (5 per area). It writes one Markdown note per question: the base question, its alternatives, the answer key, and the three `Q:`/`A:` pairs marked as synthetic. Import the folder through the app's folder picker, and the demo then shows ENEM questions and derived questions without live generation. The rehearsal steps are in [`sr2-rehearsal.md`](sr2-rehearsal.md).
+
+The committed pack in `data/plan-b/` was generated by **`qwen/qwen3-14b`** (OpenRouter), the app-catalog Qwen used for the training dataset, and each note names that model above its derived questions ([ADR 0020](decisions/0020-the-demo-plan-b-pack-is-generated-offline-by-qwen3-14b.md)). The minimum model could not fill the pack: `qwen3:1.7b` kept about 12% of its items through the generator's checks, and `llama3.2:3b` kept 3 of 24 on 8 base questions, far from the 5 full triples per area the pack needs. `qwen/qwen3-14b` kept 140 of 231 items (61%): humanas 20/30 (67%), linguagens 24/30 (80%), matemática 37/60 (62%) and natureza 59/111 (53%). Natureza and matemática needed more base questions (the 40-question first pass gave 0 and 3 full triples), so the extra generations ran on those areas only (77 generations, 330 API calls). The demo still never calls a model live: the pack is offline content, and the live part of the demo keeps `qwen3:1.7b` as the minimum model. The derived questions are synthetic and must be reviewed by a person before the demo.

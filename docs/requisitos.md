@@ -101,7 +101,7 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 
 - A modelagem real depende dos rótulos humanos (`labelled.jsonl`, meta κ ≥ 0,60). Até lá, notebook e comparação rodam com dados de EXEMPLO, sempre marcados.
 - As questões derivadas passam a ser múltipla escolha de A a E (decisão acima). Isso deve mudar os atributos do classificador, então a EDA dos atributos espera o protótipo de geração fechar.
-- Os atributos usam embeddings do `nomic-embed-text` pelo Ollama. O Ollama não faz parte do Compose: o Logbook calcula os atributos (`classify-features`) com o Ollama da máquina, e só a avaliação socrática chama esse Ollama, pela rede do host.
+- Os atributos usam embeddings do `nomic-embed-text` pelo Ollama. O Ollama não sobe com o Compose padrão: os lotes de `data/input/` trazem os atributos calculados e o treino só os lê. Um lote sem eles usa o perfil opcional `embeddings` do Compose (ADR 0021) ou o `classify-features` do Logbook; só a avaliação socrática chama o Ollama da máquina, pela rede do host.
 
 ## Ordem de trabalho
 

@@ -4,6 +4,6 @@ Dados e resultados da trilha de ML. O treino (`src/`) e a linha de comando do Lo
 
 Entra no git: o dataset do ENEM mesclado (`enem/`, de `src/enem/enem_dataset.py`), questões base e derivadas, planilhas dos anotadores (`labeling/`), `labelled.jsonl`, atributos, relatórios (`*-report.json`, `*-eval.json`, `bench.json`), as notas do plano B e as rodadas congeladas em `evals/<enem|socratic|rag|bench>/<AAAA-MM-DD>-<nome>/` (com um `NOTES.md` dizendo o commit, os modelos e as flags).
 
-Fica fora do git (veja o `.gitignore` da raiz): o workspace de experimento, os downloads do `install.sh` (`data/`, `model/`, `enem-model.json.gz`), os modelos treinados (publicados no Hugging Face) e os pacotes de evidência do RAG, que trazem trechos de notas reais.
+Fica fora do git (veja o `.gitignore` da raiz): o workspace de experimento, os downloads de modelos (`data/`, `model/`, `enem-model.json.gz`), os modelos treinados (publicados no Hugging Face) e os pacotes de evidência do RAG, que trazem trechos de notas reais.
 
 Os anotadores não devem abrir `labeling/items.jsonl` nem `socratic-blind-key.csv` antes de terminar as planilhas, porque eles desfazem o cegamento. A `socratic-blind-key.csv` nem entra no git (nem em `data/` nem nas rodadas de `evals/socratic/`): fica só na máquina de quem rodou a avaliação. Todo texto gerado por LLM aqui é sintético, mesmo com rótulos humanos.

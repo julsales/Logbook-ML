@@ -1,0 +1,13 @@
+# Entradas do Python da trilha de ML (treino, MLflow, notebooks). O arquivo
+# requirements.txt ao lado é o travado, com tudo fixado em ==; é ele que as
+# imagens do Docker e o CI instalam. Para mudar uma versão, edite este arquivo e
+# rode ./tools/travar-requisitos.sh.
+mlflow==2.22.1
+sqlalchemy<2.1  # o MLflow 2.22 não roda com o SQLAlchemy 2.1
+scikit-learn==1.7.2  # a partir da 1.7 não passa mais "iprint" ao SciPy (OptimizeWarning)
+lightgbm==4.7.0
+xgboost==3.4.1
+numpy
+pandas
+jupyter
+matplotlib

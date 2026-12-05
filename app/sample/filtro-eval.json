@@ -1,0 +1,83 @@
+{
+  "split": "test",
+  "threshold": 0.41,
+  "family": "logistic",
+  "real": false,
+  "bestOfN": {
+    "all": {
+      "baseQuestions": 48,
+      "meanCandidates": 3.0,
+      "randomPickValid": 0.64,
+      "bestPickValid": 0.75,
+      "bestPickGain": 0.10999999999999999,
+      "fallbackRate": 0.3,
+      "validWithFallback": 0.9,
+      "ci95": {
+        "bestPickGain": [
+          0.04999999999999999,
+          0.16999999999999998
+        ]
+      }
+    },
+    "linguagens": {
+      "baseQuestions": 12,
+      "meanCandidates": 3.0,
+      "randomPickValid": 0.7,
+      "bestPickValid": 0.79,
+      "bestPickGain": 0.09000000000000008,
+      "fallbackRate": 0.25,
+      "validWithFallback": 0.92,
+      "ci95": {
+        "bestPickGain": [
+          0.030000000000000082,
+          0.15000000000000008
+        ]
+      }
+    },
+    "humanas": {
+      "baseQuestions": 12,
+      "meanCandidates": 3.0,
+      "randomPickValid": 0.68,
+      "bestPickValid": 0.78,
+      "bestPickGain": 0.09999999999999998,
+      "fallbackRate": 0.27,
+      "validWithFallback": 0.91,
+      "ci95": {
+        "bestPickGain": [
+          0.03999999999999998,
+          0.15999999999999998
+        ]
+      }
+    },
+    "natureza": {
+      "baseQuestions": 12,
+      "meanCandidates": 3.0,
+      "randomPickValid": 0.6,
+      "bestPickValid": 0.72,
+      "bestPickGain": 0.12,
+      "fallbackRate": 0.33,
+      "validWithFallback": 0.88,
+      "ci95": {
+        "bestPickGain": [
+          0.06,
+          0.18
+        ]
+      }
+    },
+    "matematica": {
+      "baseQuestions": 12,
+      "meanCandidates": 3.0,
+      "randomPickValid": 0.58,
+      "bestPickValid": 0.71,
+      "bestPickGain": 0.13,
+      "fallbackRate": 0.35,
+      "validWithFallback": 0.89,
+      "ci95": {
+        "bestPickGain": [
+          0.07,
+          0.19
+        ]
+      }
+    }
+  }
+}

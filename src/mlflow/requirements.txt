@@ -1,9 +1,156 @@
-mlflow==2.22.1
-sqlalchemy<2.1  # o MLflow 2.22 não roda com o SQLAlchemy 2.1
-scikit-learn==1.6.1
-lightgbm==4.7.0
-xgboost==3.4.1
-numpy
-pandas
-jupyter
-matplotlib
+alembic==1.20.1           # via mlflow
+annotated-types==0.8.0    # via pydantic
+anyio==4.16.0             # via httpx, jupyter-server, starlette
+argon2-cffi==25.1.0       # via jupyter-server
+argon2-cffi-bindings==26.2.0  # via argon2-cffi
+arrow==1.4.0              # via isoduration
+asttokens==3.0.2          # via stack-data
+async-lru==2.4.0          # via jupyterlab
+attrs==26.1.0             # via jsonschema, referencing, -c app/requirements.txt
+babel==2.19.0             # via jupyterlab-server
+beautifulsoup4==4.15.0    # via nbconvert
+bleach==6.4.0             # via nbconvert
+blinker==1.9.0            # via flask, -c app/requirements.txt
+cachetools==5.5.2         # via mlflow-skinny, -c app/requirements.txt
+certifi==2026.11.20       # via databricks-sdk, httpcore, httpx, requests, -c app/requirements.txt
+cffi==2.1.1               # via argon2-cffi-bindings, cryptography
+charset-normalizer==3.5.3  # via requests, -c app/requirements.txt
+click==8.5.1              # via flask, mlflow-skinny, uvicorn, -c app/requirements.txt
+cloudpickle==3.1.3        # via joblib, mlflow-skinny
+comm==0.2.3               # via ipykernel, ipywidgets
+contourpy==1.4.0          # via matplotlib
+cryptography==51.0.0      # via google-auth
+cycler==0.12.1            # via matplotlib
+databricks-sdk==0.171.0   # via mlflow-skinny
+debugpy==1.8.22           # via ipykernel
+defusedxml==0.7.1         # via nbconvert
+docker==7.2.0             # via mlflow
+executing==2.3.0          # via stack-data
+fastapi==0.115.6          # via mlflow-skinny, -c api/requirements.in
+fastjsonschema==2.22.3    # via nbformat
+flask==3.1.3              # via mlflow
+fonttools==4.69.1         # via matplotlib
+fqdn==1.6.0               # via jsonschema
+gitdb==4.0.12             # via gitpython, -c app/requirements.txt
+gitpython==3.2.1          # via mlflow-skinny, -c app/requirements.txt
+google-auth==2.63.1       # via databricks-sdk
+graphene==3.4             # via mlflow
+graphql-core==3.2.14      # via graphene, graphql-relay
+graphql-relay==3.2.0      # via graphene
+greenlet==3.5.6           # via sqlalchemy
+gunicorn==23.0.0          # via mlflow
+h11==0.16.0               # via httpcore, uvicorn
+httpcore==1.0.9           # via httpx
+httpx==0.29.0             # via jupyterlab, -c api/requirements.in
+idna==3.20                # via anyio, httpx, jsonschema, requests, -c app/requirements.txt
+importlib-metadata==8.9.0  # via mlflow-skinny
+ipykernel==7.4.0          # via jupyter, jupyter-console, jupyterlab
+ipython==9.19.1           # via ipykernel, ipywidgets, jupyter-console
+ipython-pygments-lexers==1.1.1  # via ipython
+ipywidgets==8.1.9         # via jupyter
+isoduration==20.11.0      # via jsonschema
+itsdangerous==2.2.0       # via flask
+jedi==0.20.1              # via ipython
+jinja2==3.1.6             # via flask, jupyter-server, jupyterlab, jupyterlab-server, mlflow, nbconvert, -c app/requirements.txt
+joblib==1.6.0             # via scikit-learn
+json5==0.17.3             # via jupyterlab-server
+jsonpointer==3.12         # via jsonschema
+jsonschema==4.26.0        # via jupyter-events, jupyterlab-server, nbformat, -c app/requirements.txt
+jsonschema-specifications==2025.9.1  # via jsonschema, -c app/requirements.txt
+jupyter==1.1.1            # via -r src/mlflow/requirements.in
+jupyter-builder==1.3.1    # via jupyterlab, notebook
+jupyter-client==8.10.0    # via ipykernel, jupyter-console, jupyter-server, nbclient
+jupyter-console==6.6.3    # via jupyter
+jupyter-core==5.9.1       # via ipykernel, jupyter-builder, jupyter-client, jupyter-console, jupyter-server, jupyterlab, nbclient, nbconvert, nbformat
+jupyter-events==0.12.1    # via jupyter-server
+jupyter-lsp==2.3.1        # via jupyterlab
+jupyter-server==2.21.1    # via jupyter-lsp, jupyterlab, jupyterlab-server, notebook, notebook-shim
+jupyter-server-terminals==0.5.4  # via jupyter-server
+jupyterlab==4.6.6         # via jupyter, notebook
+jupyterlab-pygments==0.3.0  # via nbconvert
+jupyterlab-server==2.28.1  # via jupyterlab, notebook
+jupyterlab-widgets==3.0.17  # via ipywidgets
+kiwisolver==1.5.1         # via matplotlib
+lark==1.3.1               # via rfc3987-syntax
+lightgbm==4.7.0           # via -r src/mlflow/requirements.in
+mako==1.4.3               # via alembic
+markdown==3.11.4          # via mlflow
+markupsafe==3.0.4         # via flask, jinja2, mako, nbconvert, werkzeug, -c app/requirements.txt
+matplotlib==3.11.2        # via mlflow, -r src/mlflow/requirements.in
+matplotlib-inline==0.2.2  # via ipykernel, ipython
+mistune==3.4.0            # via nbconvert
+mlflow==2.22.1            # via -r src/mlflow/requirements.in
+mlflow-skinny==2.22.1     # via mlflow
+narwhals==2.30.0          # via lightgbm, -c app/requirements.txt
+nbclient==0.11.0          # via nbconvert
+nbconvert==7.17.2         # via jupyter, jupyter-server
+nbformat==5.11.1          # via jupyter-server, nbclient, nbconvert
+nest-asyncio2==1.7.4      # via ipykernel
+notebook==7.6.5           # via jupyter
+notebook-shim==0.2.4      # via jupyterlab, notebook
+numpy==2.5.5              # via contourpy, lightgbm, matplotlib, mlflow, pandas, scikit-learn, scipy, xgboost, -c app/requirements.txt, -r src/mlflow/requirements.in
+nvidia-nccl-cu13==2.32.7  # via xgboost
+opentelemetry-api==1.45.3  # via mlflow-skinny, opentelemetry-sdk, opentelemetry-semantic-conventions
+opentelemetry-sdk==1.45.3  # via mlflow-skinny
+opentelemetry-semantic-conventions==0.66b3  # via opentelemetry-sdk
+packaging==24.2           # via gunicorn, ipykernel, jupyter-events, jupyter-server, jupyterlab, jupyterlab-server, matplotlib, mlflow-skinny, nbconvert, -c app/requirements.txt
+pandas==2.3.3             # via mlflow, -c app/requirements.txt, -r src/mlflow/requirements.in
+pandocfilters==1.5.1      # via nbconvert
+parso==0.8.7              # via jedi
+pexpect==4.9.0            # via ipython
+pillow==10.4.0            # via matplotlib, -c app/requirements.txt
+platformdirs==4.14.9      # via jupyter-core
+prometheus-client==0.26.0  # via jupyter-server
+prompt-toolkit==3.0.53    # via ipython, jupyter-console
+protobuf==5.29.6          # via databricks-sdk, mlflow-skinny, -c app/requirements.txt
+psutil==7.2.2             # via ipython
+ptyprocess==0.7.0         # via pexpect, terminado
+pure-eval==0.2.4          # via stack-data
+pyarrow==19.0.1           # via mlflow, -c app/requirements.txt
+pyasn1==0.6.5             # via pyasn1-modules
+pyasn1-modules==0.4.2     # via google-auth
+pycparser==3.12           # via cffi
+pydantic==2.14.4          # via fastapi, mlflow-skinny
+pydantic-core==2.50.5     # via pydantic
+pygments==2.21.0          # via ipython, ipython-pygments-lexers, jupyter-console, nbconvert, -c app/requirements.txt
+pyparsing==3.3.3          # via matplotlib
+python-dateutil==4.0.0    # via arrow, jupyter-client, matplotlib, pandas, -c app/requirements.txt
+python-json-logger==4.2.0  # via jupyter-events
+pytz==2026.6              # via pandas, -c app/requirements.txt
+pyyaml==6.0.4             # via jupyter-events, mlflow-skinny
+pyzmq==27.3.0             # via ipykernel, jupyter-client, jupyter-console, jupyter-server
+referencing==0.37.0       # via jsonschema, jsonschema-specifications, jupyter-events, -c app/requirements.txt
+requests==2.34.2          # via databricks-sdk, docker, jupyterlab-server, mlflow-skinny, -c app/requirements.txt
+rfc3339-validator==0.1.4  # via jsonschema, jupyter-events
+rfc3986-validator==0.1.1  # via jsonschema, jupyter-events
+rfc3987-syntax==1.1.0     # via jsonschema
+rpds-py==2026.9.1         # via jsonschema, referencing, -c app/requirements.txt
+scikit-learn==1.7.2       # via mlflow, -r src/mlflow/requirements.in
+scipy==1.18.1             # via lightgbm, mlflow, scikit-learn, xgboost
+send2trash==2.2.0         # via jupyter-server
+six==1.17.0               # via rfc3339-validator
+smmap==5.0.3              # via gitdb, -c app/requirements.txt
+soupsieve==4.1.4          # via beautifulsoup4
+sqlalchemy==2.0.58        # via alembic, mlflow, -r src/mlflow/requirements.in
+sqlparse==0.6.1           # via mlflow-skinny
+stack-data==0.6.3         # via ipython
+starlette==0.41.3         # via fastapi
+terminado==0.18.1         # via jupyter-server
+threadpoolctl==3.8.0      # via scikit-learn
+tinycss2==1.5.1           # via bleach
+tornado==6.6.1            # via ipykernel, jupyter-client, jupyter-server, jupyterlab, notebook, terminado, -c app/requirements.txt
+traitlets==5.16.1         # via ipykernel, ipython, ipywidgets, jupyter-builder, jupyter-client, jupyter-console, jupyter-core, jupyter-events, jupyter-server, jupyterlab, matplotlib-inline, nbclient, nbconvert, nbformat
+typing-extensions==4.16.0  # via alembic, anyio, beautifulsoup4, fastapi, graphene, jupyter-client, mlflow-skinny, opentelemetry-api, opentelemetry-sdk, opentelemetry-semantic-conventions, pydantic, pydantic-core, referencing, sqlalchemy, typing-inspection, -c app/requirements.txt
+typing-inspection==0.4.5  # via pydantic
+tzdata==2026.6            # via arrow, pandas, python-dateutil, -c app/requirements.txt
+uri-template==1.3.0       # via jsonschema
+urllib3==2.8.0            # via databricks-sdk, docker, requests, -c app/requirements.txt
+uvicorn==0.34.0           # via mlflow-skinny, -c api/requirements.in
+wcwidth==0.9.5            # via prompt-toolkit
+webcolors==25.10.0        # via jsonschema
+webencodings==0.6.1       # via bleach, tinycss2
+websocket-client==1.9.2   # via jupyter-server
+werkzeug==3.1.9           # via flask
+widgetsnbextension==4.0.16  # via ipywidgets
+xgboost==3.4.1            # via -r src/mlflow/requirements.in
+zipp==4.1.2               # via importlib-metadata

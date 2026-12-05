@@ -1,0 +1,5 @@
+# Entradas da API de inferência (o MLflow e o SQLAlchemy vêm de src/mlflow/requirements.in).
+# O requirements.txt ao lado é o travado: ./tools/travar-requisitos.sh.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx>=0.28.1  # só para os testes (TestClient); o Jupyter já traz um mais novo

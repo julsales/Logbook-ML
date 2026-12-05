@@ -53,6 +53,73 @@ class PriorETestes(unittest.TestCase):
             self.assertLess(float(np.max(np.abs(esperado - obtido))), 1e-5, familia["nome"])
 
 
+def exemplos_com_42_atributos():
+    """Dois lotes: o atributo lexical 0 (coluna 8) decide a classe; os 8 de embedding são ruído puro."""
+    rng = np.random.default_rng(5)
+    out = []
+    for i in range(400):
+        base = i // 4
+        invalida = bool(rng.random() < 0.4)
+        lexicais = rng.normal(size=34)
+        lexicais[0] += 3.0 * invalida
+        out.append({"itemId": str(i), "baseId": f"b{base}", "split": "test" if base % 5 == 0 else "dev",
+                    "lote": "lote-a" if base % 2 else "lote-b", "invalid": invalida,
+                    "features": [float(v) for v in (*rng.normal(size=8), *lexicais)]})
+    return out
+
+
+class GruposDeAtributosTest(unittest.TestCase):
+    NOMES = [*FEATURE_NAMES, *[f"lex_{i}" for i in range(34)]]
+
+    def comparar(self, exemplos, nomes=None):
+        dev = [e for e in exemplos if e["split"] == "dev"]
+        teste = [e for e in exemplos if e["split"] == "test"]
+        y = np.array([e["invalid"] for e in dev])
+        folds = treino.folds_agrupados([e["baseId"] for e in dev], 5, treino.SEMENTE, y)
+        fabrica = next(f for f in treino.familias() if f["nome"] == "logistic_regression")["configs"][2][1]
+        return treino.comparar_grupos_de_atributos(fabrica, nomes or self.NOMES, dev, teste, folds,
+                                                   "logistic_regression", "C=1")
+
+    def test_o_grupo_que_tem_o_sinal_aparece_e_o_ruido_fica_no_acaso(self):
+        r = self.comparar(exemplos_com_42_atributos())
+        grupos = {g["key"]: g for g in r["groups"]}
+        self.assertEqual(list(grupos), ["embeddings", "lexicais", "todos"])
+        self.assertEqual([grupos[k]["columns"] for k in grupos], [8, 34, 42])
+        self.assertLess(grupos["embeddings"]["cvRocAuc"], 0.65)
+        self.assertGreater(grupos["lexicais"]["cvRocAuc"], 0.9)
+        self.assertGreater(grupos["todos"]["testRocAuc"], 0.9)
+        self.assertEqual((r["family"], r["params"]), ("logistic_regression", "C=1"))
+
+    def test_cada_lote_tem_as_suas_medidas(self):
+        r = self.comparar(exemplos_com_42_atributos())
+        por_lote = next(g for g in r["groups"] if g["key"] == "lexicais")["byBatch"]
+        self.assertEqual(set(por_lote), {"lote-a", "lote-b"})
+        self.assertEqual(sum(v["devItems"] + v["testItems"] for v in por_lote.values()), 400)
+        self.assertGreater(por_lote["lote-a"]["cvRocAuc"], 0.9)
+
+    def test_lote_sem_as_duas_classes_no_teste_nao_inventa_auc(self):
+        exemplos = exemplos_com_42_atributos()
+        for e in exemplos:
+            if e["lote"] == "lote-a" and e["split"] == "test":
+                e["invalid"] = False
+        por_lote = next(g for g in self.comparar(exemplos)["groups"] if g["key"] == "todos")["byBatch"]
+        self.assertIsNone(por_lote["lote-a"]["testRocAuc"])
+        self.assertIsNotNone(por_lote["lote-b"]["testRocAuc"])
+
+    def test_sem_atributos_lexicais_nao_ha_o_que_comparar(self):
+        self.assertIsNone(self.comparar(exemplos_sinteticos(), FEATURE_NAMES))
+
+    def test_o_relatorio_traz_a_comparacao_e_o_modelo_exportado_nao_muda(self):
+        logistica = [f for f in treino.familias() if f["nome"] in ("majority", "logistic_regression")]
+        relatorio, classificador = treino.treinar(exemplos_com_42_atributos(), familias_=logistica, aninhada=False,
+                                                  n_boot=0, nomes=self.NOMES)
+        self.assertEqual(relatorio["selected"], "logistic_regression")
+        self.assertEqual(relatorio["featureGroups"]["family"], "logistic_regression")
+        self.assertEqual(classificador["featureNames"], self.NOMES)  # continua com os 42
+        sem, _ = treino.treinar(exemplos_sinteticos(), familias_=logistica, aninhada=False, n_boot=0)
+        self.assertIsNone(sem["featureGroups"])
+
+
 class TreinoTest(unittest.TestCase):
     def test_escolhe_pela_validacao_cruzada_e_exporta_para_o_app(self):
         relatorio, classificador = treino.treinar(exemplos_sinteticos(), aninhada=False, n_boot=0)
@@ -178,7 +245,16 @@ class ParidadeTest(unittest.TestCase):
         self.assertEqual({m["classifier"]["family"] for m in fixture["models"]}, set(paridade.EXPORTAVEIS))
         for m in fixture["models"]:
             for linha, esperado in zip(fixture["rows"], m["proba"]):
-                self.assertAlmostEqual(proba_exportado(m["classifier"], linha), esperado, places=9)
+                self.assertLess(abs(proba_exportado(m["classifier"], linha) - esperado), m["tolerance"])
+
+    def test_atributos_lexicais_do_app_cobrem_lotes_e_bordas(self):
+        fixture = paridade.gerar_lexicais(Path(__file__).resolve().parents[2] / "data")
+        self.assertEqual(len(fixture["names"]), 34)
+        self.assertGreater(len(fixture["cases"]), 40)
+        for caso in fixture["cases"]:
+            self.assertEqual(len(caso["features"]), 34, caso["id"])
+            self.assertIn(caso["baseId"], fixture["bases"])
+        self.assertTrue(any(c["id"].startswith("borda-") for c in fixture["cases"]))
 
 
 if __name__ == "__main__":

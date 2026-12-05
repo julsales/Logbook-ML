@@ -6,7 +6,7 @@ texto-base. Tudo sai só do texto do item e da questão-base, então vale para q
 (humano ou silver) sem vazar o veredito.
 
 Uso:
-  python3 src/enem/atributos_lexicais.py --lote data/silver/lote-14b-juiz --lote data/silver/lote-py-juiz \
+  python3 src/enem/atributos_lexicais.py --lote data/input/go-sem-filtro --lote data/input/python-filtrado \
       --saida data/silver/lote-14b-py-juiz/features.jsonl --nomes data/silver/lote-14b-py-juiz/feature-names.txt
 Acrescenta os atributos ao vetor `features` de cada linha (depois dos 8 do classify-features).
 """
@@ -108,6 +108,15 @@ def atributos(item, base):
         float(texto.copiada_do_texto(stem, alts)), math.log1p(len(stem_w)), gab / 4,
         *[float(item["area"] == a) for a in AREAS],
     ]
+
+
+def atributos_do_app(item, base):
+    """O que o app calcula (Logbook, internal/ml/validity/lexical.go): o mesmo vetor, depois de dar às
+    alternativas o estilo que o gerador deste repositório dá a todo item de treino (inicial maiúscula e
+    ponto final, números intactos). O gerador do app não aplica esse estilo; sem ele os atributos de forma
+    das alternativas sairiam da distribuição em que o modelo foi treinado. Nos itens do lote-py, já estilizados, dá o mesmo vetor que `atributos`; nos do lote-14b, de um gerador antigo, 8 de 438 mudam."""
+    alts = [texto.estilo_alternativa(texto.ROTULO_ALTERNATIVA.sub("", a)) for a in item["alternatives"]]
+    return atributos(dict(item, alternatives=alts), base)
 
 
 def aumentar(linhas, itens, bases, lote=""):
