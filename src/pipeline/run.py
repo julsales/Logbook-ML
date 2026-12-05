@@ -13,7 +13,8 @@ Passos, nesta ordem (`--passo NOME` roda um só; o Airflow usa isso, uma tarefa 
   treino      baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out, teste 2024 -> validity-*.json
   filtro      avaliação com e sem o modelo e Best-of-N -> filtro-eval.json
   mlflow      rodadas nos experimentos de baseline, comparação, hiperparâmetros e do modelo
-  registro    registra a rodada no Model Registry e tenta Staging (Production é decisão de uma pessoa)
+  registro    registra a rodada no Model Registry e tenta Staging (Production é decisão de uma pessoa); o mesmo
+              modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela
   publicar    só se todos os passos acima deram certo: troca, de uma vez, os resultados de data/ pelos desta execução
   inferencia  manda os itens de teste para a API (só com LOGBOOK_API_URL); o dashboard mostra o que ela gravou
 
@@ -384,19 +385,56 @@ def passo_mlflow(ctx):
     return ctx["estado"]["mlflow"]
 
 
-def passo_registro(ctx):
-    from common import ENEM_MODEL, setup
+TAG_SHA = "modelo_sha256"  # o SHA-256 do validity-model.json de cada versão do Registry
+
+
+def abrir_registro():
+    """(mlflow, MlflowClient) já apontados para o tracking do repositório."""
+    from common import setup
+
+    mlflow = setup()
+    from mlflow import MlflowClient
+
+    return mlflow, MlflowClient()
+
+
+def regra_de_staging(client, run_id):
+    """(passa, motivo) da regra de Staging do ENEM para a rodada (registry.py)."""
     import registry
+
+    return registry.rule("enem", "Staging", registry.run_metrics(client, "enem", run_id))
+
+
+def versao_com_o_modelo(client, nome, sha):
+    """A versão do Registry que já guarda este mesmo validity-model.json, ou None."""
+    for v in client.search_model_versions(f"name='{nome}'"):
+        if (v.tags or {}).get(TAG_SHA) == sha:
+            return v
+    return None
+
+
+def passo_registro(ctx):
+    """Registra o modelo desta execução. O mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio
+    que ela tem: rodar de novo com os mesmos dados não cria versão nova (ADR 0023)."""
+    from common import ENEM_MODEL
 
     run_id = (ctx["estado"].get("mlflow") or {}).get("runId")
     if not run_id:
         raise ErroDePipeline("rode o passo mlflow antes do registro")
-    mlflow = setup()
-    from mlflow import MlflowClient
-
-    client = MlflowClient()
+    sha = (ctx["estado"].get("treino") or {}).get("modeloSha256")
+    mlflow, client = abrir_registro()
+    existente = versao_com_o_modelo(client, ENEM_MODEL, sha) if sha else None
+    if existente is not None:
+        estagio = existente.current_stage or "None"
+        print(f"  {ENEM_MODEL} versão {existente.version}: o mesmo modelo já está registrado ({estagio}); "
+              "nenhuma versão nova")
+        ctx["estado"]["registro"] = {"versao": existente.version, "estagio": estagio, "reutilizada": True,
+                                     "regra": "mesmo modelo de uma versão já registrada"}
+        return ctx["estado"]["registro"]
     versao = mlflow.register_model(f"runs:/{run_id}/modelo", ENEM_MODEL)
-    ok, motivo = registry.rule("enem", "Staging", registry.run_metrics(client, "enem", run_id))
+    if sha:
+        client.set_model_version_tag(ENEM_MODEL, versao.version, TAG_SHA, sha)
+    ok, motivo = regra_de_staging(client, run_id)
     estagio = "None"
     if ok:
         client.transition_model_version_stage(ENEM_MODEL, versao.version, "Staging")
@@ -405,7 +443,7 @@ def passo_registro(ctx):
     print(f"  {ENEM_MODEL} versão {versao.version}: {estagio if ok else 'sem estágio (' + motivo + ')'}")
     print("  Production é decisão de uma pessoa: python3 src/mlflow/registry.py promover enem "
           f"{versao.version} Production")
-    ctx["estado"]["registro"] = {"versao": versao.version, "estagio": estagio, "regra": motivo}
+    ctx["estado"]["registro"] = {"versao": versao.version, "estagio": estagio, "regra": motivo, "reutilizada": False}
     return ctx["estado"]["registro"]
 
 

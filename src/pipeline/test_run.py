@@ -56,6 +56,36 @@ class FalsoPasso:
         return passo
 
 
+class FalsaVersao:
+    def __init__(self, version, run_id="", tags=None, current_stage="None"):
+        self.version, self.run_id, self.tags, self.current_stage = str(version), run_id, dict(tags or {}), current_stage
+
+
+class FalsoRegistro:
+    """Um Model Registry em memória com o que o passo registro usa do MLflow."""
+
+    def __init__(self, versoes=()):
+        self.versoes = list(versoes)
+        self.transicoes = []
+
+    # mlflow
+    def register_model(self, uri, nome):
+        v = FalsaVersao(len(self.versoes) + 1, run_id=uri.split("/")[1])
+        self.versoes.append(v)
+        return v
+
+    # MlflowClient
+    def search_model_versions(self, filtro):
+        return list(self.versoes)
+
+    def set_model_version_tag(self, nome, versao, chave, valor):
+        next(v for v in self.versoes if v.version == str(versao)).tags[chave] = valor
+
+    def transition_model_version_stage(self, nome, versao, estagio):
+        self.transicoes.append((str(versao), estagio))
+        next(v for v in self.versoes if v.version == str(versao)).current_stage = estagio
+
+
 def ler(caminho):
     return [json.loads(l) for l in Path(caminho).read_text(encoding="utf-8").splitlines() if l.strip()]
 
@@ -443,6 +473,39 @@ class PipelineTest(unittest.TestCase):
                   for r in ler(REPO / "data" / "input" / n / "labelled-silver.jsonl")}
         self.assertTrue(all(referencia[k]["invalid"] == (not regras[k]["humana"]) for k in referencia))
         self.assertTrue(all(feitos[k]["invalid"] == (not regras[k]["completa"]) for k in referencia))
+
+
+
+class RegistroTest(unittest.TestCase):
+    def registrar(self, registro, sha="abc", regra=(True, "passou")):
+        ctx = {"estado": {"mlflow": {"runId": "r" * 32}, "treino": {"modeloSha256": sha}}}
+        with mock.patch.object(run, "abrir_registro", return_value=(registro, registro)), \
+                mock.patch.object(run, "regra_de_staging", return_value=regra), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return run.passo_registro(ctx), ctx
+
+    def test_modelo_novo_vira_versao_nova_marcada_com_o_sha(self):
+        registro = FalsoRegistro([FalsaVersao(1, tags={"modelo_sha256": "outro"}, current_stage="Production")])
+        resultado, ctx = self.registrar(registro)
+        self.assertEqual(len(registro.versoes), 2)
+        self.assertEqual(registro.versoes[1].tags["modelo_sha256"], "abc")
+        self.assertEqual((resultado["versao"], resultado["estagio"], resultado["reutilizada"]), ("2", "Staging", False))
+        self.assertEqual(ctx["estado"]["registro"], resultado)
+
+    def test_o_mesmo_modelo_reusa_a_versao_e_mantem_o_estagio(self):
+        registro = FalsoRegistro([FalsaVersao(1, tags={"modelo_sha256": "abc"}, current_stage="Production"),
+                                  FalsaVersao(2, tags={"modelo_sha256": "outro"})])
+        resultado, _ = self.registrar(registro)
+        self.assertEqual(len(registro.versoes), 2)  # nenhuma versão nova
+        self.assertEqual(registro.transicoes, [])  # o estágio dado por uma pessoa fica
+        self.assertEqual((resultado["versao"], resultado["estagio"], resultado["reutilizada"]), ("1", "Production", True))
+
+    def test_rodar_duas_vezes_com_os_mesmos_dados_cria_uma_versao_so(self):
+        registro = FalsoRegistro()
+        self.registrar(registro)
+        segundo, _ = self.registrar(registro)
+        self.assertEqual(len(registro.versoes), 1)
+        self.assertTrue(segundo["reutilizada"])
 
 
 if __name__ == "__main__":
