@@ -417,7 +417,7 @@ def versao_com_o_modelo(client, nome, sha):
 
 def passo_registro(ctx):
     """Registra o modelo desta execução. O mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio
-    que ela tem: rodar de novo com os mesmos dados não cria versão nova (ADR 0023)."""
+    que ela tem: rodar de novo com os mesmos dados não cria versão nova (ADR 0022)."""
     from common import ENEM_MODEL
 
     run_id = (ctx["estado"].get("mlflow") or {}).get("runId")
