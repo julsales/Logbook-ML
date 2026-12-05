@@ -16,7 +16,9 @@ Passos, nesta ordem (`--passo NOME` roda um só; o Airflow usa isso, uma tarefa 
   registro    registra a rodada no Model Registry e tenta Staging (Production é decisão de uma pessoa); o mesmo
               modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela
   publicar    só se todos os passos acima deram certo: troca, de uma vez, os resultados de data/ pelos desta execução
-  inferencia  manda os itens de teste para a API (só com LOGBOOK_API_URL); o dashboard mostra o que ela gravou
+  inferencia  manda os itens de teste para a API (só com LOGBOOK_API_URL); o dashboard mostra o que ela gravou. A API
+              serve a versão em Production: se ela lê outros atributos que os desta execução, o passo é pulado
+              (não falha) até a promoção, e o estado guarda qual versão pontuou ou por que pulou
 
 Execução segura: tudo é feito em data/.work/<execução>/ e só o passo publicar toca nos resultados de data/. Se um
 passo falhar, os resultados da última execução completa continuam valendo. Enquanto roda, o pipeline escreve
@@ -506,15 +508,21 @@ def passo_inferencia(ctx):
     api = os.environ.get("LOGBOOK_API_URL", "").strip()
     if not api:
         print("  LOGBOOK_API_URL não definida: sem API, a inferência fica para a DAG inferencia_enem")
-        return {"pulado": True}
+        return {"pulado": True, "motivo": "LOGBOOK_API_URL não definida"}
     import inferir
 
     esperar_api(api)
     try:
-        requisitar(api, "/reload", "POST")
+        servido = requisitar(api, "/reload", "POST")
     except (urllib.error.URLError, OSError) as erro:
         raise ErroDePipeline(f"a API em {api} não recarregou o modelo: {erro}") from erro
     d = ctx["dados"]
+    modelo = {"modelSource": servido.get("modelSource", ""), "modelVersion": servido.get("modelVersion", "")}
+    motivo = modelo_de_outros_atributos(servido, d / "feature-names.txt")
+    if motivo:
+        print(f"  {motivo}")
+        ctx["estado"]["inferencia"] = {"pulado": True, "motivo": motivo, **modelo}
+        return ctx["estado"]["inferencia"]
     teste = [l for l in ler_jsonl(d / "features.jsonl") if l["split"] == "test"]
     caixa = d / "inference" / "inbox"
     gravar_jsonl(caixa / f"{ctx['estado']['rodada']}.jsonl", [{"itemId": l["itemId"], "features": l["features"]} for l in teste])
@@ -524,7 +532,27 @@ def passo_inferencia(ctx):
     print(f"  {ok} inferências gravadas pela API, {erros} erros")
     if erros:
         raise ErroDePipeline(f"{erros} inferências falharam")
-    return {"inferencias": ok}
+    ctx["estado"]["inferencia"] = {"inferencias": ok, **modelo}
+    return ctx["estado"]["inferencia"]
+
+
+def modelo_de_outros_atributos(servido, nomes_desta_execucao):
+    """O motivo para não pontuar, se o modelo que a API serve lê outros atributos que os desta execução; senão "".
+
+    A API serve a versão em Production (decisão de uma pessoa), não necessariamente o modelo que esta execução
+    treinou. Uma API antiga, que não diz os atributos, não é barrada."""
+    nomes_api = servido.get("featureNames")
+    if nomes_api is None or not Path(nomes_desta_execucao).is_file():
+        return ""
+    nomes = [n.strip() for n in Path(nomes_desta_execucao).read_text(encoding="utf-8").splitlines() if n.strip()]
+    if list(nomes_api) == nomes:
+        return ""
+    fonte, versao = servido.get("modelSource", ""), servido.get("modelVersion", "")
+    if "/Production" in fonte:
+        return (f"a API serve a versão {versao} em Production, com outros atributos ({len(nomes_api)} contra "
+                f"{len(nomes)}); as inferências desta execução esperam a promoção")
+    return (f"a API serve {fonte} v{versao or '—'}, com outros atributos ({len(nomes_api)} contra {len(nomes)}); "
+            "as inferências desta execução não foram feitas")
 
 
 # ---------------------------------------------------------------- orquestração
@@ -577,13 +605,16 @@ def situacao_dos_passos(ctx, atual=None):
         info = passos.get(nome) or {}
         if nome == atual:
             situacao = "rodando"
+        elif info.get("pulado"):
+            situacao = "pulado"
         elif info.get("ok"):
             situacao = "ok"
         elif "ok" in info:
             situacao = "falhou"
         else:
             situacao = "pendente"
-        saida.append({"passo": nome, "situacao": situacao, "segundos": info.get("segundos"), "erro": info.get("erro", "")})
+        saida.append({"passo": nome, "situacao": situacao, "segundos": info.get("segundos"), "erro": info.get("erro", ""),
+                      "motivo": info.get("motivo", "")})
     return saida
 
 
@@ -596,7 +627,7 @@ def salvar(ctx, atual=None, erro=""):
         geral = "falhou"
     elif atual:
         geral = "rodando"
-    elif all(p["situacao"] == "ok" for p in passos):
+    elif all(p["situacao"] in ("ok", "pulado") for p in passos):
         geral = "ok"
     else:
         geral = "em andamento"
@@ -622,7 +653,7 @@ def executar(passos, rodada=None, rapido=False, embutir=None):
         salvar(ctx, atual=passo)
         inicio = datetime.now()
         try:
-            FUNCOES[passo](ctx)
+            resultado = FUNCOES[passo](ctx)
         except Exception as erro:  # noqa: BLE001 - qualquer falha fica registrada para o dashboard e relançada
             mensagem = str(erro).strip()[-800:] or type(erro).__name__
             estado["passos"][passo] = {"ok": False, "erro": mensagem}
@@ -630,6 +661,8 @@ def executar(passos, rodada=None, rapido=False, embutir=None):
             raise
         estado["passos"][passo] = {"ok": True, "segundos": round((datetime.now() - inicio).total_seconds(), 1),
                                    "fim": agora()}
+        if isinstance(resultado, dict) and resultado.get("pulado"):
+            estado["passos"][passo].update(pulado=True, motivo=resultado.get("motivo", ""))
         estado["fim"] = agora()
         salvar(ctx)
     copia = f" (cópia em data/evals/enem/{estado['rodada']}-pipeline)" if "publicar" in passos else ""

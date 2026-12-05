@@ -404,6 +404,26 @@ class PipelineTest(unittest.TestCase):
         situacoes = {p["passo"]: p["situacao"] for p in st["passos"]}
         self.assertEqual((situacoes["dados"], situacoes["atributos"], situacoes["treino"]), ("ok", "rodando", "pendente"))
 
+    def test_inferencia_pulada_aparece_como_pulada_e_a_execucao_fica_ok(self):
+        def pular(ctx):
+            ctx["estado"]["inferencia"] = {"pulado": True, "motivo": "a API serve outro modelo"}
+            return ctx["estado"]["inferencia"]
+
+        original = run.FUNCOES["inferencia"]
+        run.FUNCOES["inferencia"] = pular
+        self.addCleanup(run.FUNCOES.__setitem__, "inferencia", original)
+        with mock.patch.dict(os.environ, {"LOGBOOK_API_URL": "http://api"}):
+            copiar_lote(self.entrada / "a")
+            with FalsoPasso():
+                run.executar(list(run.PASSOS), "pulada", embutir=FalsoOllama())
+        st = self.status()
+        passos = {p["passo"]: p for p in st["passos"]}
+        self.assertEqual(passos["inferencia"]["situacao"], "pulado")
+        self.assertIn("outro modelo", passos["inferencia"]["motivo"])
+        self.assertEqual(st["situacao"], "ok")
+        publicado = json.loads((self.dados / "pipeline-run.json").read_text(encoding="utf-8"))
+        self.assertTrue(publicado["passos"]["inferencia"]["pulado"])
+
     def test_so_ficam_as_ultimas_execucoes_de_trabalho(self):
         copiar_lote(self.entrada / "a")
         for n in range(run.EXECUCOES_GUARDADAS + 2):
@@ -506,6 +526,52 @@ class RegistroTest(unittest.TestCase):
         segundo, _ = self.registrar(registro)
         self.assertEqual(len(registro.versoes), 1)
         self.assertTrue(segundo["reutilizada"])
+
+
+
+NOMES_8 = ["cos_question_stem", "cos_answer_correct"]
+NOMES_42 = NOMES_8 + ["lex_comprimento"]
+
+
+class InferenciaTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dados = Path(self.tmp.name)
+        (self.dados / "feature-names.txt").write_text("\n".join(NOMES_42) + "\n", encoding="utf-8")
+        gravar(self.dados / "features.jsonl", [{"itemId": "t1", "split": "test", "features": [0.1, 0.2, 0.3]},
+                                               {"itemId": "d1", "split": "dev", "features": [0.1, 0.2, 0.3]}])
+        self.ctx = {"dados": self.dados, "estado": {"rodada": "r1"}}
+
+    def inferir(self, servido, processar=None):
+        import inferir
+
+        processar = processar or mock.Mock(return_value={"r1.jsonl": (1, 0)})
+        with mock.patch.dict(os.environ, {"LOGBOOK_API_URL": "http://api"}), \
+                mock.patch.object(run, "esperar_api"), \
+                mock.patch.object(run, "requisitar", return_value=servido), \
+                mock.patch.object(inferir, "processar", processar), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return run.passo_inferencia(self.ctx), processar
+
+    def test_production_com_outros_atributos_pula_sem_falhar(self):
+        servido = {"modelSource": "registry:logbook-enem-validade/Production", "modelVersion": "2",
+                   "featureNames": NOMES_8}
+        resultado, processar = self.inferir(servido)
+        processar.assert_not_called()
+        self.assertTrue(resultado["pulado"])
+        self.assertEqual(resultado["modelVersion"], "2")
+        self.assertIn("versão 2 em Production", resultado["motivo"])
+        self.assertIn("esperam a promoção", resultado["motivo"])
+        self.assertEqual(self.ctx["estado"]["inferencia"], resultado)
+
+    def test_registra_a_versao_que_pontuou(self):
+        servido = {"modelSource": "registry:logbook-enem-validade/Production", "modelVersion": "3",
+                   "featureNames": NOMES_42}
+        resultado, processar = self.inferir(servido)
+        processar.assert_called_once()
+        self.assertEqual(resultado, {"inferencias": 1, "modelSource": servido["modelSource"], "modelVersion": "3"})
+        self.assertEqual(self.ctx["estado"]["inferencia"], resultado)
 
 
 if __name__ == "__main__":
