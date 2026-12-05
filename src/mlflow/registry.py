@@ -14,7 +14,7 @@ Segue o fluxo da atividade de versionamento da disciplina:
 Regras de promoção (metas de docs/specs/ml-track.md):
   ENEM      Staging:    supera os baselines no teste 2024 e recall da classe inválida ≥ 0,80
             Production: além disso, serve menos questões inválidas com o modelo do que sem
-  socrático Staging:    nota cega de duas pessoas (src/socratic/nota_cega.py, ADR 0018): média do modelo ≥ 3,5
+  socrático Staging:    nota cega de duas pessoas (src/socratic/nota_cega.py, ADR 0023): média do modelo ≥ 3,5
                         e cada pessoa deu ao modelo média maior que à resposta sem ele
             Production: além disso, teste do sinal p < 0,05 nessas notas e avaliação com e sem com
                         McNemar p < 0,05 a favor do modelo

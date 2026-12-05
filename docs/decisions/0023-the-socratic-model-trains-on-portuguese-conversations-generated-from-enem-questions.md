@@ -1,4 +1,4 @@
-# 0018. The Socratic model trains on Portuguese conversations generated from ENEM questions
+# 0023. The Socratic model trains on Portuguese conversations generated from ENEM questions
 
 - Status: Accepted
 - Date: 2026-11-24
