@@ -56,6 +56,36 @@ class FalsoPasso:
         return passo
 
 
+class FalsaVersao:
+    def __init__(self, version, run_id="", tags=None, current_stage="None"):
+        self.version, self.run_id, self.tags, self.current_stage = str(version), run_id, dict(tags or {}), current_stage
+
+
+class FalsoRegistro:
+    """Um Model Registry em memória com o que o passo registro usa do MLflow."""
+
+    def __init__(self, versoes=()):
+        self.versoes = list(versoes)
+        self.transicoes = []
+
+    # mlflow
+    def register_model(self, uri, nome):
+        v = FalsaVersao(len(self.versoes) + 1, run_id=uri.split("/")[1])
+        self.versoes.append(v)
+        return v
+
+    # MlflowClient
+    def search_model_versions(self, filtro):
+        return list(self.versoes)
+
+    def set_model_version_tag(self, nome, versao, chave, valor):
+        next(v for v in self.versoes if v.version == str(versao)).tags[chave] = valor
+
+    def transition_model_version_stage(self, nome, versao, estagio):
+        self.transicoes.append((str(versao), estagio))
+        next(v for v in self.versoes if v.version == str(versao)).current_stage = estagio
+
+
 def ler(caminho):
     return [json.loads(l) for l in Path(caminho).read_text(encoding="utf-8").splitlines() if l.strip()]
 
@@ -374,6 +404,26 @@ class PipelineTest(unittest.TestCase):
         situacoes = {p["passo"]: p["situacao"] for p in st["passos"]}
         self.assertEqual((situacoes["dados"], situacoes["atributos"], situacoes["treino"]), ("ok", "rodando", "pendente"))
 
+    def test_inferencia_pulada_aparece_como_pulada_e_a_execucao_fica_ok(self):
+        def pular(ctx):
+            ctx["estado"]["inferencia"] = {"pulado": True, "motivo": "a API serve outro modelo"}
+            return ctx["estado"]["inferencia"]
+
+        original = run.FUNCOES["inferencia"]
+        run.FUNCOES["inferencia"] = pular
+        self.addCleanup(run.FUNCOES.__setitem__, "inferencia", original)
+        with mock.patch.dict(os.environ, {"LOGBOOK_API_URL": "http://api"}):
+            copiar_lote(self.entrada / "a")
+            with FalsoPasso():
+                run.executar(list(run.PASSOS), "pulada", embutir=FalsoOllama())
+        st = self.status()
+        passos = {p["passo"]: p for p in st["passos"]}
+        self.assertEqual(passos["inferencia"]["situacao"], "pulado")
+        self.assertIn("outro modelo", passos["inferencia"]["motivo"])
+        self.assertEqual(st["situacao"], "ok")
+        publicado = json.loads((self.dados / "pipeline-run.json").read_text(encoding="utf-8"))
+        self.assertTrue(publicado["passos"]["inferencia"]["pulado"])
+
     def test_so_ficam_as_ultimas_execucoes_de_trabalho(self):
         copiar_lote(self.entrada / "a")
         for n in range(run.EXECUCOES_GUARDADAS + 2):
@@ -443,6 +493,85 @@ class PipelineTest(unittest.TestCase):
                   for r in ler(REPO / "data" / "input" / n / "labelled-silver.jsonl")}
         self.assertTrue(all(referencia[k]["invalid"] == (not regras[k]["humana"]) for k in referencia))
         self.assertTrue(all(feitos[k]["invalid"] == (not regras[k]["completa"]) for k in referencia))
+
+
+
+class RegistroTest(unittest.TestCase):
+    def registrar(self, registro, sha="abc", regra=(True, "passou")):
+        ctx = {"estado": {"mlflow": {"runId": "r" * 32}, "treino": {"modeloSha256": sha}}}
+        with mock.patch.object(run, "abrir_registro", return_value=(registro, registro)), \
+                mock.patch.object(run, "regra_de_staging", return_value=regra), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return run.passo_registro(ctx), ctx
+
+    def test_modelo_novo_vira_versao_nova_marcada_com_o_sha(self):
+        registro = FalsoRegistro([FalsaVersao(1, tags={"modelo_sha256": "outro"}, current_stage="Production")])
+        resultado, ctx = self.registrar(registro)
+        self.assertEqual(len(registro.versoes), 2)
+        self.assertEqual(registro.versoes[1].tags["modelo_sha256"], "abc")
+        self.assertEqual((resultado["versao"], resultado["estagio"], resultado["reutilizada"]), ("2", "Staging", False))
+        self.assertEqual(ctx["estado"]["registro"], resultado)
+
+    def test_o_mesmo_modelo_reusa_a_versao_e_mantem_o_estagio(self):
+        registro = FalsoRegistro([FalsaVersao(1, tags={"modelo_sha256": "abc"}, current_stage="Production"),
+                                  FalsaVersao(2, tags={"modelo_sha256": "outro"})])
+        resultado, _ = self.registrar(registro)
+        self.assertEqual(len(registro.versoes), 2)  # nenhuma versão nova
+        self.assertEqual(registro.transicoes, [])  # o estágio dado por uma pessoa fica
+        self.assertEqual((resultado["versao"], resultado["estagio"], resultado["reutilizada"]), ("1", "Production", True))
+
+    def test_rodar_duas_vezes_com_os_mesmos_dados_cria_uma_versao_so(self):
+        registro = FalsoRegistro()
+        self.registrar(registro)
+        segundo, _ = self.registrar(registro)
+        self.assertEqual(len(registro.versoes), 1)
+        self.assertTrue(segundo["reutilizada"])
+
+
+
+NOMES_8 = ["cos_question_stem", "cos_answer_correct"]
+NOMES_42 = NOMES_8 + ["lex_comprimento"]
+
+
+class InferenciaTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dados = Path(self.tmp.name)
+        (self.dados / "feature-names.txt").write_text("\n".join(NOMES_42) + "\n", encoding="utf-8")
+        gravar(self.dados / "features.jsonl", [{"itemId": "t1", "split": "test", "features": [0.1, 0.2, 0.3]},
+                                               {"itemId": "d1", "split": "dev", "features": [0.1, 0.2, 0.3]}])
+        self.ctx = {"dados": self.dados, "estado": {"rodada": "r1"}}
+
+    def inferir(self, servido, processar=None):
+        import inferir
+
+        processar = processar or mock.Mock(return_value={"r1.jsonl": (1, 0)})
+        with mock.patch.dict(os.environ, {"LOGBOOK_API_URL": "http://api"}), \
+                mock.patch.object(run, "esperar_api"), \
+                mock.patch.object(run, "requisitar", return_value=servido), \
+                mock.patch.object(inferir, "processar", processar), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return run.passo_inferencia(self.ctx), processar
+
+    def test_production_com_outros_atributos_pula_sem_falhar(self):
+        servido = {"modelSource": "registry:logbook-enem-validade/Production", "modelVersion": "2",
+                   "featureNames": NOMES_8}
+        resultado, processar = self.inferir(servido)
+        processar.assert_not_called()
+        self.assertTrue(resultado["pulado"])
+        self.assertEqual(resultado["modelVersion"], "2")
+        self.assertIn("versão 2 em Production", resultado["motivo"])
+        self.assertIn("esperam a promoção", resultado["motivo"])
+        self.assertEqual(self.ctx["estado"]["inferencia"], resultado)
+
+    def test_registra_a_versao_que_pontuou(self):
+        servido = {"modelSource": "registry:logbook-enem-validade/Production", "modelVersion": "3",
+                   "featureNames": NOMES_42}
+        resultado, processar = self.inferir(servido)
+        processar.assert_called_once()
+        self.assertEqual(resultado, {"inferencias": 1, "modelSource": servido["modelSource"], "modelVersion": "3"})
+        self.assertEqual(self.ctx["estado"]["inferencia"], resultado)
 
 
 if __name__ == "__main__":

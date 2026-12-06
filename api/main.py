@@ -3,8 +3,8 @@
   POST /predict       atributos de uma questão derivada -> P(inválida) e se deve ser bloqueada
   POST /best-of-n     N candidatas de uma questão-base -> a de menor P(inválida), ou a questão original (ADR 0016)
   GET  /predictions   as inferências gravadas (mais recentes primeiro)
-  GET  /health        modelo carregado e quantas inferências há
-  POST /reload        esquece o modelo carregado: a próxima chamada lê de novo o Registry (depois de um treino)
+  GET  /health        modelo carregado (origem, versão, atributos que ele lê) e quantas inferências há
+  POST /reload        lê de novo o modelo do Registry (depois de um treino) e diz qual é e que atributos ele lê
 
 Os oito atributos de embedding (FEATURE_NAMES) vêm do `classify-features` do Logbook (embeddings
 do Ollama). Um modelo que também usa os atributos lexicais (featureNames do validity-model.json)
@@ -77,13 +77,15 @@ def create_app(predictor=None, store=None):
         p = state["predictor"]
         return {"status": "ok", "modelLoaded": p is not None,
                 "modelSource": p.source if p else None, "modelVersion": p.version if p else None,
+                "featureNames": p.feature_names if p else None,
                 "predictions": len(get_store().list(limit=1_000_000))}
 
     @app.post("/reload")
     def reload():
         state["predictor"] = None
         p = get_predictor()
-        return {"status": "ok", "modelSource": p.source, "modelVersion": p.version, "labelSource": p.label_source}
+        return {"status": "ok", "modelSource": p.source, "modelVersion": p.version, "labelSource": p.label_source,
+                "featureNames": p.feature_names}
 
     @app.post("/predict", response_model=PredictOut)
     def predict(entrada: PredictIn):
