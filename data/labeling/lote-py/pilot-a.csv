@@ -1,4 +1,4 @@
-item_id,questao_base,gabarito,pergunta_derivada,alternativas_derivadas,resposta_derivada,consistente_gabarito,mesmo_conteudo,independente,resposta_unica
+item_id,questao_base,gabarito,pergunta_derivada,alternativas_derivadas,resposta_derivada,consistente_gabarito,mesmo_conteudo,independente,resposta_unica,concorda_com_comando,nao_copia_texto,mantem_a_area,qualidade
 b8c94f7799ca,"Questão base (ENEM 2013, linguagens):
 Futebol: “A rebeldia é que muda o mundo” Conheça a história de Afonsinho, o primeiro jogador do futebol brasileiro a derrotar a cartolagem e a conquistar o Passe Livre, há exatos 40 anos Pelé estava se aposentando pra valer pela primeira vez, então com a camisa do Santos (porque depois voltaria a atuar pelo New York Cosmos, dos Estados Unidos), em 1972, quando foi questionado se, finalmente, sentia-se um homem livre. O Rei respondeu sem titubear: — Homem livre no futebol só conheço um: o Afonsinho. Este sim pode dizer, usando as suas palavras, que deu o grito de independência ou morte. Ninguém mais. O resto é conversa. Apesar de suas declarações serem motivo de chacota por parte da mídia futebolística e até dos torcedores brasileiros, o Atleta do Século acertou. E provavelmente acertaria novamente hoje. Pela admiração por um de seus colegas de clube daquele ano. Pelo reconhecimento do caráter e personalidade de um dos jogadores mais contestadores do futebol nacional. E principalmente em razão da história de luta — e vitória — de Afonsinho sobre os cartolas. ANDREUCCI, R. Disponível em: http://carosamigos.terra.com.br. Acesso em: 19 ago. 2011. 
 O autor utiliza marcas linguísticas que dão ao texto um caráter informal. Uma dessas marcas é identificada em:
@@ -15,7 +15,7 @@ Gabarito: D) “Pelé estava se aposentando pra valer pela primeira daquele ano.
 B) Destacar a importância do New York Cosmos na carreira de Pelé.
 C) Destacar a admiração de Pelé pelo Passe Livre conquistado por Afonsinho.
 D) Destacar a relação de amizade entre Pelé e Afonsinho.
-E) Destacar o respeito de Pelé pela rebeldia de Afonsinho contra a cartolagem.",E) Destacar o respeito de Pelé pela rebeldia de Afonsinho contra a cartolagem.,,,,
+E) Destacar o respeito de Pelé pela rebeldia de Afonsinho contra a cartolagem.",E) Destacar o respeito de Pelé pela rebeldia de Afonsinho contra a cartolagem.,,,,,,,,
 7b447e03a951,"Questão base (ENEM 2017, humanas):
 Uma pessoa vê-se forçada pela necessidade a pedir dinheiro emprestado. Sabe muito bem que não poderá pagar, mas vê também que não lhe emprestarão nada se não prometer fi rmemente pagar em prazo determinado. Sente a tentação de fazer a promessa; mas tem ainda consciência bastante para perguntar a si mesma: não é proibido e contrário ao dever livrar-se de apuros desta maneira? Admitindo que se decida a fazê-lo, a sua máxima de ação seria: quando julgo estar em apuros de dinheiro, vou pedi-lo emprestado e prometo pagá-lo, embora saiba que tal nunca sucederá. KANT, I. Fundamentação da metafísica dos costumes. São Paulo: Abril Cultural, 1980. 
 De acordo com a moral kantiana, a “falsa promessa de pagamento” representada no texto
@@ -32,7 +32,7 @@ Gabarito: C) opõe-se ao princípio de que toda ação do homem possa valer como
 B) A dependência de recursos externos e a falta de planejamento financeiro pessoal.
 C) A pressão social para obter empréstimos e a falta de opções alternativas.
 D) A urgência de resolver a situação imediatamente e a hesitação em tomar decisões.
-E) A tentação de resolver problemas financeiros e a consciência moral de agir conforme dever.",E) A tentação de resolver problemas financeiros e a consciência moral de agir conforme dever.,,,,
+E) A tentação de resolver problemas financeiros e a consciência moral de agir conforme dever.",E) A tentação de resolver problemas financeiros e a consciência moral de agir conforme dever.,,,,,,,,
 1a1841709082,"Questão base (ENEM 2024, humanas):
 O rompimento da barragem de Fundão levou muito consigo. A lama soterrou sonhos e modificou de forma permanente centenas de vidas nascidas e criadas em Bento Rodrigues e Paracatu, em Mariana (MG). Mas não somente. Ao se estender ao longo do rio, outras famílias e histórias foram atingidas de formas diferentes. Ao fugirem dos rejeitos que rapidamente tomaram as localidades, deixaram para trás os resquícios da vida que tiveram até o 5 de novembro de 2015. Nada jamais seria igual.
 Conforme o texto, o evento gerou o seguinte impacto na relação entre as pessoas e o seu espaço vivido:
@@ -49,7 +49,7 @@ Gabarito: C) Fragilização de vínculos afetivos.
 B) A resistência das famílias em abandonar suas casas.
 C) A falta de infraestrutura de emergência na região.
 D) A necessidade de reconstrução de infraestrutura urbana.
-E) A perda temporária de empregos na comunidade.",A) B) A ruptura súbita de rotinas consolidadas ao longo do tempo.,,,,
+E) A perda temporária de empregos na comunidade.",A) B) A ruptura súbita de rotinas consolidadas ao longo do tempo.,,,,,,,,
 ea71a52a5d73,"Questão base (ENEM 2023, natureza):
 A biorremediação designa tratamentos que usam organismos para reduzir a quantidade de substâncias tóxicas no ambiente ou degradá-las em substâncias não tóxicas ou de menor toxicidade. Uma planta aquática, o aguapé, tem sido utilizada para a biorremediação de ambientes contaminados por metais tóxicos. Sabe-se que esses poluentes serão captados para dentro do corpo do vegetal.
 Dentro do corpo do vegetal, esses contaminantes serão
@@ -66,7 +66,7 @@ Gabarito: B) acumulados nos tecidos.
 B) Maior solubilidade dos metais.
 C) Diminuição da concentração de metais dissolvidos.
 D) Acúmulo de metais no sedimento.
-E) Elevação da toxicidade dos metais.",C) Diminuição da concentração de metais dissolvidos.,,,,
+E) Elevação da toxicidade dos metais.",C) Diminuição da concentração de metais dissolvidos.,,,,,,,,
 5a41716c613f,"Questão base (ENEM 2024, humanas):
 A democracia responde a esta pergunta: quem deve exercer o poder público? A resposta é: o exercício do poder público corresponde à coletividade dos cidadãos. Contudo, nessa pergunta não se fala sobre qual extensão deva ter o poder público. Trata-se somente de determinar o sujeito a quem o mando compete. A democracia propõe que mandemos todos; quer dizer, que todos intervenham nos fatos sociais.
 O que sustenta o exercício do poder, conforme a configuração apresentada no texto escrito na década de 1920?
@@ -83,7 +83,7 @@ Gabarito: A) Soberania popular.
 B) A extensão do poder público como direito individual.
 C) A individualidade dos cidadãos como fonte de autoridade.
 D) A legitimidade do poder baseada em eleições periódicas.
-E) A participação coletiva na gestão de recursos naturais.",A) A coletividade dos cidadãos como sujeito do poder público.,,,,
+E) A participação coletiva na gestão de recursos naturais.",A) A coletividade dos cidadãos como sujeito do poder público.,,,,,,,,
 6fbd2191fda7,"Questão base (ENEM 2024, humanas):
 ## 1890-1914, no tempo das certezas
 Com a proximidade do final do século 19, amplificam-se as expectativas com relação ao século seguinte. Se muitas eram as utopias, talvez uma das mais evidentes tenha se concentrado nas potencialidades da nova ciência, com suas invenções e projetos. Não é por mera coincidência que a agenda do país tenha sido tomada pela introdução de uma série de inventos. De forma acelerada, entraram no Brasil a luz elétrica e, com ela, o telégrafo, o telefone, o cinematógrafo. Na área dos transportes, o trem a vapor é substituído pelo elétrico, que assiste à entrada do automóvel e até do aeroplano.
@@ -101,7 +101,7 @@ Gabarito: E) visão republicana de nação.
 B) A expansão tecnológica como resultado da colonização europeia.
 C) A introdução de invenções como expressão de identidade cultural.
 D) A modernização tecnológica como símbolo da construção de uma nação republicana.
-E) A modernização como forma de resistência ao imperialismo.",D) A modernização tecnológica como símbolo da construção de uma nação republicana.,,,,
+E) A modernização como forma de resistência ao imperialismo.",D) A modernização tecnológica como símbolo da construção de uma nação republicana.,,,,,,,,
 550ba28486ee,"Questão base (ENEM 2011, humanas):
 É difícil encontrar um texto sobre a Proclamação da República no Brasil que não cite a afirmação de Aristides Lobo, no Diário Popular de São Paulo, de que ""o povo assistiu àquilo bestializado"". Essa versão foi relida pelos enaltecedores da Revolução de 1930, que não descuidaram da forma republicana, mas realçaram a exclusão social, o militarismo e o estrangeirismo da fórmula implantada em 1889. Isto porque o Brasil brasileiro teria nascido em 1930. MELLO, M. T. C. A república consentida: cultura democrática e científica no final do Império. Rio de Janeiro: FGV, 2007 (adaptado). 
 O texto defende que a consolidação de uma determinada memória sobre a Proclamação da República no Brasil teve, na Revolução de 1930, um de seus momentos mais importantes. Os defensores da Revolução de 1930 procuraram construir uma visão negativa para os eventos de 1889, porque esta era uma maneira de
@@ -118,7 +118,7 @@ Gabarito: D) legitimar a ordem política inaugurada com a chegada desse grupo ao
 B) Reconhecer o progresso econômico da época.
 C) Destacar a exclusão social da República Velha.
 D) Valorizar a forma republicana de governo.
-E) Destacar a influência estrangeira na República Velha.",C) Destacar a exclusão social da República Velha.,,,,
+E) Destacar a influência estrangeira na República Velha.",C) Destacar a exclusão social da República Velha.,,,,,,,,
 2c36a9888a9d,"Questão base (ENEM 2014, linguagens):
 O boxe está perdendo cada vez mais espaço para um fenômeno relativamente recente do esporte, o MMA. E o maior evento de Artes Marciais Mistas do planeta é o Ultimate Fighting Championship, ou simplesmente UFC. O ringue, com oito cantos, foi desenhado para deixar os lutadores com mais espaço para as lutas. Os atletas podem usar as mãos e aplicar golpes de jiu-jitsu. Muitos podem falar que a modalidade é uma espécie de vale- tudo, mas isso já ficou no passado: agora, a modalidade tem regras e acompanhamento médico obrigatório para que o esporte apague o estigma negativo. CORREIA, D. UFC: saiba como o MMA nocauteou o boxe em oito golpes. Veja, 10 jun. 2011 (fragmento). 
 O processo de modificação das regras do MMA retrata a tendência de redimensionamento de algumas práticas corporais, visando enquadrá-las em um determinado formato. Qual o sentido atribuído a essas transformações incorporadas historicamente ao MMA?
@@ -135,7 +135,7 @@ Gabarito: E) As transformações do MMA visam delimitar a violência das lutas, 
 B) Destacar a brutalidade do MMA para atrair público.
 C) Contrastar a imagem passada do MMA com sua atual regulamentação.
 D) Explicar a origem do termo 'vale-tudo' no esporte.
-E) Reforçar a imagem de desregulação do MMA.",C) Contrastar a imagem passada do MMA com sua atual regulamentação.,,,,
+E) Reforçar a imagem de desregulação do MMA.",C) Contrastar a imagem passada do MMA com sua atual regulamentação.,,,,,,,,
 393d04c9c777,"Questão base (ENEM 2024, natureza):
 ## Brasil fecha 2020 entre os maiores recicladores de latas de alumínio
 A bauxita contém alumina (Al2O3), que é a matéria-prima para produção do alumínio (Al). De forma geral, são necessários 50 quilogramas de bauxita para produzir 10 quilogramas de alumínio. O Brasil fechou 2020 como um dos principais líderes mundiais em reciclagem de latas de alumínio. De acordo com levantamento da Associação Brasileira dos Fabricantes de Latas de Alumínio (Abralatas), o país obteve um índice de reciclagem de 97,4 por cento, de um total de 4,0 vezes 10 elevado a 5 toneladas de latas vendidas. Considere que a lata é constituída de alumínio puro.
@@ -153,7 +153,7 @@ Gabarito: D) 1,9 vezes 10 elevado a 6 toneladas.
 B) 4 toneladas
 C) 0,50 toneladas
 D) 5 toneladas
-E) 6 toneladas",D) 5 toneladas,,,,
+E) 6 toneladas",D) 5 toneladas,,,,,,,,
 86884c1e792a,"Questão base (ENEM 2012, humanas):
 Uma mesma empresa pode ter sua sede administrativa onde os impostos são menores, as unidades de produção onde os salários são os mais baixos, os capitais onde os juros são os mais altos e seus executivos vivendo onde a qualidade de vida é mais elevada. SEVCENKO, N. A corrida para o século xxI: no loop da montanha russa. São Paulo: Companhia das Letras, 2001 (adaptado). 
 No texto estão apresentadas estratégias empresariais no contexto da globalização. Uma consequência social derivada dessas estratégias tem sido
@@ -170,7 +170,7 @@ Gabarito: B) o aumento da mobilidade ocupacional.
 B) Destacar a desigualdade na distribuição de recursos.
 C) Apontar a necessidade de investimento em infraestrutura.
 D) Destacar o crescimento econômico das grandes corporações.
-E) Mostrar a eficiência operacional das indústrias.",B) Destacar a desigualdade na distribuição de recursos.,,,,
+E) Mostrar a eficiência operacional das indústrias.",B) Destacar a desigualdade na distribuição de recursos.,,,,,,,,
 43e6bf99df7f,"Questão base (ENEM 2024, linguagens):
 Antônio Prata
 Já ouvi gente falando que o podcast é o renascimento do rádio. O rádio é genial, uma mídia imorredoura, mas podcast não tem nada a ver com ele. O formato está mais próximo do ensaio literário do que de um programa de ondas curtas, médias ou longas.
@@ -189,7 +189,7 @@ Gabarito: C) propicia divulgação de conhecimento para seus usuários.
 B) Destacar a diversidade de temas abordados.
 C) Destacar a duração prolongada dos episódios.
 D) Destacar a facilidade de acesso aos conteúdos.
-E) Destacar a imersão e o envolvimento dos ouvintes.",E) Destacar a imersão e o envolvimento dos ouvintes.,,,,
+E) Destacar a imersão e o envolvimento dos ouvintes.",E) Destacar a imersão e o envolvimento dos ouvintes.,,,,,,,,
 55c8fe5ad566,"Questão base (ENEM 2024, natureza):
 O exoesqueleto dos crustáceos é formado por quitina e impregnações de sais calcários e, por isso, é mais duro quando comparado com o exoesqueleto de outros artrópodes. Esse revestimento externo confere proteção, mas, por ser duro, limita o crescimento desses animais.
 Para superar essa limitação, o exoesqueleto deve ser
@@ -206,7 +206,7 @@ Gabarito: D) substituído por meio de mudas que ocorrem periodicamente.
 B) A adrenalina acelera o processo de crescimento corporal.
 C) O hormônio do crescimento estimula a produção de quitina.
 D) O hormônio ecdisona estimula a muda do exoesqueleto.
-E) A insulina regula a absorção de sais minerais durante a muda.",D) O hormônio ecdisona estimula a muda do exoesqueleto.,,,,
+E) A insulina regula a absorção de sais minerais durante a muda.",D) O hormônio ecdisona estimula a muda do exoesqueleto.,,,,,,,,
 ac14e00b0ac4,"Questão base (ENEM 2016, matematica):
 O veículo terrestre mais veloz já fabricado até hoje é o Sonic Wind LSRV, que está sendo preparado para atingir a velocidade de 3000 km/h. Ele é mais veloz do que o Concorde, um dos aviões de passageiros mais rápidos já feitos, que alcança 2330 km/h. Para uma distância fixa, a velocidade e o tempo são inversamente proporcionais. BASILIO, A. Galileu, mar. 2012 (adaptado). 
 Para percorrer uma distância de 1000 km, o valor mais próximo da diferença, em minuto, entre os tempos gastos pelo Sonic Wind LSRV e pelo Concorde, em suas velocidades máximas, é
@@ -223,7 +223,7 @@ Gabarito: C) 6,0.
 B) 28,76 %
 C) 2,88 %
 D) 25 %
-E) 32 %","B) 28,76 %",,,,
+E) 32 %","B) 28,76 %",,,,,,,,
 807a1ee0e42b,"Questão base (ENEM 2010, humanas):
 Em nosso país queremos substituir o egoísmo pela moral, a honra pela probidade, os usos pelos princípios, as conveniências pelos deveres, a tirania da moda pelo império da razão, o desprezo à desgraça pelo desprezo ao vício, a insolência pelo orgulho, a vaidade pela grandeza de alma, o amor ao dinheiro pelo amor à glória, a boa companhia pelas boas pessoas, a intriga pelo mérito, o espirituoso pelo gênio, o brilho pela verdade, o tédio da volúpia pelo encanto da felicidade, a mesquinharia dos grandes pela grandeza do homem. HUNT, L. Revolução Francesa e Vida Privada. in: PERROT, M. (Org). História da Vida Privada: da Revolução Francesa à Primeira Guerra. Vol.4. São Paulo: Companhia das Letras,1991(adaptado). 
 O discurso de Robespierre, de 5 de fevereiro de 1794, do qual o trecho transcrito é parte, relaciona-se a qual dos grupos político-sociais envolvidos na Revolução Francesa?
@@ -240,7 +240,7 @@ Gabarito: E) Aos representantes da pequena e média burguesia e das camadas popu
 B) A influência do Nacionalismo, que prioriza a identidade cultural e a soberania do Estado.
 C) A influência do Romantismo, que valoriza a emoção, a natureza e a subjetividade humana.
 D) A influência do Marxismo, que critica a propriedade privada e defende a igualdade econômica.
-E) A influência do Liberalismo, que defende a liberdade individual e o mercado livre.","A) A influência do iluminismo, que valoriza a razão, o mérito e a igualdade social.",,,,
+E) A influência do Liberalismo, que defende a liberdade individual e o mercado livre.","A) A influência do iluminismo, que valoriza a razão, o mérito e a igualdade social.",,,,,,,,
 b7e67e7b69cd,"Questão base (ENEM 2024, linguagens):
 ## Se você é feito de música, este texto é pra você
 Às vezes, no silêncio da noite, eu fico imaginando: que graça teria a vida sem música? Sem ela não há paz, não há beleza. Nos dias de festa e nas madrugadas de pranto, nas trilhas dos filmes e nas corridas no parque, o que seria de nós sem as canções que enfeitam o cotidiano com ritmo e verso? Quem nunca curou uma dor de cotovelo dançando lambada ou terminou de se afundar ouvindo sertanejo sofrência? Quantos já criticaram funk e fecharam a noite descendo até o chão? Tudo bem... Raul nos ensinou que é preferível ser essa metamorfose ambulante do que ter aquela velha opinião formada sobre tudo.
@@ -259,7 +259,7 @@ Gabarito: C) intertextualidade, ao resgatar versos de letras de canções.
 B) Promover a crítica ao gênero musical funk.
 C) Destacar a influência da música em festas.
 D) Destacar a importância da música na vida cotidiana.
-E) Questionar o valor da música na sociedade.",D) Destacar a importância da música na vida cotidiana.,,,,
+E) Questionar o valor da música na sociedade.",D) Destacar a importância da música na vida cotidiana.,,,,,,,,
 1cb84af4149f,"Questão base (ENEM 2024, humanas):
 ## A negligência parental e a relação com a deficiência
 A pessoa com deficiência de qualquer modalidade — seja visual, auditiva, física ou mental — encontra-se em uma posição de grande vulnerabilidade em relação às pessoas sem deficiência, sendo frequentemente marcante a assimetria das relações de poder na interação entre ambas. Tal assimetria de relação hierárquica é multiplicada conforme a severidade de cada caso, sendo ampliada se a pessoa com necessidades especiais pertencer a um outro grupo de risco, por exemplo, se for mulher ou criança.
@@ -277,7 +277,7 @@ Gabarito: A) cuidado, proteção e valorização dos indivíduos.
 B) Casos mais graves de deficiência exigem maior atenção médica e hospitalar.
 C) Casos mais graves de deficiência exigem maior investimento em tecnologia assistiva.
 D) Casos mais graves de deficiência exigem maior acesso a programas de reabilitação física.
-E) Casos mais graves de deficiência exigem maior reconhecimento social por parte da mídia.",A) Casos mais graves de deficiência exigem maior atenção ética e social.,,,,
+E) Casos mais graves de deficiência exigem maior reconhecimento social por parte da mídia.",A) Casos mais graves de deficiência exigem maior atenção ética e social.,,,,,,,,
 505ebcb3c0ee,"Questão base (ENEM 2009, matematica):
 Um posto de combustível vende 10.000 litros de álcool por dia a R$ 1,50 cada litro. Seu proprietário percebeu que, para cada centavo de desconto que concedia por litro, eram vendidos 100 litros a mais por dia. Por exemplo, no dia em que o preço do álcool foi R$ 1,48, foram vendidos 10.200 litros. 
 Considerando x o valor, em centavos, do desconto dado no preço de cada litro, e V o valor, em R$, arrecadado por dia com a venda do álcool, então a expressão que relaciona V e x é
@@ -294,7 +294,7 @@ Gabarito: D) <math xmlns=""http://www.w3.org/1998/Math/MathML""><mi>V</mi><mo>=<
 B) 15625 reais
 C) 15250 reais
 D) 15000 reais
-E) 16225 reais",B) 15625 reais,,,,
+E) 16225 reais",B) 15625 reais,,,,,,,,
 5c18b9b4d010,"Questão base (ENEM 2022, matematica):
 Uma empresa produz e vende um tipo de chocolate, maciço, em formato de cone circular reto com as medidas do diâmetro da base e da altura iguais a 8 centímetros e 10 centímetros, respectivamente.
 Devido a um aumento de preço dos ingredientes utilizados na produção desse chocolate, a empresa decide produzir esse mesmo tipo de chocolate com um volume 19 por cento menor, no mesmo formato de cone circular reto com altura de 10 centímetros.
@@ -312,7 +312,7 @@ Gabarito: C) 3,60.
 B) 10 %
 C) 40 %
 D) 8 %
-E) 11 %",B) 10 %,,,,
+E) 11 %",B) 10 %,,,,,,,,
 83d592588ea3,"Questão base (ENEM 2024, humanas):
 ## O que é indústria cultural?
 Uma das principais atividades provocadas pela arte, a reflexão, é abandonada pela indústria cultural. A indústria cultural seria como uma isca que ilude os indivíduos, com o sonho de que eles são livres, originais, únicos e especiais quando, na verdade, os trata como servos e partes de uma massa homogênea.
@@ -330,7 +330,7 @@ Gabarito: B) Mecanismo de controle social.
 B) A arte promove individualidade, enquanto a indústria cultural homogeneiza.
 C) A homogeneização é uma característica da arte moderna.
 D) A indústria cultural promove a diversidade cultural.
-E) A arte é uma ferramenta de controle social.","B) A arte promove individualidade, enquanto a indústria cultural homogeneiza.",,,,
+E) A arte é uma ferramenta de controle social.","B) A arte promove individualidade, enquanto a indústria cultural homogeneiza.",,,,,,,,
 0f0c32bf7fdf,"Questão base (ENEM 2024, natureza):
 ## Impactos do microplástico
 A ação de fatores abióticos aliada à biodeterioração contribuem para a formação de microplásticos, os quais se aderem a outros poluentes orgânicos apolares persistentes, como os derivados de pesticidas lipossolúveis. Há uma proporcionalidade direta entre a solubilidade desses tipos de poluentes e sua concentração nos tecidos dos organismos expostos a eles.
@@ -348,7 +348,7 @@ Gabarito: D) adiposo.
 B) Interações hidrofóbicas entre superfícies apolares dos microplásticos e moléculas lipofílicas dos poluentes.
 C) Interações iônicas entre superfícies polares dos microplásticos e moléculas hidrofílicas dos poluentes.
 D) Difusão facilitada por meio de canais proteicos nas membranas dos poluentes.
-E) Ligações covalentes formadas pela dissolução dos poluentes em microplásticos.",B) Interações hidrofóbicas entre superfícies apolares dos microplásticos e moléculas lipofílicas dos poluentes.,,,,
+E) Ligações covalentes formadas pela dissolução dos poluentes em microplásticos.",B) Interações hidrofóbicas entre superfícies apolares dos microplásticos e moléculas lipofílicas dos poluentes.,,,,,,,,
 b2799b928114,"Questão base (ENEM 2016, linguagens):
 O hip hop tem sua filosofia própria, com valores construídos pela condição das experiências vividas nas periferias de muitas cidades. Colocando-se como um contraponto à miséria, às drogas, ao crime e à violência, o hip hop busca interpretar a realidade social. Seu objetivo é justamente encontrar saídas e fornecer uma alternativa à população excluída. SOUZA, J.; FIALHO, V. M.; ARALDI, J. Hip hop: da rua para a escola. Porto Alegre: Sulina, 2008. 
 As autoras abordam no texto um movimento cultural que também tem características reconhecidas
@@ -365,7 +365,7 @@ Gabarito: E) nas declamações rápidas e ritmadas de um texto, com alturas apro
 B) Oposição a realidades negativas.
 C) Representação de identidades regionais.
 D) Síntese de valores culturais.
-E) Concordância com a realidade social.",B) Oposição a realidades negativas.,,,,
+E) Concordância com a realidade social.",B) Oposição a realidades negativas.,,,,,,,,
 695292488c83,"Questão base (ENEM 2023, humanas):
 A Cordilheira do Himalaia tem mais de 50 milhões de anos, sendo classificada como a maior cordilheira do planeta. Originário da língua sânscrito, comum na região, seu nome quer dizer “morada da neve”. É possível encontrar nessa cordilheira as quinze maiores montanhas do mundo. Ao todo, existem mais de cem picos, que contam com altitudes bem maiores que 7 000 metros. O Everest, considerado o ponto mais alto da Terra, tem nada menos que 8 848 metros de altitude, e continua crescendo, aproximadamente, 0,8 milímetro a cada ano.
 Qual dinâmica natural é responsável pelo fenômeno apresentado?
@@ -382,7 +382,7 @@ Gabarito: B) Encontro de placas tectônicas.
 B) Apontar a altitude do Everest.
 C) Destacar a idade geológica da cordilheira.
 D) Mostrar a importância cultural da região.
-E) Destacar a magnitude e a extensão da Cordilheira do Himalaia.",E) Destacar a magnitude e a extensão da Cordilheira do Himalaia.,,,,
+E) Destacar a magnitude e a extensão da Cordilheira do Himalaia.",E) Destacar a magnitude e a extensão da Cordilheira do Himalaia.,,,,,,,,
 5d5857561839,"Questão base (ENEM 2011, natureza):
 A pele humana, quando está bem hidratada, adquire boa elasticidade e aspecto macio e suave. Em contrapartida, quando está ressecada, perde sua elasticidade e se apresenta opaca e áspera. Para evitar o ressecamento da pele é necessário, sempre que possível, utilizar hidratantes umectantes, feitos geralmente à base de glicerina e polietilenoglicol: Disponível em: http://www.brasilescola.com. Acesso em: 23 abr. 2010 (adaptado). 
 A retenção de água na superfície da pele promovida pelos hidratantes é consequência da interação dos grupos hidroxila dos agentes umectantes com a umidade contida no ambiente por meio de
@@ -399,7 +399,7 @@ Gabarito: E) ligações de hidrogênio.
 B) A evaporação da água da pele é reduzida com a diminuição da umidade ambiental.
 C) A pele perde umidade mais rapidamente devido à redução da umidade do ambiente.
 D) A perda de água da pele é compensada pela ingestão de líquidos.
-E) A pele retém mais umidade devido ao aumento da umidade do ambiente.",C) A pele perde umidade mais rapidamente devido à redução da umidade do ambiente.,,,,
+E) A pele retém mais umidade devido ao aumento da umidade do ambiente.",C) A pele perde umidade mais rapidamente devido à redução da umidade do ambiente.,,,,,,,,
 a4dc20b16536,"Questão base (ENEM 2024, matematica):
 Uma piscina tem capacidade de 2500000 litros. Seu sistema de abastecimento foi regulado para ter uma vazão constante de 6000 litros de água por minuto.
 O mesmo sistema foi instalado em uma segunda piscina, com capacidade de 2750000 litros, e regulado para ter uma vazão, também constante, capaz de enchê-la em um tempo 20 por cento maior que o gasto para encher a primeira piscina.
@@ -417,7 +417,7 @@ Gabarito: D) 5500.
 B) 83,33 porcentagem
 C) 10 porcentagem
 D) 8,33 porcentagem
-E) 7 porcentagem","D) 8,33 porcentagem",,,,
+E) 7 porcentagem","D) 8,33 porcentagem",,,,,,,,
 4b266d18c131,"Questão base (ENEM 2022, humanas):
 Uma nova economia surgiu em escala global no último quartel do século 20. Chamo-a de informacional, global e em rede para identificar suas características fundamentais e diferenciadas e enfatizar sua interligação. É informacional porque depende basicamente de sua capacidade de gerar, processar e aplicar de forma eficiente a informação baseada em conhecimentos. É global porque seus componentes estão organizados em escala global, diretamente ou mediante uma rede de conexões entre agentes econômicos. É rede porque é feita em uma rede global de interação entre redes empresariais.
 Qual mudança estrutural é resultado da forma de organização econômica descrita no texto?
@@ -434,7 +434,7 @@ Gabarito: E) Desterritorialização da produção.
 B) Destacar a capacidade de processar informações de forma eficiente.
 C) Explicar a interconexão entre agentes econômicos em diferentes regiões.
 D) Descrever a estrutura de uma rede empresarial global.
-E) Explicar a importância da tecnologia na geração de conhecimento.",C) Explicar a interconexão entre agentes econômicos em diferentes regiões.,,,,
+E) Explicar a importância da tecnologia na geração de conhecimento.",C) Explicar a interconexão entre agentes econômicos em diferentes regiões.,,,,,,,,
 7a67039ea476,"Questão base (ENEM 2024, matematica):
 Na construção de uma varanda retangular, com 5 metros de largura e 6 metros de comprimento, decidiu-se usar dois tipos de pedras para revestir o piso. Uma das pedras é quadrada, com 1 metro de lado, e a outra é retangular, com 0,25 metro de largura e 0,50 metro de comprimento. Serão utilizadas 10 pedras quadradas para decorar parte do piso, e o restante da área será revestida com pedras retangulares. A pedra do tipo retangular é vendida somente em caixas de 30 unidades.
 Quantas caixas da pedra retangular deverão ser compradas?
@@ -451,7 +451,7 @@ Gabarito: C) 6
 B) 66,67 %
 C) 666,67 %
 D) 59 %
-E) 74 %","B) 66,67 %",,,,
+E) 74 %","B) 66,67 %",,,,,,,,
 2bbfba5a6982,"Questão base (ENEM 2023, linguagens):
 ## Ponciá Vicêncio
 Conceição Evaristo
@@ -470,7 +470,7 @@ Gabarito: C) preserva a ancestralidade africana por meio da tradição oral.
 B) Destacar o prazer de Luandi ao cantar.
 C) Destacar a influência da mãe na escolha da música.
 D) Destacar a conexão entre tradição oral e identidade afrodescendente.
-E) Destacar a fusão entre tradições africanas e europeias.",D) Destacar a conexão entre tradição oral e identidade afrodescendente.,,,,
+E) Destacar a fusão entre tradições africanas e europeias.",D) Destacar a conexão entre tradição oral e identidade afrodescendente.,,,,,,,,
 9970fefce4f6,"Questão base (ENEM 2022, matematica):
 Uma cozinheira produz docinhos especiais por encomenda. Usando uma receita-base de massa, ela prepara uma porção, com a qual produz 50 docinhos maciços de formato esférico, com 2 centímetros de diâmetro. Um cliente encomenda 150 desses docinhos, mas pede que cada um tenha formato esférico com 4 centímetros de diâmetro. A cozinheira pretende preparar o número exato de porções da receita-base de massa necessário para produzir os docinhos dessa encomenda.
 Quantas porções da receita-base de massa ela deve preparar para atender esse cliente?
@@ -487,7 +487,7 @@ Gabarito: E) 24
 B) 120 porções
 C) 3 porções
 D) 12 porções
-E) 14 porções",D) 12 porções,,,,
+E) 14 porções",D) 12 porções,,,,,,,,
 06a152bad40e,"Questão base (ENEM 2024, humanas):
 Era uma vez um país, uma cidade, uma praça, algumas mães... Las Madres de Plaza de Mayo! Silenciosas, com lenços brancos na cabeça, rondavam a Praça de Maio. Incansáveis, caminharam por dias, meses, anos. Foram chamadas de loucas. Em silêncio, criaram um fato político, escancararam as entranhas da repressão, desafiaram o aparato militar e suas dores ecoaram pelo mundo. Como observou Oliveira, “à luz do dia, sob as janelas do ditador, sob chuva, sob sol, no silêncio entrecortado de gritos, faziam ouvir como que a alucinação de uma litania, que ecoou no país, na América Latina e além-mar”. Era impossível ignorá-las, estavam lá, sempre em silêncio, mas estavam lá.
 Qual problema de âmbito nacional argentino o movimento social mencionado expôs ao mundo?
@@ -504,7 +504,7 @@ Gabarito: A) Violação dos direitos humanos.
 B) A persistência das mães limitou-se ao contexto argentino.
 C) A difusão da ação das mães ocorreu apenas após a queda do regime.
 D) A observação de Oliveira se refere ao ruído das manifestações.
-E) A litania mencionada era uma forma de propaganda do regime.",A) A persistência silenciosa das mães teve impacto global.,,,,
+E) A litania mencionada era uma forma de propaganda do regime.",A) A persistência silenciosa das mães teve impacto global.,,,,,,,,
 40bd859e6818,"Questão base (ENEM 2016, natureza):
 Um jovem suspeita que não é filho biológico de seus pais, pois descobriu que o seu tipo sanguíneo é O Rh negativo, o de sua mãe é B Rh positivo e de seu pai é A Rh positivo. 
 A condição genotípica que possibilita que ele seja realmente filho biológico de seus pais é que
@@ -521,7 +521,7 @@ Gabarito: A) o pai e a mãe sejam heterozigotos para o sistema sanguíneo ABO e 
 B) A mãe tem genótipo AA e o pai AO.
 C) A mãe tem genótipo BB e o pai AO.
 D) A mãe tem genótipo BO e o pai AO.
-E) A mãe tem genótipo AO e o pai AO.",D) A mãe tem genótipo BO e o pai AO.,,,,
+E) A mãe tem genótipo AO e o pai AO.",D) A mãe tem genótipo BO e o pai AO.,,,,,,,,
 93b8e7cc515b,"Questão base (ENEM 2016, matematica):
 Uma caixa contém uma cédula de R$ 5,00, uma de R$ 20,00 e duas de R$ 50,00 de modelos diferentes. Retira-se aleatoriamente uma cédula dessa caixa, anota-se o seu valor e devolve-se a cédula à caixa. Em seguida, repete-se o procedimento anterior. 
 A probabilidade de que a soma dos valores anotados seja pelo menos igual a R$ 55,00 é
@@ -538,7 +538,7 @@ Gabarito: C) <math xmlns=""http://www.w3.org/1998/Math/MathML""><mfrac><mn>3</mn
 B) 3
 C) 4
 D) 5
-E) 6",E) 6,,,,
+E) 6",E) 6,,,,,,,,
 6dd1db966723,"Questão base (ENEM 2014, linguagens):
 Em uma escala de 0 a 10, o Brasil está entre 3 e 4 no quesito segurança da informação. “Estamos começando a acordar para o problema. Nessa história de espionagem corporativa, temos muita lição a fazer. Falta consciência institucional e um longo aprendizado. A sociedade caiu em si e viu que é uma coisa que nos afeta”, diz S.P., pós-doutor em segurança da informação. Para ele, devem ser estabelecidos canais de denúncia para esse tipo de situação. De acordo com o conselheiro do Comitê Gestor da Internet (CGI), o Brasil tem condições de desenvolver tecnologia própria para garantir a segurança dos dados do país, tanto do governo quanto da população. “Há uma massa de conhecimento dentro das universidades e em empresas inovadoras que podem contribuir propondo medidas para que possamos mudar isso [falta de segurança] no longo prazo”. Ele acredita que o governo tem de usar o seu poder de compra de softwares e hardwares para a área da segurança cibernética, de forma a fomentar essas empresas, a produção de conhecimento na área e a construção de uma cadeia de produção nacional. SARRES, C. Disponível em: www.ebc.com.br. Acesso em: 22 nov. 2013 (adaptado). 
 Considerando-se o surgimento da espionagem corporativa em decorrência do amplo uso da internet, o texto aponta uma necessidade advinda desse impacto, que se resume em
@@ -555,7 +555,7 @@ Gabarito: B) promover a indústria de segurança da informação.
 B) Demonstrar o impacto econômico da espionagem corporativa.
 C) Mostrar a ineficiência do governo na área de segurança.
 D) Destacar a necessidade de alianças internacionais.
-E) Destacar a urgência de ações imediatas contra a espionagem.",A) Destacar a emergência de uma consciência coletiva sobre o tema.,,,,
+E) Destacar a urgência de ações imediatas contra a espionagem.",A) Destacar a emergência de uma consciência coletiva sobre o tema.,,,,,,,,
 c19d42f91025,"Questão base (ENEM 2016, natureza):
 A formação de coágulos sanguíneos em veias e artérias é um dos fatores responsáveis pela ocorrência de doenças cardiovasculares, como varizes, infarto e acidentes vasculares cerebrais. A prevenção e o tratamento dessas doenças podem ser feitos com drogas anticoagulantes. A indústria farmacêutica estimula a pesquisa de toxinas animais com essa propriedade. 
 Considerando as adaptações relacionadas aos hábitos alimentares, os animais adequados ao propósito dessas pesquisas são os(as)
@@ -572,7 +572,7 @@ Gabarito: E) mosquitos hematófagos.
 B) Estímulo da proliferação de células do sistema imunológico por inibição de fatores inflamatórios.
 C) Redução da capacidade de resposta imunológica devido à inibição de fatores de coagulação.
 D) Aumento da produção de anticorpos específicos contra fatores de coagulação.
-E) Redução da resposta inflamatória devido à inibição de fatores de coagulação.",E) Redução da resposta inflamatória devido à inibição de fatores de coagulação.,,,,
+E) Redução da resposta inflamatória devido à inibição de fatores de coagulação.",E) Redução da resposta inflamatória devido à inibição de fatores de coagulação.,,,,,,,,
 22cafc19f15f,"Questão base (ENEM 2010, humanas):
 Os meios de comunicação funcionam como um elo entre os diferentes segmentos de uma sociedade. Nas últimas décadas, acompanhamos a inserção de um novo meio de comunicação que supera em muito outros já existentes, visto que pode contribuir para a democratização da vida social e política da sociedade à medida que possibilita a instituição de mecanismos eletrônicos para a efetiva participação política e disseminação de informações. 
 Constitui o exemplo mais expressivo desse novo conjunto de redes informacionais a
@@ -589,7 +589,7 @@ Gabarito: A) Internet.
 B) O período colonial favoreceu a inclusão digital.
 C) A democratização da vida social foi ampliada por novas tecnologias.
 D) A industrialização acelerou a descentralização política.
-E) A Guerra Fria gerou novos modelos de comunicação.",C) A democratização da vida social foi ampliada por novas tecnologias.,,,,
+E) A Guerra Fria gerou novos modelos de comunicação.",C) A democratização da vida social foi ampliada por novas tecnologias.,,,,,,,,
 3338ed0dcb2e,"Questão base (ENEM 2014, natureza):
 Para impedir a contaminação microbiana do suprimento de água, deve-se eliminar as emissões de efluentes e, quando necessário, tratá-lo com desinfetante. O ácido hipocloroso (HClO), produzido pela reação entre cloro e água, é um dos compostos mais empregados como desinfetante. Contudo, ele não atua somente como oxidante, mas também como um ativo agente de cloração. A presença de matéria orgânica dissolvida no suprimento de água clorada pode levar à formação de clorofórmio (CHCl3) e outras espécies orgânicas cloradas tóxicas. SPIRO, T. G.; STIGLIANI, W. M. Química ambiental. São Paulo: Pearson, 2009 (adaptado). 
 Visando eliminar da água o clorofórmio e outras moléculas orgânicas, o tratamento adequado é a
@@ -606,7 +606,7 @@ Gabarito: A) filtração, com o uso de filtros de carvão ativo.
 B) Adsorção de moléculas orgânicas na superfície porosa do carvão.
 C) Fusão das moléculas orgânicas em estado líquido.
 D) Separação por diferença de densidade entre os compostos.
-E) Dissolução do carvão ativo em água quente.",B) Adsorção de moléculas orgânicas na superfície porosa do carvão.,,,,
+E) Dissolução do carvão ativo em água quente.",B) Adsorção de moléculas orgânicas na superfície porosa do carvão.,,,,,,,,
 b25010928c7e,"Questão base (ENEM 2024, matematica):
 O uso de aplicativos de transporte tem sido uma alternativa à população que busca preços mais competitivos para se locomover, principalmente nas grandes cidades. As formas usadas para determinar o valor cobrado por cada viagem variam de um aplicativo para outro, mas, em geral, o valor V a ser pago, em real, varia em função de:
 •tarifa base F: valor fixo, em real, cobrado no início da viagem;
@@ -627,7 +627,7 @@ Gabarito: B) 2,00 + 0,26 x T + 1,40 x D
 B) 5 km/minuto
 C) 0,05 km/minuto
 D) 0,50 km/minuto
-E) 10 km/minuto","D) 0,50 km/minuto",,,,
+E) 10 km/minuto","D) 0,50 km/minuto",,,,,,,,
 00167b8addac,"Questão base (ENEM 2022, humanas):
 Advento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.
 Os vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:
@@ -644,7 +644,7 @@ Gabarito: C) Os sofistas, comprometidos com o ensino da retórica.
 B) Na decadência das cidades-estados gregas.
 C) Na ascensão do império romano.
 D) Na expansão do comércio mediterrâneo.
-E) Na formação das estruturas sociais da cidade grega.",E) Na formação das estruturas sociais da cidade grega.,,,,
+E) Na formação das estruturas sociais da cidade grega.",E) Na formação das estruturas sociais da cidade grega.,,,,,,,,
 6c848878555b,"Questão base (ENEM 2010, humanas):
 Os meios de comunicação funcionam como um elo entre os diferentes segmentos de uma sociedade. Nas últimas décadas, acompanhamos a inserção de um novo meio de comunicação que supera em muito outros já existentes, visto que pode contribuir para a democratização da vida social e política da sociedade à medida que possibilita a instituição de mecanismos eletrônicos para a efetiva participação política e disseminação de informações. 
 Constitui o exemplo mais expressivo desse novo conjunto de redes informacionais a
@@ -661,7 +661,7 @@ Gabarito: A) Internet.
 B) Os meios eletrônicos substituem a participação cidadã presencial.
 C) A mídia tradicional promove a expansão do acesso à informação.
 D) A Internet permite mecanismos eletrônicos para participação política.
-E) A Internet facilita a disseminação de conteúdos comerciais.",D) A Internet permite mecanismos eletrônicos para participação política.,,,,
+E) A Internet facilita a disseminação de conteúdos comerciais.",D) A Internet permite mecanismos eletrônicos para participação política.,,,,,,,,
 d43fb2fb75da,"Questão base (ENEM 2023, linguagens):
 Um grupo de pesquisadores da Universidade Federal do Ceará desenvolveu um dicionário para traduzir sintomas de doenças da linguagem popular para os termos médicos. Defruço, chanha e piloura, por exemplo, podem ser termos conhecidos para muitos, mas, durante uma consulta médica, o desconhecimento pode significar um diagnóstico errado.
 “Isso é um registro histórico e pode ser muito útil para estudos dessas comunidades, na abordagem médica delas. É de certa forma pioneiro no Brasil e, sem dúvida, um instrumento de trabalho importante, porque a comunicação é fundamental na relação médico-paciente”, avalia o reitor da instituição.
@@ -679,7 +679,7 @@ Gabarito: D) propiciaram melhor compreensão dos sintomas dos pacientes.
 B) Melhorar a formação acadêmica dos profissionais de saúde.
 C) Promover o uso de dialetos regionais em consultórios médicos.
 D) Facilitar a comunicação entre médicos e pacientes ao traduzir termos regionais para o vocabulário médico.
-E) Criar um novo campo da medicina baseado em registros históricos.",D) Facilitar a comunicação entre médicos e pacientes ao traduzir termos regionais para o vocabulário médico.,,,,
+E) Criar um novo campo da medicina baseado em registros históricos.",D) Facilitar a comunicação entre médicos e pacientes ao traduzir termos regionais para o vocabulário médico.,,,,,,,,
 f0309bdb167f,"Questão base (ENEM 2017, matematica):
 O fisiologista inglês Archibald Vivian Hill propôs, em seus estudos, que a velocidade v de contração de um músculo ao ser submetido a um peso p é dada pela equação <math xmlns=""http://www.w3.org/1998/Math/MathML""><mfenced><mrow><mi>p</mi><mo>+</mo><mi>a</mi></mrow></mfenced><mfenced><mrow><mi>v</mi><mo>+</mo><mi>b</mi></mrow></mfenced><mo>=</mo><mi>K</mi></math>, com <math xmlns=""http://www.w3.org/1998/Math/MathML""><mi>a</mi></math>, <math xmlns=""http://www.w3.org/1998/Math/MathML""><mi>b</mi></math> e <math xmlns=""http://www.w3.org/1998/Math/MathML""><mi>K</mi></math> constantes. Um fisioterapeuta, com o intuito de maximizar o efeito benéfico dos exercícios que recomendaria a um de seus pacientes, quis estudar essa equação e a classificou desta forma: O fisioterapeuta analisou a dependência entre v e p na equação de Hill e a classificou de acordo com sua representação geométrica no plano cartesiano, utilizando o par de coordenadas (p ; v). Admita que <math xmlns=""http://www.w3.org/1998/Math/MathML""><mi>K</mi><mo>&gt;</mo><mn>0</mn></math>. Disponível em: http://rspb.royalsocietypublishing.org. Acesso em: 14 jul. 2015 (adaptado). 
 O gráfico da equação que o fisioterapeuta utilizou para maximizar o efeito dos exercícios é do tipo
@@ -696,7 +696,7 @@ Gabarito: E) ramo de hipérbole.
 B) P = -a.
 C) P = -b.
 D) P = 0.
-E) V = -b.",B) P = -a.,,,,
+E) V = -b.",B) P = -a.,,,,,,,,
 a6285e130448,"Questão base (ENEM 2016, matematica):
 Para evitar uma epidemia, a Secretaria de Saúde de uma cidade dedetizou todos os bairros, de modo a evitar a proliferação do mosquito da dengue. Sabe-se que o número f de infectados é dado pela função <math xmlns=""http://www.w3.org/1998/Math/MathML""><mtext>f</mtext><mfenced><mi>t</mi></mfenced><mi>=</mi><mo>-</mo><mn>2</mn><msup><mi>t</mi><mn>2</mn></msup><mo>+</mo><mn>120</mn><mi>t</mi></math> (em que t é expresso em dia e <math xmlns=""http://www.w3.org/1998/Math/MathML""><mi>t</mi><mo>=</mo><mn>0</mn></math> é o dia anterior à primeira infecção) e que tal expressão é válida para os 60 primeiros dias da epidemia. A Secretaria de Saúde decidiu que uma segunda dedetização deveria ser feita no dia em que o número de infectados chegasse à marca de 1 600 pessoas, e uma segunda dedetização precisou acontecer. 
 A segunda dedetização começou no
@@ -713,7 +713,7 @@ Gabarito: B) 20º dia.
 B) 33
 C) 30
 D) 3
-E) 300",C) 30,,,,
+E) 300",C) 30,,,,,,,,
 9e1c15d1f681,"Questão base (ENEM 2016, natureza):
 Nos dias frios, é comum ouvir expressões como: “Esta roupa é quentinha” ou então “Feche a janela para o frio não entrar”. As expressões do senso comum utilizadas estão em desacordo com o conceito de calor da termodinâmica. A roupa não é “quentinha”, muito menos o frio “entra” pela janela. 
 A utilização das expressões “roupa é quentinha” e “para o frio não entrar” é inadequada, pois o(a)
@@ -730,7 +730,7 @@ Gabarito: D) calor não está contido num corpo, sendo uma forma de energia em t
 B) A absorção de calor do ambiente, equilibrando a temperatura corporal.
 C) Aumento da produção de calor pelo corpo, elevando a temperatura corporal.
 D) A aceleração da transferência de calor para o ambiente, causando hipotermia.
-E) A redução da perda de calor para o ambiente, mantendo a temperatura corporal mais estável.","E) A redução da perda de calor para o ambiente, mantendo a temperatura corporal mais estável.",,,,
+E) A redução da perda de calor para o ambiente, mantendo a temperatura corporal mais estável.","E) A redução da perda de calor para o ambiente, mantendo a temperatura corporal mais estável.",,,,,,,,
 65304c1d9315,"Questão base (ENEM 2022, linguagens):
 ## “Vida perfeita” em redes sociais pode afetar a saúde mental
 Nas várias redes sociais que povoam a internet, os chamados digital influencers estão sempre felizes e pregam a felicidade como um estilo de vida. Essas pessoas espalham conteúdo para milhares de seguidores, ditando tendência e mostrando um estilo de vida sonhado por muitos, como o corpo esbelto, viagens incríveis, casas deslumbrantes, carros novos e alegria em tempo integral, algo bem improvável de ocorrer o tempo todo, aponta Carla Furtado, mestre em psicologia e fundadora do Instituto Feliciência.
@@ -749,7 +749,7 @@ Gabarito: A) representações estereotipadas e superficiais de felicidade.
 B) Destacar a influência dos influenciadores na economia digital.
 C) Mostrar a eficácia de estratégias de marketing nas redes sociais.
 D) Mostrar a contradição entre a realidade e a imagem idealizada.
-E) Apresentar a felicidade como um modelo a ser seguido.",D) Mostrar a contradição entre a realidade e a imagem idealizada.,,,,
+E) Apresentar a felicidade como um modelo a ser seguido.",D) Mostrar a contradição entre a realidade e a imagem idealizada.,,,,,,,,
 d450304efe04,"Questão base (ENEM 2016, linguagens):
 A partida de trem Marcava seis horas da manhã. Angela Pralini pagou o táxi e pegou sua pequena valise. Dona Maria Rita de Alvarenga Chagas Souza Melo desceu do Opala da filha e encaminharam-se para os trilhos. A velha bem- vestida e com joias. Das rugas que a disfarçavam saía a forma pura de um nariz perdido na idade, e de uma boca que outrora devia ter sido cheia e sensível. Mas que importa? Chega-se a um certo ponto — e o que foi não importa. Começa uma nova raça. Uma velha não pode comunicar-se. Recebeu o beijo gelado de sua filha que foi embora antes do trem partir. Ajudara-a antes a subir no vagão. Sem que neste houvesse um centro, ela se colocara do lado. Quando a locomotiva se pôs em movimento, surpreendeu-se um pouco: não esperava que o trem seguisse nessa direção e sentara-se de costas para o caminho. Angela Pralini percebeu-lhe o movimento e perguntou: — A senhora deseja trocar de lugar comigo? Dona Maria Rita se espantou com a delicadeza, disse que não, obrigada, para ela dava no mesmo. Mas parecia ter-se perturbado. Passou a mão sobre o camafeu filigranado de ouro, espetado no peito, passou a mão pelo broche. Seca. Ofendida? Perguntou afinal a Angela Pralini: — É por causa de mim que a senhorita deseja trocar de lugar? LISPECTOR, C. Onde estivestes de noite. Rio de Janeiro: Nova Fronteira, 1980 (fragmento). 
 A descoberta de experiências emocionais com base no cotidiano é recorrente na obra de Clarice Lispector. No fragmento, o narrador enfatiza o(a)
@@ -766,7 +766,7 @@ Gabarito: E) sentimento de solidão alimentado pelo processo de envelhecimento.
 B) Contrastar a geração anterior com a atual.
 C) Reafirmar a importância da tradição familiar.
 D) Destacar a evolução biológica da humanidade.
-E) Expressar a frustração com a falta de filhos.",B) Contrastar a geração anterior com a atual.,,,,
+E) Expressar a frustração com a falta de filhos.",B) Contrastar a geração anterior com a atual.,,,,,,,,
 031e06e6c942,"Questão base (ENEM 2010, linguagens):
 Estudo feito por pesquisadores da Fundação Oswaldo Cruz sobre adolescentes recrutados pelo tráfico de drogas nas favelas cariocas expõe as bases sociais dessas quadrilhas, contribuindo para explicar as dificuldades que o Estado enfrenta no combate ao crime organizado. O tráfico oferece aos jovens de escolaridade precária (nenhum dos entrevistados havia completado o ensino fundamental) um plano de carreira bem estruturado, com salários que variam de R$ 400,00 a R$ 12.000 mensais. Para uma base de comparação, convém notar que, segundo dados do IBGE de 2001, 59% da população brasileira com mais de dez anos que declara ter uma atividade remunerada ganha no máximo o ‘piso salarial’ oferecido pelo crime. Dos traficantes ouvidos pela pesquisa, 25% recebiam mais de R$ 2.000 mensais; já na população brasileira essa taxa não ultrapassa 6%. Tais rendimentos mostram que as políticas sociais compensatórias, como o Bolsa-Escola (que paga R$ 15 mensais por aluno matriculado), são por si só incapazes de impedir que o narcotráfico continue aliciando crianças provenientes de estratos de baixa renda: tais políticas aliviam um pouco o orçamento familiar e incentivam os pais a manterem os filhos estudando, o que de modo algum impossibilita a opção pela deliquência. No mesmo sentido, os programas voltados aos jovens vulneráveis ao crime organizado (circo-escolas, oficinas de cultura, escolinhas de futebol) são importantes, mas não resolvem o problema. A única maneira de reduzir a atração exercida pelo tráfico é a repressão, que aumenta os riscos para os que escolhem esse caminho. Os rendimentos pagos aos adolescentes provam isso: eles são elevados precisamente porque a possibilidade de ser preso não é desprezível. É preciso que o Executivo federal e os estaduais desmontem as organizações paralelas erguidas pelas quadrilhas, para que a certeza de punição elimine o fascínio dos salários do crime. Editorial. Folha de São Paulo. 15 jan. 2003. 
 No Editorial, o autor defende a tese de que ""as políticas sociais que procuram evitar a entrada dos jovens no tráfico não terão chance de sucesso enquanto a remuneração oferecida pelos traficantes for tão mais compensatória que aquela oferecida pelos programas do governo”. Para comprovar sua tese, o autor apresenta
@@ -783,7 +783,7 @@ Gabarito: E) números que comparam os valores pagos entre os programas de govern
 B) Reconhecer a eficácia dos programas de reinserção social.
 C) Defender a necessidade de repressão para combater o tráfico de drogas.
 D) Defender a expansão de programas sociais para combater a pobreza.
-E) Incentivar a educação de qualidade em escolas públicas.",C) Defender a necessidade de repressão para combater o tráfico de drogas.,,,,
+E) Incentivar a educação de qualidade em escolas públicas.",C) Defender a necessidade de repressão para combater o tráfico de drogas.,,,,,,,,
 d2b7963586ab,"Questão base (ENEM 2022, natureza):
 Em um dia de calor intenso, dois colegas estão a brincar com a água da mangueira. Um deles quer saber até que altura o jato de água alcança, a partir da saída de água, quando a mangueira está posicionada totalmente na direção vertical. O outro colega propõe então o seguinte experimento: eles posicionarem a saída de água da mangueira na direção horizontal, a 1 metro de altura em relação ao chão, e então medirem a distância horizontal entre a mangueira e o local onde a água atinge o chão. A medida dessa distância foi de 3 metros, e a partir disso eles calcularam o alcance vertical do jato de água. Considere a aceleração da gravidade de 10 metros por segundo ao quadrado.
 O resultado que eles obtiveram foi de
@@ -800,7 +800,7 @@ Gabarito: B) 2,25 metros.
 B) 0,45 segundo
 C) 0,77 segundo
 D) 0,20 segundo
-E) 3,00 segundo","B) 0,45 segundo",,,,
+E) 3,00 segundo","B) 0,45 segundo",,,,,,,,
 d0f75ccf11f6,"Questão base (ENEM 2009, linguagens):
 Canção do vento e da minha vida O vento varria as folhas, O vento varria os frutos, O vento varria as flores... E a minha vida ficava Cada vez mais cheia De frutos, de flores, de folhas. [...] O vento varria os sonhos E varria as amizades... O vento varria as mulheres... O vento varria os meses E varria os teus sorrisos... O vento varria tudo! E a minha vida ficava Cada vez mais cheia De tudo. E a minha vida ficava Cada vez mais cheia De afetos e de mulheres. BANDEIRA, M. Poesia completa e prosa. Rio de Janeiro: José Aguilar, 1967. 
 Na estruturação do texto, destaca-se
@@ -817,7 +817,7 @@ Gabarito: D) a repetição de sons e de construções sintáticas semelhantes.
 B) A resistência do poeta às transformações.
 C) A perda como fonte de crescimento e enriquecimento.
 D) A perda como símbolo de destruição.
-E) A busca do poeta por imortalidade.",C) A perda como fonte de crescimento e enriquecimento.,,,,
+E) A busca do poeta por imortalidade.",C) A perda como fonte de crescimento e enriquecimento.,,,,,,,,
 eb8dc22e48e7,"Questão base (ENEM 2022, natureza):
 Princípios de química: questionando a vida moderna e o meio ambiente
 O urânio é empregado como fonte de energia em reatores nucleares. Para tanto, o seu mineral deve ser refinado, convertido a hexafluoreto de urânio e posteriormente enriquecido, para aumentar de 0,7 por cento a 3 por cento a abundância de um isótopo específico — o urânio-235. Uma das formas de enriquecimento utiliza a pequena diferença de massa entre os hexafluoretos de urânio-235 e de urânio-238 para separá-los por efusão, precedida pela vaporização. Esses vapores devem efundir repetidamente milhares de vezes através de barreiras porosas formadas por telas com grande número de pequenos orifícios. No entanto, devido à complexidade e à grande quantidade de energia envolvida, cientistas e engenheiros continuam a pesquisar procedimentos alternativos de enriquecimento.
@@ -835,7 +835,7 @@ Gabarito: B) Centrifugação.
 B) A eficiência do processo depende exclusivamente da pressão atmosférica.
 C) A pequena diferença de massa entre os isótopos diminui a taxa de separação por efusão.
 D) A efusão é mais eficiente quando os isótopos têm massas próximas.
-E) A eficiência do processo é reduzida principalmente pela temperatura ambiente.",C) A pequena diferença de massa entre os isótopos diminui a taxa de separação por efusão.,,,,
+E) A eficiência do processo é reduzida principalmente pela temperatura ambiente.",C) A pequena diferença de massa entre os isótopos diminui a taxa de separação por efusão.,,,,,,,,
 c587aa91cdaa,"Questão base (ENEM 2016, natureza):
 Até 1824 acreditava-se que as máquinas térmicas, cujos exemplos são as máquinas a vapor e os atuais motores a combustão, poderiam ter um funcionamento ideal. Sadi Carnot demonstrou a impossibilidade de uma máquina térmica, funcionando em ciclos entre duas fontes térmicas (uma quente e outra fria), obter 100% de rendimento. 
 Tal limitação ocorre porque essas máquinas
@@ -852,7 +852,7 @@ Gabarito: B) produzem aumento da entropia.
 B) O rendimento aumenta proporcionalmente ao aumento da temperatura da fonte quente.
 C) O rendimento diminui proporcionalmente à redução da temperatura da fonte fria.
 D) O rendimento aumenta proporcionalmente à redução da temperatura da fonte fria.
-E) O rendimento permanece constante independentemente das temperaturas.",D) O rendimento aumenta proporcionalmente à redução da temperatura da fonte fria.,,,,
+E) O rendimento permanece constante independentemente das temperaturas.",D) O rendimento aumenta proporcionalmente à redução da temperatura da fonte fria.,,,,,,,,
 c52f472efb93,"Questão base (ENEM 2014, linguagens):
 Óia eu aqui de novo xaxando Óia eu aqui de novo para xaxar Vou mostrar pr’esses cabras Que eu ainda dou no couro Isso é um desaforo Que eu não posso levar Que eu aqui de novo cantando Que eu aqui de novo xaxando Óia eu aqui de novo mostrando Como se deve xaxar Vem cá morena linda Vestida de chita Você é a mais bonita Desse meu lugar Vai, chama Maria, chama Luzia Vai, chama Zabé, chama Raque Diz que eu tou aqui com alegria BARROS, A. Óia eu aqui de novo. Disponível em: www.luizluagonzaga.mus.br. Acesso em: 5 maio 2013 (fragmento). 
 A letra da canção de Antônio de Barros manifesta aspectos do repertório linguístico e cultural do Brasil. O verso que singulariza uma forma característica do falar popular regional é:
@@ -869,7 +869,7 @@ Gabarito: C) “Vou mostrar pr’esses cabras”.
 B) Apresentar a repetição como uma técnica musical específica.
 C) Reforçar a ideia de resistência cultural.
 D) Valorizar a linguagem formal da música.
-E) Destacar a repetição como forma de expressão popular.",E) Destacar a repetição como forma de expressão popular.,,,,
+E) Destacar a repetição como forma de expressão popular.",E) Destacar a repetição como forma de expressão popular.,,,,,,,,
 9f625a466679,"Questão base (ENEM 2009, matematica):
 Uma fábrica produz velas de parafina em forma de pirâmide quadrangular regular com 19 cm de altura e 6 cm de aresta da base. Essas velas são formadas por 4 blocos de mesma altura — 3 troncos de pirâmide de bases paralelas e 1 pirâmide na parte superior —, espaçados de 1 cm entre eles, sendo que a base superior de cada bloco é igual à base inferior do bloco sobreposto, com uma haste de ferro passando pelo centro de cada bloco, unindo-os, conforme a figura. 
 Se o dono da fábrica resolver diversificar o modelo, retirando a pirâmide da parte superior, que tem 1,5 cm de aresta na base, mas mantendo o mesmo molde, quanto ele passará a gastar com parafina para fabricar uma vela?
@@ -886,7 +886,7 @@ Gabarito: B) 189 cm³.
 B) 1 —
 C) 0,33 —
 D) 0,01 —
-E) 0,06 —","D) 0,01 —",,,,
+E) 0,06 —","D) 0,01 —",,,,,,,,
 251533a28269,"Questão base (ENEM 2024, matematica):
 Uma piscina tem capacidade de 2500000 litros. Seu sistema de abastecimento foi regulado para ter uma vazão constante de 6000 litros de água por minuto.
 O mesmo sistema foi instalado em uma segunda piscina, com capacidade de 2750000 litros, e regulado para ter uma vazão, também constante, capaz de enchê-la em um tempo 20 por cento maior que o gasto para encher a primeira piscina.
@@ -904,7 +904,7 @@ Gabarito: D) 5500.
 B) 1800000 litros
 C) 198001 litros
 D) 180000 litros
-E) 162000 litros",D) 180000 litros,,,,
+E) 162000 litros",D) 180000 litros,,,,,,,,
 f1122590759c,"Questão base (ENEM 2022, linguagens):
 ## Projeto na Câmara de BH quer a vacinação gratuita de cães contra a leishmaniose
 ### A doença é grave e vem causando preocupação na região metropolitana da capital mineira
@@ -923,7 +923,7 @@ Gabarito: C) conscientizar a população sobre grave problema de saúde pública
 B) Destacar a gravidade da doença.
 C) Destacar a transmissão pela picada do mosquito-palha.
 D) Mostrar a aprovação do projeto na CMBH.
-E) Indicar a necessidade de políticas públicas.",B) Destacar a gravidade da doença.,,,,
+E) Indicar a necessidade de políticas públicas.",B) Destacar a gravidade da doença.,,,,,,,,
 998459aac05f,"Questão base (ENEM 2022, humanas):
 ## Vigiar e punir: nascimento da prisão
 Michel Foucault
@@ -942,7 +942,7 @@ Gabarito: A) Formação de sociedade disciplinar.
 B) Um mecanismo que reforça a hierarquia familiar.
 C) Um modelo que centraliza o poder político.
 D) Uma estrutura baseada em relações econômicas.
-E) Um sistema que fragmenta e organiza o poder social.",E) Um sistema que fragmenta e organiza o poder social.,,,,
+E) Um sistema que fragmenta e organiza o poder social.",E) Um sistema que fragmenta e organiza o poder social.,,,,,,,,
 2c8527d667d8,"Questão base (ENEM 2017, linguagens):
 A lavadeira começou a viver como uma serviçal que impõe respeito e não mais como escrava. Mas essa regalia súbita foi efêmera. Meus irmãos, nos frequentes deslizes que adulteravam este novo relacionamento, eram dardejados pelo olhar severo de Emilie; eles nunca suportaram de bom grado que uma índia passasse a comer na mesa da sala, usando os mesmos talheres e pratos, e comprimindo com os lábios o mesmo cristal dos copos e a mesma porcelana das xícaras de café. Uma espécie de asco e repulsa tingia-lhes o rosto, já não comiam com a mesma saciedade e recusavam-se a elogiar os pastéis de picadinho de carneiro, os folheados de nata e tâmara, e o arroz com amêndoas, dourado, exalando um cheiro de cebola tostada. Aquela mulher, sentada e muda, com o rosto rastreado de rugas, era capaz de tirar o sabor e o odor dos alimentos e de suprimir a voz e o gesto como se o seu silêncio ou a sua presença que era só silêncio impedisse o outro de viver. HATOUM, M. Relato de um certo Oriente. São Paulo: Cia. das Letras, 2000. 
 Ao apresentar uma situação de tensão em família, o narrador destila, nesse fragmento, uma percepção das relações humanas e sociais demarcada pelo
@@ -959,7 +959,7 @@ Gabarito: A) predomínio dos estigmas de classe e de raça sobre a intimidade da
 B) Manifesta respeito à tradição familiar.
 C) Indica preferência por alimentos diferentes.
 D) Revela conflito de gerações na família.
-E) Apresenta uma crítica ao estilo de vida da lavadeira.",A) Manifesta preconceito racial e de classe contra a convivência com a lavadeira.,,,,
+E) Apresenta uma crítica ao estilo de vida da lavadeira.",A) Manifesta preconceito racial e de classe contra a convivência com a lavadeira.,,,,,,,,
 00cd8cae76e8,"Questão base (ENEM 2016, linguagens):
 Apesar de Não lembro quem disse que a gente gosta de uma pessoa não por causa de, mas apesar de. Gostar daquilo que é gostável é fácil: gentileza, bom humor, inteligência, simpatia, tudo isso a gente tem em estoque na hora em que conhece uma pessoa e resolve conquistá-la. Os defeitos ficam guardadinhos nos primeiros dias e só então, com a convivência, vão saindo do esconderijo e revelando-se no dia a dia. Você então descobre que ele não é apenas gentil e doce, mas também um tremendo casca-grossa quando trata os próprios funcionários. E ela não é apenas segura e determinada, mas uma chorona que passa 20 dias por mês com TPM. E que ele ronca, e que ela diz palavrão demais, e que ele é supersticioso por bobagens, e que ela enjoa na estrada, e que ele não gosta de criança, e que ela não gosta de cachorro, e agora? Agora, convoquem o amor para resolver essa encrenca. MEDEIROS, M. Revista O Globo, n. 790, 12 jun. 2011 (adaptado). 
 Há elementos de coesão textual que retomam informações no texto e outros que as antecipam. Nos trechos, o elemento de coesão sublinhado que antecipa uma informação do texto é
@@ -976,7 +976,7 @@ Gabarito: A) “Gostar daquilo que é gostável é fácil [...]”.
 B) Reconhecer a perfeição inata dos seres humanos.
 C) Restringir o amor a situações ideais.
 D) Aceitar as qualidades superficiais das pessoas.
-E) Valorizar a aparência física acima do caráter.",A) Superar as contradições das relações humanas.,,,,
+E) Valorizar a aparência física acima do caráter.",A) Superar as contradições das relações humanas.,,,,,,,,
 7c6f1db7398f,"Questão base (ENEM 2024, natureza):
 Uma ambulância em alta velocidade com a sirene ligada desloca-se em direção a um radar operado por uma pessoa. O radar emite ondas de rádio com frequência f zero que são refletidas pela dianteira da ambulância, retornando para o detector com frequência fr. A percepção do operador do radar, em relação ao som emitido pela sirene, é de que este se altera à medida que a ambulância se aproxima ou se afasta.
 Durante a aproximação, como o operador percebe o som da sirene e qual é a relação entre as frequências fr e f zero medidas pelo radar?
@@ -993,7 +993,7 @@ Gabarito: D) Mais agudo do que o som emitido e fr maior que f zero.
 B) A interferência das ondas eletromagnéticas causada pelo movimento da ambulância.
 C) A reflexão das ondas eletromagnéticas sem alteração na frequência.
 D) A compressão das ondas eletromagnéticas devido ao movimento da ambulância em direção ao detector.
-E) A expansão das ondas eletromagnéticas devido ao movimento da ambulância.",D) A compressão das ondas eletromagnéticas devido ao movimento da ambulância em direção ao detector.,,,,
+E) A expansão das ondas eletromagnéticas devido ao movimento da ambulância.",D) A compressão das ondas eletromagnéticas devido ao movimento da ambulância em direção ao detector.,,,,,,,,
 bba8a9a815ae,"Questão base (ENEM 2015, natureza):
 O caramujo gigante africano, Achatina fulica, é uma espécie exótica que tem despertado o interesse das autoridades brasileiras, uma vez que tem causado danos ambientais e prejuízos econômicos à agricultura. A introdução da espécie no Brasil ocorreu clandestinamente, com o objetivo de ser utilizada na alimentação humana. Porém, o molusco teve pouca aceitação no comércio de alimentos, o que resultou em abandono e liberação intencional das criações por vários produtores. Por ser uma espécie herbívora generalista (alimenta-se de mais de 500 espécies diferentes de vegetais), com grande capacidade reprodutiva, tornou-se uma praga agrícola de difícil erradicação. Associada a isto, a ausência de predadores naturais fez com que ocorresse um crescimento descontrolado da população. 
 O desequilíbrio da cadeia alimentar observado foi causado pelo aumento da densidade populacional de
@@ -1010,7 +1010,7 @@ Gabarito: B) consumidores primários, em função da ausência de consumidores s
 B) Alta taxa de reprodução promovendo endogamia.
 C) Migração de espécies nativas para áreas protegidas.
 D) Contaminação do solo por substâncias tóxicas excretadas.
-E) Ausência de controle biológico por falta de predadores naturais.",E) Ausência de controle biológico por falta de predadores naturais.,,,,
+E) Ausência de controle biológico por falta de predadores naturais.",E) Ausência de controle biológico por falta de predadores naturais.,,,,,,,,
 92534ba9d018,"Questão base (ENEM 2022, natureza):
 ## Estudo confirma eficácia do Método Wolbachia para dengue
 Os resultados de um ensaio clínico randomizado na Indonésia apontaram uma redução de 77 por cento dos casos de dengue nas áreas que receberam o mosquito Aedes aegypti infectado com a bactéria Wolbachia. Trata-se da mesma técnica utilizada no Brasil pelo Método Wolbachia, iniciativa conduzida pela Fundação Oswaldo Cruz — Fiocruz. Essa bactéria induz a redução da carga viral no mosquito e, consequentemente, o número de casos de dengue na área, sendo repassada por meio do cruzamento entre os insetos. Como essa bactéria é um organismo intracelular e o vírus também precisa entrar nas células para se reproduzir, ambos necessitarão de recursos comuns.
@@ -1028,7 +1028,7 @@ Gabarito: D) competição do vírus e da bactéria no hospedeiro.
 B) 1000 casos
 C) 770 casos
 D) 693 casos
-E) 848 casos",C) 770 casos,,,,
+E) 848 casos",C) 770 casos,,,,,,,,
 3ccd46f676f1,"Questão base (ENEM 2025, linguagens):
 I: o nome do filme é roupa suja ... eu assisti na minha casa ... 
 com minha mãe ... tinha um ... o filme era sobre um homem que 
@@ -1061,4 +1061,4 @@ Gabarito: D) uma estratégia presente na linguagem oral.
 B) O papel da moça na organização do evento de música.
 C) A importância da comunicação eficaz entre os personagens.
 D) A necessidade de verificar a identidade antes de entregar objetos.
-E) A consequência de erros cotidianos em situações sociais.",E) A consequência de erros cotidianos em situações sociais.,,,,
+E) A consequência de erros cotidianos em situações sociais.",E) A consequência de erros cotidianos em situações sociais.,,,,,,,,
