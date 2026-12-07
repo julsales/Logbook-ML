@@ -12,7 +12,7 @@ A single HTML file to fill a labeling sheet one item at a time. It needs no inst
 
 Chrome and Edge ask once for permission to edit the folder. After that, every answer is written into the chosen CSV itself (the file name and the last save time are shown at the top), in the format `label-agreement` and `label-merge` already read (`1`/`0`). Other columns are not changed. Reopening the file continues at the first unlabeled item.
 
-Only a human may fill the labels.
+Only a human may fill the labels (a pre-label becomes a label only when a person accepts it, see below).
 
 | Key | Action |
 | --- | --- |
@@ -32,6 +32,10 @@ After the four criteria the app asks three more yes/no questions, the same ones 
 ## Quality score
 
 After the four criteria, each item asks for a quality score: 3 = use as is, 2 = use with a fix, 1 = discard ("would I put this on an exam?"). Any `0` in the four criteria sets it to 1 automatically (the three extra questions do not force it; a quality of 1 still makes the item invalid on its own). The grade is on by default. The score is saved in a `qualidade` column added at the end of the CSV; the other columns are unchanged. The switch "nota de qualidade" at the top turns it off, and then the CSV keeps its original columns.
+
+## Pre-labels
+
+A sheet can carry suggestions in `pre_*` columns (`pre_consistente_gabarito` ... `pre_qualidade`), a one-line `pre_motivo` and an `origem` column, such as `data/labeling/lote-py/pre-rotulos.csv`. The app then shows a "Pré-rótulo sugerido" card with the reason and the suggested answers, and a "sugestão" tag beside each question. "Aceitar a sugestão" (key `A`) copies the suggestion of that item into the label columns and moves on; answering any question yourself overrides it, and a tag marks the answers that differ from the suggestion. A suggestion is never saved as a label by itself, and the progress bar counts only items you answered. There is no accept-all, on purpose: the final label is yours. The `pre_*` columns are kept as they are in the CSV.
 
 ## Browsers
 
