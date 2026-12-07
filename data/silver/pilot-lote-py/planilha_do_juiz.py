@@ -19,12 +19,10 @@ def main(pilot_b, silver, saida):
         linhas = list(leitor)
 
     rotulos = CRITERIOS + ["concorda_com_comando", "nao_copia_texto", "mantem_a_area", "qualidade"]
-    ja_rotuladas = [r["item_id"] for r in linhas if any(r[c].strip() for c in rotulos)]
-    if ja_rotuladas:
-        sys.exit(f"o pilot-b já tem rótulo em {len(ja_rotuladas)} itens; esta planilha parte do pilot-b vazio")
-
     sem_juiz, texto_diferente = [], []
     for r in linhas:
+        for c in rotulos:
+            r[c] = ""  # os rótulos da pessoa B nunca passam para a planilha do juiz
         d = juiz.get(r["item_id"])
         if d is None:
             sem_juiz.append(r["item_id"])

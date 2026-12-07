@@ -1,11 +1,11 @@
 # Piloto do lote-py: pessoa A × juiz
 
-Rótulos **silver** (ADR 0015): a planilha `pilot-juiz.csv` traz o veredito do juiz automático `tencent/hy4-flash` (regra `completa`, ADR 0019), não de uma pessoa. Ela não substitui o `pilot-b.csv`, que continua em branco à espera da pessoa B.
+Rótulos **silver** (ADR 0015): a planilha `pilot-juiz.csv` traz o veredito do juiz automático `tencent/hy4-flash` (regra `completa`, ADR 0019), não de uma pessoa. Ela não substitui a pessoa B (`data/labeling/lote-py/pilot-b.csv`).
 
 ## Arquivos
 
 - `pilot-juiz.csv`: os 60 itens do piloto, na ordem e no formato do `data/labeling/lote-py/pilot-b.csv`, com as colunas de rótulo preenchidas pelo veredito já commitado em `data/input/python-filtrado/labelled-silver.jsonl`. Mapeamento: os quatro critérios vêm de `judgeCriteria`; `concorda_com_comando` de `judgeCommandAgrees`; `nao_copia_texto` é o inverso de `judgeCopiedText`; `mantem_a_area` vem de `judgeKeepsArea`; `qualidade` de `judgeQuality`.
-- `planilha_do_juiz.py`: o script que gera a planilha. Ele para com erro se o `pilot-b` já tiver rótulo, se faltar o veredito de algum item ou se a pergunta derivada for diferente. Não lê o `pilot-a`.
+- `planilha_do_juiz.py`: o script que gera a planilha. Usa o `pilot-b` só pela ordem e pelas colunas e descarta os rótulos dele; para com erro se faltar o veredito de algum item ou se a pergunta derivada for diferente. Não lê o `pilot-a`.
 - `concordancia-a-x-juiz.txt`: a saída de `rotulagem.py concordancia` entre o `pilot-a.csv` e o `pilot-juiz.csv`.
 - `checagens.txt`: o cruzamento com `judgements.jsonl` (60 de 60 iguais) e a concordância bruta e a taxa de "sim" de cada lado.
 
