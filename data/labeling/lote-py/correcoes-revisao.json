@@ -129,6 +129,38 @@
    },
    "qualidade": 1,
    "motivo": "Julia (2026-12-08): a C estaria certa se não falasse em ironia; inválido."
+  },
+  "1a8c904e4ab6": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "A chave está certa, mas C e E também são defensáveis: \"positividade tóxica\" pode ser lida como metáfora ou antítese. O Inep exige um gabarito inquestionável.",
+   "fonte": "revisão pela régua do Inep, 2026-12-08"
+  },
+  "4345ee2766ee": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "A chave está certa, mas C também é defensável: a ironia também expõe a \"formalidade excessiva\". O Inep exige um gabarito inquestionável.",
+   "fonte": "revisão pela régua do Inep, 2026-12-08"
+  },
+  "eb7e3e294be0": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "A chave está certa, mas A também é defensável: o calor latente (entalpia de vaporização). O Inep exige um gabarito inquestionável.",
+   "fonte": "revisão pela régua do Inep, 2026-12-08"
+  },
+  "4200d678ed88": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "A chave está certa, mas E também é defensável: \"famintas valas\" é personificação. O Inep exige um gabarito inquestionável.",
+   "fonte": "revisão pela régua do Inep, 2026-12-08"
   }
  }
 }
