@@ -14,7 +14,6 @@
   "b8f77e811b51": null,
   "10f2687dfb8d": null,
   "dca88028e143": null,
-  "7ddb40cdd143": null,
   "a3b587e08f22": null,
   "975126a5ca64": null,
   "478c20eac9b8": null,
@@ -278,6 +277,484 @@
    },
    "qualidade": 2,
    "motivo": "Teste, Julia: válida com nota 2; a chave parafraseia o trecho e é mais longa."
+  },
+  "22cafc19f15f": {
+   "criterios": {
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "6c848878555b": {
+   "criterios": {
+    "mesmo_conteudo": 0,
+    "concorda_com_comando": 0,
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "c5ec8a4e6114": {
+   "criterios": {
+    "mesmo_conteudo": 0,
+    "independente": 0,
+    "concorda_com_comando": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "d0749736b76c": {
+   "criterios": {
+    "resposta_unica": 0,
+    "mesmo_conteudo": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "3c4d51c96a47": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "resposta_unica": 0,
+    "mesmo_conteudo": 0,
+    "concorda_com_comando": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "6c85f0a81d32": {
+   "criterios": {
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "86633b96b85f": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "a8dca98e6163": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "resposta_unica": 0,
+    "mesmo_conteudo": 0,
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "d450304efe04": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "40d0101a10fd": {
+   "criterios": {
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "52c6bf1c10be": {
+   "criterios": {
+    "mesmo_conteudo": 0,
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "3338ed0dcb2e": {
+   "criterios": {
+    "mesmo_conteudo": 0,
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "40c337c1a42b": {
+   "criterios": {
+    "mesmo_conteudo": 0,
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "4219a20a612f": {
+   "criterios": {
+    "mesmo_conteudo": 0,
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "5fd6425efdd4": {
+   "criterios": {
+    "independente": 0,
+    "mantem_a_area": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "77ef8bb03677": {
+   "criterios": {
+    "mantem_a_area": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "bba8a9a815ae": {
+   "criterios": {
+    "independente": 0,
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "bc3224b4e7a0": {
+   "criterios": {
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "d05b32b2cfc2": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "resposta_unica": 0,
+    "concorda_com_comando": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "e7d0c88b7fc2": {
+   "criterios": {
+    "mesmo_conteudo": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "00167b8addac": {
+   "criterios": {
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "453873a3ae90": {
+   "criterios": {
+    "mantem_a_area": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "469293c22cd7": {
+   "criterios": {
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "4afdd3002c6c": {
+   "criterios": {
+    "mesmo_conteudo": 0,
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "695292488c83": {
+   "criterios": {
+    "mantem_a_area": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "a234ae8b7423": {
+   "criterios": {
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "d43fb2fb75da": {
+   "criterios": {
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "93b8e7cc515b": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "a367fd3e1d23": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "mesmo_conteudo": 0,
+    "independente": 0,
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "92534ba9d018": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "mesmo_conteudo": 0,
+    "mantem_a_area": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "940db521d4f4": {
+   "criterios": {
+    "resposta_unica": 0,
+    "mesmo_conteudo": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "eb8dc22e48e7": {
+   "criterios": {
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "8e36e3d0da96": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "e0ea72821ea9": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "068514e7e86a": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "2c36a9888a9d": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "2c8527d667d8": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "a983d93f57f0": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "e6168c3ef81f": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "f562f456974a": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "4008150cb778": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "346cb1192d23": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "6e6f5851f259": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "7b447e03a951": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "0d22af4fbcd7": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep (duas revisões concordantes ou desempate por uma terceira)."
+  },
+  "7ddb40cdd143": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 3,
+   "motivo": "Decisão da Julia sobre item ambíguo da revisão às cegas do dev: válida."
+  },
+  "d32c91830e3a": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Decisão da Julia sobre item ambíguo da revisão às cegas do dev: válida, porém fraca."
+  },
+  "0eb5cdf036e9": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "Decisão da Julia sobre item ambíguo da revisão às cegas do dev: em t = 19 o logaritmando zera; o intervalo aberto não tem máximo, então o gabarito está errado."
+  },
+  "80578af65aa9": {
+   "criterios": {
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "Decisão da Julia sobre item ambíguo da revisão às cegas do dev: contradiz o texto-base (aumento do preço dos ingredientes) e trivializa a questão (100 - 19)."
+  },
+  "fdd47377776a": {
+   "criterios": {
+    "resposta_unica": 0,
+    "concorda_com_comando": 0
+   },
+   "qualidade": 1,
+   "motivo": "Decisão da Julia sobre item ambíguo da revisão às cegas do dev: ignora a cor, que faz parte da configuração, e fica ambíguo se os 7 modelos entram na conta."
+  },
+  "d99ed739e361": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "concorda_com_comando": 0
+   },
+   "qualidade": 1,
+   "motivo": "Decisão da Julia sobre item ambíguo da revisão às cegas do dev: o comando pede pressão osmótica e as alternativas respondem sobre turgência."
   }
  }
 }

@@ -1,12 +1,12 @@
 item_id,consistente_gabarito,mesmo_conteudo,independente,resposta_unica,concorda_com_comando,nao_copia_texto,mantem_a_area,qualidade,origem
 b8c94f7799ca,1,1,1,0,1,1,1,1,piloto A
-7b447e03a951,1,1,1,0,1,1,1,1,piloto A
+7b447e03a951,1,1,1,1,1,1,1,2,corrigido na revisao
 1a1841709082,1,1,1,1,1,1,1,3,piloto A
 ea71a52a5d73,1,1,1,1,1,1,1,3,piloto A
 5a41716c613f,0,1,1,0,1,0,1,1,piloto A
 6fbd2191fda7,1,1,1,1,1,1,1,3,piloto A
 550ba28486ee,1,1,1,1,1,1,0,3,piloto A
-2c36a9888a9d,1,1,1,1,0,1,1,2,piloto A
+2c36a9888a9d,1,1,1,1,1,1,1,2,corrigido na revisao
 393d04c9c777,1,1,1,1,1,1,1,3,piloto A
 86884c1e792a,1,1,1,1,1,1,1,3,piloto A
 43e6bf99df7f,1,1,1,1,1,1,1,2,corrigido na revisao
@@ -20,7 +20,7 @@ b7e67e7b69cd,1,1,1,1,1,1,1,3,piloto A
 83d592588ea3,1,1,1,0,1,1,1,1,corrigido na revisao
 0f0c32bf7fdf,1,1,1,1,1,1,1,3,piloto A
 b2799b928114,1,1,1,1,1,1,1,3,piloto A
-695292488c83,1,1,1,1,1,1,1,3,piloto A
+695292488c83,1,1,1,1,1,1,0,1,corrigido na revisao
 5d5857561839,1,1,1,1,1,1,1,3,piloto A
 a4dc20b16536,1,1,1,1,1,1,1,3,piloto A
 4b266d18c131,1,1,1,1,1,1,1,3,piloto A
@@ -29,47 +29,47 @@ a4dc20b16536,1,1,1,1,1,1,1,3,piloto A
 9970fefce4f6,0,1,1,1,1,1,1,1,piloto A
 06a152bad40e,1,1,1,1,1,1,1,3,piloto A
 40bd859e6818,1,1,1,1,1,1,1,3,piloto A
-93b8e7cc515b,1,1,1,1,1,1,1,3,piloto A
+93b8e7cc515b,1,1,1,0,1,1,1,1,corrigido na revisao
 6dd1db966723,1,1,1,1,1,1,1,3,piloto A
 c19d42f91025,0,1,1,1,1,1,1,1,piloto A
-22cafc19f15f,1,1,1,1,1,1,1,3,piloto A
-3338ed0dcb2e,1,1,1,1,1,1,1,3,piloto A
+22cafc19f15f,1,1,1,1,1,0,1,1,corrigido na revisao
+3338ed0dcb2e,1,0,0,1,1,1,1,1,corrigido na revisao
 b25010928c7e,1,0,1,1,1,1,1,1,corrigido na revisao
-00167b8addac,1,1,1,1,1,1,1,3,piloto A
-6c848878555b,1,1,1,1,1,1,1,3,piloto A
-d43fb2fb75da,1,1,1,1,1,1,1,3,piloto A
+00167b8addac,1,1,1,1,1,0,1,1,corrigido na revisao
+6c848878555b,1,0,1,1,0,0,1,1,corrigido na revisao
+d43fb2fb75da,1,1,1,1,1,0,1,1,corrigido na revisao
 f0309bdb167f,1,1,1,1,1,1,1,3,piloto A
 a6285e130448,1,1,1,1,1,1,1,3,piloto A
 9e1c15d1f681,1,1,1,1,1,1,1,3,piloto A
 65304c1d9315,1,1,1,1,1,1,1,3,piloto A
-d450304efe04,1,1,1,1,1,1,1,3,piloto A
+d450304efe04,0,1,1,0,1,1,1,1,corrigido na revisao
 031e06e6c942,0,1,1,1,0,1,1,1,piloto A
 d2b7963586ab,1,1,1,1,1,1,1,3,piloto A
 d0f75ccf11f6,1,1,1,1,1,1,1,3,piloto A
-eb8dc22e48e7,1,1,1,1,1,1,1,3,piloto A
+eb8dc22e48e7,1,1,1,1,1,0,1,1,corrigido na revisao
 c587aa91cdaa,1,1,1,1,1,1,1,3,piloto A
 c52f472efb93,1,1,1,0,1,1,1,1,piloto A
 9f625a466679,0,1,1,1,1,1,1,1,piloto A
 251533a28269,1,1,1,1,1,1,1,3,piloto A
 f1122590759c,1,0,1,1,1,1,1,1,piloto A
 998459aac05f,1,1,1,1,1,1,1,3,piloto A
-2c8527d667d8,1,1,1,1,1,0,1,2,piloto A
+2c8527d667d8,1,1,1,1,1,1,1,2,corrigido na revisao
 00cd8cae76e8,1,1,1,1,1,1,1,3,piloto A
 7c6f1db7398f,1,1,1,1,1,1,1,3,piloto A
-bba8a9a815ae,1,1,1,1,1,1,1,3,piloto A
-92534ba9d018,1,1,1,1,1,1,1,3,piloto A
+bba8a9a815ae,1,1,0,1,1,0,1,1,corrigido na revisao
+92534ba9d018,0,0,1,1,1,1,0,1,corrigido na revisao
 3ccd46f676f1,1,1,0,1,1,1,1,1,piloto A
 6905752253f8,1,1,1,1,1,1,1,3,pre-rotulo aceito
 d0af95df3958,1,1,1,1,1,1,1,3,pre-rotulo aceito
 0ce8404d957f,1,1,1,1,1,1,1,2,corrigido na revisao
 ecee01cc78ce,1,1,1,0,1,1,1,1,pre-rotulo aceito
 dca88028e143,1,1,1,1,1,1,1,1,fora do escopo do ENEM
-346cb1192d23,1,1,1,0,1,1,1,1,pre-rotulo aceito
+346cb1192d23,1,1,1,1,1,1,1,2,corrigido na revisao
 a942589c767c,1,1,1,1,1,1,1,3,pre-rotulo aceito
 18a4c9ca2493,1,1,1,0,1,1,1,1,pre-rotulo aceito
 29fd213a6e0a,1,1,1,0,1,1,1,1,corrigido na revisao
-40d0101a10fd,1,1,1,1,1,1,1,3,pre-rotulo aceito
-7ddb40cdd143,1,1,1,0,1,1,1,1,fora do escopo do ENEM
+40d0101a10fd,1,1,1,1,1,0,1,1,corrigido na revisao
+7ddb40cdd143,1,1,1,1,1,1,1,3,corrigido na revisao
 3291783d46a7,1,1,1,1,1,1,1,3,pre-rotulo aceito
 32d2a06f13fd,1,1,1,1,1,1,1,3,pre-rotulo aceito
 6ad139bdbed7,1,1,1,1,1,1,1,3,pre-rotulo aceito
@@ -78,25 +78,25 @@ e6b4b29b8c7b,1,1,0,1,1,1,1,1,pre-rotulo aceito
 dab29ff0c20a,1,1,0,1,1,1,1,1,pre-rotulo aceito
 13c8712ca1e9,1,1,1,1,1,1,1,3,pre-rotulo aceito
 9fd40efc611b,1,1,0,1,1,1,1,1,corrigido na revisao
-5fd6425efdd4,1,1,1,1,1,1,1,3,pre-rotulo aceito
-4afdd3002c6c,1,1,1,1,1,1,1,3,pre-rotulo aceito
+5fd6425efdd4,1,1,0,1,1,1,0,1,corrigido na revisao
+4afdd3002c6c,1,0,0,1,1,1,1,1,corrigido na revisao
 c998ea2b3dce,1,1,1,1,1,1,1,3,pre-rotulo aceito
 c6cd132ba436,1,1,1,1,1,1,1,3,pre-rotulo aceito
 57e49e13d59f,1,1,1,1,1,1,1,3,pre-rotulo aceito
 6b091e224a76,1,1,1,1,1,1,1,3,pre-rotulo aceito
 43c1ea483190,1,1,1,0,1,1,1,1,pre-rotulo aceito
 777ba6cff42e,1,1,1,1,1,1,1,3,pre-rotulo aceito
-a367fd3e1d23,1,1,1,1,1,1,1,2,pre-rotulo aceito
+a367fd3e1d23,0,0,0,1,1,0,1,1,corrigido na revisao
 2e49909a5762,1,1,1,1,1,1,1,3,pre-rotulo aceito
 8b19b2cfb65f,1,1,0,1,1,1,1,1,corrigido na revisao
 7904002e819b,1,1,1,1,1,1,1,3,pre-rotulo aceito
 f63c7c2ebe3b,1,1,1,0,1,1,1,1,pre-rotulo aceito
 76ef682b267e,1,1,1,1,1,1,1,3,pre-rotulo aceito
-0eb5cdf036e9,1,1,1,1,1,1,1,2,pre-rotulo aceito
+0eb5cdf036e9,0,1,1,0,1,1,1,1,corrigido na revisao
 53d784dc1a13,1,0,1,1,1,0,1,1,corrigido na revisao
 7034e26222c1,1,1,1,1,1,1,1,3,pre-rotulo aceito
 dc46a5585e3f,1,1,1,1,1,1,1,3,pre-rotulo aceito
-e6168c3ef81f,1,1,1,0,1,1,1,1,pre-rotulo aceito
+e6168c3ef81f,1,1,1,1,1,1,1,2,corrigido na revisao
 460e11ca6b2a,1,1,1,1,1,1,1,2,pre-rotulo aceito
 8c336275a4ae,1,1,1,1,1,1,1,3,pre-rotulo aceito
 c9f93a2d40d4,1,1,1,1,1,1,1,3,pre-rotulo aceito
@@ -120,7 +120,7 @@ b8935bc70f12,1,1,1,1,1,1,1,3,pre-rotulo aceito
 f86f3271e957,1,1,1,0,1,1,1,1,pre-rotulo aceito
 dc1e3fc22222,1,1,1,0,1,1,0,1,fora do escopo do ENEM
 1f2d18d1d1d9,1,1,1,1,1,1,1,3,pre-rotulo aceito
-3c4d51c96a47,1,1,1,1,1,1,1,2,pre-rotulo aceito
+3c4d51c96a47,0,0,1,0,0,1,1,1,corrigido na revisao
 0280756f5cce,1,1,1,1,1,1,1,3,pre-rotulo aceito
 6042ff7c3cb2,1,1,1,1,1,1,1,3,pre-rotulo aceito
 9f27e787852f,1,1,1,1,1,1,1,3,pre-rotulo aceito
@@ -154,30 +154,30 @@ f6eb7f127f49,1,1,1,0,1,1,1,1,corrigido na revisao
 01fc10a59b60,1,1,1,1,1,1,1,2,pre-rotulo aceito
 819b80695b7d,1,1,1,1,1,1,1,3,pre-rotulo aceito
 64b725a57dce,1,1,1,1,1,1,1,3,pre-rotulo aceito
-8e36e3d0da96,1,1,1,0,1,1,1,1,pre-rotulo aceito
+8e36e3d0da96,1,1,1,1,1,1,1,2,corrigido na revisao
 b4669ca0a2a5,1,1,1,1,1,1,1,3,pre-rotulo aceito
 a9ae82bf55f4,1,1,1,1,1,1,1,3,pre-rotulo aceito
 b65b4eadd66d,1,1,1,1,1,1,1,3,pre-rotulo aceito
 50eee1f3def2,1,1,1,1,1,1,1,3,pre-rotulo aceito
 678a9b1d9849,1,1,1,1,1,1,1,3,pre-rotulo aceito
-d05b32b2cfc2,1,1,1,1,1,1,1,2,pre-rotulo aceito
+d05b32b2cfc2,0,1,1,0,0,1,1,1,corrigido na revisao
 b69ee91cb5be,1,1,1,1,1,1,1,3,pre-rotulo aceito
 3006ac266645,1,1,1,1,1,1,1,3,pre-rotulo aceito
 db91b1534ac2,1,1,1,1,1,1,1,3,pre-rotulo aceito
 27f435f1fe55,1,1,1,1,1,1,1,3,pre-rotulo aceito
 75e61f7595f1,1,1,1,1,1,1,1,3,pre-rotulo aceito
-f562f456974a,1,1,1,0,1,1,1,1,pre-rotulo aceito
+f562f456974a,1,1,1,1,1,1,1,2,corrigido na revisao
 43aea094349b,1,1,1,1,1,1,0,1,fora do escopo do ENEM
 0abbf8b3cd83,1,1,1,1,1,1,1,3,pre-rotulo aceito
 1cc3db8c6718,1,1,1,1,1,1,1,3,pre-rotulo aceito
 fb34eff416cb,1,1,1,1,1,1,1,3,pre-rotulo aceito
-d99ed739e361,1,1,1,1,1,1,1,2,pre-rotulo aceito
+d99ed739e361,0,1,1,1,0,1,1,1,corrigido na revisao
 64d71e0e8a06,1,1,1,1,1,1,1,3,pre-rotulo aceito
-4219a20a612f,1,1,1,1,1,1,1,2,pre-rotulo aceito
+4219a20a612f,1,0,0,1,1,1,1,1,corrigido na revisao
 a6fcfd8eb5c4,1,1,1,1,1,1,1,3,pre-rotulo aceito
 e55d6c39be4c,1,1,1,1,1,1,1,3,pre-rotulo aceito
 a3b587e08f22,1,1,1,1,1,1,1,1,fora do escopo do ENEM
-77ef8bb03677,1,1,1,1,1,1,1,3,pre-rotulo aceito
+77ef8bb03677,1,1,1,1,1,1,0,1,corrigido na revisao
 578bb67f260a,1,0,1,1,1,1,1,1,pre-rotulo aceito
 38f26de233de,1,1,1,0,1,1,1,1,pre-rotulo aceito
 edda06782d5e,1,1,1,1,1,1,1,3,pre-rotulo aceito
@@ -192,7 +192,7 @@ b9ee5ea02fd4,1,1,1,1,1,1,1,3,pre-rotulo aceito
 a88579321a0a,1,1,1,0,1,1,1,1,pre-rotulo aceito
 975126a5ca64,1,1,1,1,1,1,1,1,fora do escopo do ENEM
 f86c2962e831,1,1,1,1,1,1,1,3,pre-rotulo aceito
-80578af65aa9,1,1,1,1,1,1,1,3,pre-rotulo aceito
+80578af65aa9,1,1,0,1,1,1,1,1,corrigido na revisao
 24557f4e61d3,1,1,1,1,1,1,1,3,pre-rotulo aceito
 3b89b0a3a1ab,1,1,1,1,1,1,0,1,fora do escopo do ENEM
 c5842a17b886,1,1,1,1,1,1,1,3,pre-rotulo aceito
@@ -223,7 +223,7 @@ e3b4affe22fd,1,1,1,1,1,1,1,2,pre-rotulo aceito
 488e6897bf26,1,1,1,1,1,0,0,2,pre-rotulo aceito
 ccd72ba5aa9c,1,1,1,1,1,1,1,3,pre-rotulo aceito
 d122b18cb7a2,1,1,1,0,1,1,1,1,pre-rotulo aceito
-0d22af4fbcd7,1,1,1,0,1,1,1,1,pre-rotulo aceito
+0d22af4fbcd7,1,1,1,1,1,1,1,2,corrigido na revisao
 9428904d6cd4,1,1,1,1,1,1,1,3,pre-rotulo aceito
 249781c4bfa5,1,1,1,1,1,1,1,3,pre-rotulo aceito
 757b529dd5d8,1,1,1,1,1,1,1,3,pre-rotulo aceito
@@ -232,16 +232,16 @@ a74c03e8ebb1,1,1,1,1,1,1,1,3,pre-rotulo aceito
 f0889258397b,1,1,1,1,1,1,1,3,pre-rotulo aceito
 a3f921980af0,1,1,1,1,1,1,1,3,corrigido na revisao
 e4528b10cdc3,1,1,1,1,1,1,1,3,pre-rotulo aceito
-e7d0c88b7fc2,1,1,1,1,1,1,1,3,pre-rotulo aceito
+e7d0c88b7fc2,1,0,1,1,1,1,1,1,corrigido na revisao
 4200d678ed88,1,1,1,0,1,1,1,1,corrigido na revisao
-940db521d4f4,1,1,1,1,1,1,1,3,pre-rotulo aceito
+940db521d4f4,1,0,1,0,1,1,1,1,corrigido na revisao
 6449520d8231,1,1,1,1,1,1,1,3,pre-rotulo aceito
 06d7c635797f,1,1,1,1,1,0,1,1,corrigido na revisao
 42046ba9a4cd,1,1,1,0,1,1,1,1,pre-rotulo aceito
 a87d158859df,1,1,1,1,1,1,1,3,pre-rotulo aceito
 ab2d84c99976,1,1,1,0,1,1,1,1,pre-rotulo aceito
 9a80a78f58b7,1,1,1,0,1,1,1,1,pre-rotulo aceito
-4008150cb778,1,1,1,0,1,1,1,1,pre-rotulo aceito
+4008150cb778,1,1,1,1,1,1,1,2,corrigido na revisao
 d8133842e437,1,1,1,1,1,0,1,1,corrigido na revisao
 07dfba716b54,0,1,1,1,1,0,1,1,corrigido na revisao
 feb820af0ffd,0,1,1,0,1,1,1,1,corrigido na revisao
@@ -250,18 +250,18 @@ feb820af0ffd,0,1,1,0,1,1,1,1,corrigido na revisao
 1eccd7bd8381,1,1,1,1,1,0,0,2,pre-rotulo aceito
 c5ec7019f19d,1,1,1,1,1,1,1,3,pre-rotulo aceito
 c08ed8e0e925,1,1,1,1,1,1,1,3,pre-rotulo aceito
-c5ec8a4e6114,1,1,1,1,1,1,1,2,pre-rotulo aceito
+c5ec8a4e6114,1,0,0,1,0,1,1,1,corrigido na revisao
 302f63bd1e5b,1,1,1,1,1,1,1,3,pre-rotulo aceito
 efd5b832c74e,1,1,1,1,1,1,1,3,pre-rotulo aceito
-a234ae8b7423,1,1,1,1,1,1,1,3,pre-rotulo aceito
+a234ae8b7423,1,1,0,1,1,1,1,1,corrigido na revisao
 79f33590a90d,1,1,1,1,1,1,1,3,pre-rotulo aceito
 52bcebc3b73c,1,1,1,0,1,1,1,1,pre-rotulo aceito
 ce5c2ca0ab6b,1,1,1,1,1,1,1,3,pre-rotulo aceito
 5ecb85714a68,1,1,1,1,1,1,1,3,pre-rotulo aceito
-40c337c1a42b,1,1,1,1,1,1,1,3,pre-rotulo aceito
+40c337c1a42b,1,0,0,1,1,1,1,1,corrigido na revisao
 8aeccb704949,1,1,1,1,1,1,1,3,pre-rotulo aceito
 c7ca3f386ccb,1,1,1,1,1,1,1,3,pre-rotulo aceito
-52c6bf1c10be,1,1,1,1,1,1,1,2,pre-rotulo aceito
+52c6bf1c10be,1,0,0,1,1,1,1,1,corrigido na revisao
 723b8c85366c,1,1,1,1,1,0,0,2,pre-rotulo aceito
 6c7cc56c602f,1,1,1,0,1,1,1,1,pre-rotulo aceito
 e4b88a9b8bb2,1,1,1,0,1,1,1,1,pre-rotulo aceito
@@ -270,7 +270,7 @@ a7a6f858574c,1,1,1,1,1,1,1,3,pre-rotulo aceito
 147c228d1c2e,1,1,1,0,1,1,1,1,pre-rotulo aceito
 3ae1687c1b7c,1,1,1,1,1,1,1,3,pre-rotulo aceito
 f8eeb165e524,1,1,1,1,1,1,1,3,pre-rotulo aceito
-469293c22cd7,1,1,1,1,1,1,1,2,pre-rotulo aceito
+469293c22cd7,1,1,0,1,1,1,1,1,corrigido na revisao
 57b861ad1ab9,1,1,1,1,1,1,1,3,pre-rotulo aceito
 467c54ae1682,1,1,1,1,1,1,1,2,pre-rotulo aceito
 373d47a875bc,1,1,1,1,1,1,1,2,pre-rotulo aceito
@@ -284,13 +284,13 @@ d7995cc8bdae,1,1,1,0,1,1,1,1,corrigido na revisao
 d0c9df20f1cc,1,1,1,1,1,1,1,2,pre-rotulo aceito
 1a8c904e4ab6,1,1,1,0,1,1,1,1,corrigido na revisao
 b989a1936468,1,1,1,0,1,1,1,1,corrigido na revisao
-6c85f0a81d32,1,1,1,1,1,1,1,2,pre-rotulo aceito
+6c85f0a81d32,1,1,1,1,1,0,1,1,corrigido na revisao
 3fabc8adb80b,1,1,1,1,1,1,1,2,pre-rotulo aceito
 be6d9ef2b267,1,1,1,0,1,1,1,1,pre-rotulo aceito
 1fc06eb8c58f,1,1,1,1,1,1,1,2,pre-rotulo aceito
 a5c71edd7c9b,1,1,1,1,1,1,1,2,pre-rotulo aceito
 966ec0d665c4,1,1,1,0,1,1,1,1,pre-rotulo aceito
-e0ea72821ea9,1,1,1,1,1,0,1,2,pre-rotulo aceito
+e0ea72821ea9,1,1,1,1,1,1,1,2,corrigido na revisao
 efc6859a7afe,1,1,1,1,1,1,1,3,pre-rotulo aceito
 cda2b6e7cbf7,1,1,1,1,1,1,1,2,pre-rotulo aceito
 478c20eac9b8,1,1,1,1,1,1,1,1,fora do escopo do ENEM
@@ -307,11 +307,11 @@ e9aaf95aaf43,1,1,1,1,1,1,1,2,pre-rotulo aceito
 17b9a04bcf5a,1,1,1,1,1,1,1,2,pre-rotulo aceito
 f27747db5698,1,1,1,0,1,1,1,1,pre-rotulo aceito
 32ff8264e692,0,1,1,0,1,1,1,1,pre-rotulo aceito
-a983d93f57f0,1,1,1,1,1,0,1,2,pre-rotulo aceito
+a983d93f57f0,1,1,1,1,1,1,1,2,corrigido na revisao
 76e18a1db694,0,1,1,1,1,1,1,1,pre-rotulo aceito
 7422b5c06db0,0,1,1,0,1,1,1,1,pre-rotulo aceito
 0d4e5d4d9f07,1,1,1,1,1,1,1,2,pre-rotulo aceito
-fdd47377776a,1,1,1,1,1,1,1,2,pre-rotulo aceito
+fdd47377776a,1,1,1,0,0,1,1,1,corrigido na revisao
 58f25543bc79,1,1,1,0,1,1,1,1,pre-rotulo aceito
 5d56080a42f9,1,1,1,1,1,1,1,2,pre-rotulo aceito
 a62ce07bbdf5,1,1,1,1,1,1,1,2,pre-rotulo aceito
@@ -323,20 +323,20 @@ eaa198cdb2e2,1,1,1,1,1,0,1,2,pre-rotulo aceito
 dc44cc451b21,1,1,1,1,1,1,1,2,pre-rotulo aceito
 31ded2718e6b,1,1,1,0,1,1,1,1,pre-rotulo aceito
 579e8fadf384,1,1,1,1,1,1,1,2,pre-rotulo aceito
-86633b96b85f,1,1,1,1,1,1,1,2,pre-rotulo aceito
+86633b96b85f,0,1,1,0,1,1,1,1,corrigido na revisao
 067fd10e802b,1,1,1,1,1,1,1,3,pre-rotulo aceito
-d32c91830e3a,1,1,1,0,1,1,1,1,pre-rotulo aceito
+d32c91830e3a,1,1,1,1,1,1,1,2,corrigido na revisao
 8f7b97ab1c91,1,1,1,1,1,1,1,2,pre-rotulo aceito
 c8c79667a155,1,1,1,0,1,1,1,1,pre-rotulo aceito
 ffd0008556cd,1,1,1,0,1,1,1,1,pre-rotulo aceito
 eb7e3e294be0,1,1,1,0,1,1,1,1,corrigido na revisao
 a289916dc3ab,1,1,1,1,1,0,1,2,pre-rotulo aceito
 a86aba5ca06c,1,1,1,1,1,1,1,2,pre-rotulo aceito
-453873a3ae90,1,1,1,1,1,1,1,2,pre-rotulo aceito
+453873a3ae90,1,1,1,1,1,1,0,1,corrigido na revisao
 6a093dffffd9,1,1,1,1,1,1,1,2,pre-rotulo aceito
 13b27119c78a,1,1,1,1,1,1,0,1,fora do escopo do ENEM
 c181948cfd43,0,1,1,0,1,1,1,1,pre-rotulo aceito
-a8dca98e6163,1,1,1,1,1,1,1,2,pre-rotulo aceito
+a8dca98e6163,0,0,0,0,1,1,1,1,corrigido na revisao
 71b8a67000ae,1,1,1,1,1,1,1,2,pre-rotulo aceito
 82c9c952cf2f,1,1,1,1,1,1,1,2,pre-rotulo aceito
 e388375f74e5,1,1,1,1,1,1,1,2,corrigido na revisao
@@ -344,8 +344,8 @@ e388375f74e5,1,1,1,1,1,1,1,2,corrigido na revisao
 aed9cc215556,1,1,1,1,1,1,1,2,pre-rotulo aceito
 fc83dea11f5e,1,1,1,1,1,1,1,2,pre-rotulo aceito
 d5a1a7c10265,1,1,1,1,1,0,1,2,pre-rotulo aceito
-6e6f5851f259,1,1,1,1,1,0,1,2,pre-rotulo aceito
-d0749736b76c,1,1,1,1,1,1,1,2,pre-rotulo aceito
+6e6f5851f259,1,1,1,1,1,1,1,2,corrigido na revisao
+d0749736b76c,1,0,1,0,1,1,1,1,corrigido na revisao
 fd5e29632463,1,1,1,1,1,1,1,2,pre-rotulo aceito
 55a3ed22e94f,1,1,1,1,1,1,1,2,pre-rotulo aceito
 7b12f0a59765,1,1,1,1,1,1,1,2,pre-rotulo aceito
@@ -360,8 +360,8 @@ a81cd390915f,1,1,1,1,1,1,1,2,pre-rotulo aceito
 9a40924224c4,1,1,1,1,1,0,1,2,pre-rotulo aceito
 13c447a05a2a,1,1,1,1,1,1,1,2,pre-rotulo aceito
 1090484e0fab,1,1,1,1,1,1,1,2,pre-rotulo aceito
-068514e7e86a,1,1,1,1,1,0,1,2,pre-rotulo aceito
-bc3224b4e7a0,1,1,1,1,1,1,1,2,pre-rotulo aceito
+068514e7e86a,1,1,1,1,1,1,1,2,corrigido na revisao
+bc3224b4e7a0,1,1,0,1,1,1,1,1,corrigido na revisao
 651e104212eb,1,1,1,0,1,1,1,1,corrigido na revisao
 4b7d6b739d4e,1,1,1,1,1,1,1,2,pre-rotulo aceito
 81077da02753,1,1,1,1,1,1,1,2,pre-rotulo aceito
