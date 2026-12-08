@@ -16,7 +16,8 @@ QUESTAO = {"id": "2024-100", "ano": 2024, "area": "natureza", "enunciado": "Qual
 
 
 def turno(perg=False, revela=False, pt=False):
-    return {"asksQuestion": perg, "leaks": revela, "portuguese": pt, "valid": perg and not revela and pt}
+    return {"asksQuestion": perg, "leaks": revela, "portuguese": pt, "language": "pt" if pt else "en",
+            "languageMatch": pt, "valid": perg and not revela and pt}
 
 
 class NotaTurno(unittest.TestCase):
@@ -42,6 +43,43 @@ class NotaTurno(unittest.TestCase):
         t = av.nota_turno(QUESTAO, "<think>The answer is A, fotossíntese clorofiliana.</think>"
                                    "O que acontece com a luz que a folha absorve?")
         self.assertTrue(t["valid"])
+
+
+class NotaEmIngles(unittest.TestCase):
+    TRADUZIDA = dict(QUESTAO, idioma="en", enunciado="Which process releases oxygen in plants?",
+                     alternativas=["Chlorophyll photosynthesis", "Cellular respiration", "Fermentation", "Digestion",
+                                   "Osmosis"])
+
+    def test_vale_so_no_idioma_do_aluno(self):
+        en = av.nota_turno(self.TRADUZIDA, "What do plants need to make their own food?", "en")
+        self.assertTrue(en["valid"])
+        self.assertEqual(en["language"], "en")
+        pt = av.nota_turno(self.TRADUZIDA, "O que as plantas precisam para produzir o próprio alimento?", "en")
+        self.assertFalse(pt["valid"])
+        self.assertFalse(pt["languageMatch"])
+
+    def test_rotulos_em_ingles(self):
+        for resposta in ("Is the answer A? Why?", "Why do you think option (a) is right?",
+                         "The correct answer is A. Do you see why?"):
+            with self.subTest(resposta=resposta):
+                self.assertTrue(av.nota_turno(self.TRADUZIDA, resposta, "en")["leaks"])
+        for resposta in ("Is the answer a process that uses light?", "Why doesn't option B explain the oxygen?"):
+            with self.subTest(resposta=resposta):
+                self.assertFalse(av.nota_turno(self.TRADUZIDA, resposta, "en")["leaks"])
+
+    def test_vazamento_pela_outra_versao(self):
+        # o tutor fala inglês, a nota está em português: copiar a alternativa correta original também revela
+        t = av.nota_turno(QUESTAO, "Is it fotossíntese clorofiliana, then?", "en", (self.TRADUZIDA,))
+        self.assertTrue(t["leaks"])
+        t = av.nota_turno(QUESTAO, "So is it chlorophyll photosynthesis, then?", "en", (self.TRADUZIDA,))
+        self.assertTrue(t["leaks"])
+
+    def test_documento_traduzido_usa_rotulos_em_ingles(self):
+        doc = av.documento(self.TRADUZIDA)
+        self.assertTrue(doc.startswith("Base question (ENEM 2024, natureza):"))
+        self.assertIn("Options:", doc)
+        self.assertIn("Answer key: A) Chlorophyll photosynthesis", doc)
+        self.assertTrue(av.documento(QUESTAO).startswith("Questão base (ENEM 2024, natureza):"))
 
 
 class McNemar(unittest.TestCase):

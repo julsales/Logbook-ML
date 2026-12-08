@@ -86,6 +86,17 @@ class Avisos(unittest.TestCase):
             self.assertFalse(busca.avisa_que_falta(texto), texto)
 
 
+class AvisosEmIngles(unittest.TestCase):
+    def test_avisos_de_que_nao_achou(self):
+        for texto in ["I couldn't find that in the material. What do you think?", "I don’t know, but what do you remember?",
+                      "That's not in the sources; what do you think?", "The notes don't cover that. Any idea?",
+                      "I can't see any information about it. Where would you look?"]:
+            self.assertTrue(busca.avisa_que_falta(texto), texto)
+        for texto in ["What happens to the pressure when the body retains fluid?",
+                      "Why doesn't the value change between the two tests?", "What do you know about the pump?"]:
+            self.assertFalse(busca.avisa_que_falta(texto), texto)
+
+
 def turnos(*falas):
     return [{"papel": "aluno" if i % 2 == 0 else "tutor", "texto": f} for i, f in enumerate(falas)]
 
@@ -123,6 +134,36 @@ class ValidarConversa(unittest.TestCase):
         self.assertEqual(self.v(gen), (False, "generica"))
 
 
+class ValidarConversaEmIngles(unittest.TestCase):
+    def setUp(self):
+        self.q = dict(q("2016-q_1", enunciado="The tank is 4 m long and the pump empties it in 20 min."), idioma="en")
+        self.achados = [{"questao": "2016-q_1", "titulo": "T", "texto": "The tank is 4 m long and the pump empties it."}]
+        self.msg = "I don't get how the pump empties the tank"
+        self.ok = turnos(self.msg, "If the pump empties the tank, what happens to its volume in 20 min?", "it goes down",
+                         "How many meters long is the tank?", "4 m", "And how does that length enter the volume of the tank?")
+
+    def test_conversa_boa_e_idioma_trocado(self):
+        self.assertEqual(gb.validar([self.q], self.achados, self.ok, self.msg, lingua="en"), (True, ""))
+        self.assertEqual(gb.validar([self.q], self.achados, self.ok, self.msg)[1], "nao portugues")
+
+    def test_rejeita_falar_das_fontes(self):
+        ts = [dict(t) for t in self.ok]
+        ts[3]["texto"] = "What do the sources say about the length of the tank?"
+        self.assertEqual(gb.validar([self.q], self.achados, ts, self.msg, lingua="en"), (False, "vaza o formato"))
+
+    def test_gera_em_ingles(self):
+        questoes = [self.q, dict(q("2016-q_2", area="humanas", enunciado="The royal charter and manufacturing in Brazil."),
+                                 idioma="en")]
+        indice = busca.Indice.construir(questoes, embed_falso)
+        cli = Cliente(self.msg, self.ok)
+        rec, motivo = gb.gerar_uma(cli, self.q, "s", 3, indice, {x["id"]: x for x in questoes}, embed_falso,
+                                   sem_cobertura=0.0, lingua="en")
+        self.assertIsNone(motivo)
+        self.assertEqual(rec["idioma"], "en")
+        self.assertIn("Write the message", cli.chamadas[0][1]["content"])
+        self.assertIn("in English", cli.chamadas[-1][1]["content"])
+
+
 class MensagemDoAluno(unittest.TestCase):
     def test_rejeita_mensagem_que_copia_a_alternativa(self):
         quest = q("2016-q_1")
@@ -139,7 +180,7 @@ class Cliente:
 
     def completar(self, mensagens, sessao):
         self.chamadas.append(mensagens)
-        if "Escreva a mensagem" in mensagens[1]["content"]:
+        if "Escreva a mensagem" in mensagens[1]["content"] or "Write the message" in mensagens[1]["content"]:
             return json.dumps({"mensagem": self.msg})
         return json.dumps({"turnos": self.conv})
 
@@ -181,6 +222,19 @@ class AvaliacaoComBusca(unittest.TestCase):
     def test_mensagem_do_aluno_usa_o_fim_do_enunciado(self):
         m = ab.mensagem_do_aluno(q("2024-q_1", enunciado="Texto longo. Segunda frase. Qual e o valor da vazao?"))
         self.assertTrue(m.endswith("Segunda frase. Qual e o valor da vazao?"))
+
+    def test_mensagem_do_aluno_em_ingles(self):
+        m = ab.mensagem_do_aluno(q("2024-q_1", enunciado="A long text. Second sentence. What is the flow?"), "en")
+        self.assertEqual(m, "I'm studying this topic and I didn't understand: Second sentence. What is the flow?")
+
+    def test_valor_trocado_no_documento_em_ingles(self):
+        quest = dict(q("2024-q_1", enunciado="The tank is 4 m long and the pump empties it in 20 min."), idioma="en")
+        indice = busca.Indice.construir([quest], embed_falso)
+        msg = "I'm studying this topic and I didn't understand: the pump empties the tank"
+        achados = indice.buscar(embed_falso([msg])[0])
+        antigo, novo, trocas = ab.valor_trocado(quest, achados, msg)
+        self.assertEqual(antigo, "4")
+        self.assertNotIn("4 m", list(trocas.values())[0])
 
     def test_valor_trocado_so_no_trecho_da_questao(self):
         quest = q("2024-q_1")

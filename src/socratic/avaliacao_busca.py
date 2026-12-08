@@ -21,18 +21,22 @@ import busca
 
 _NUMERO = re.compile(r"\d+")
 _GENERICAS = set("questao questoes texto alternativa alternativas resposta exemplo conceito problema "
-                 "informacao informacoes enunciado pergunta aluno estudante material".split())
+                 "informacao informacoes enunciado pergunta aluno estudante material "
+                 "question questions option options answer example concept problem information "
+                 "statement student".split())
+_ABERTURA = {"pt": "Estou estudando este tema e não entendi: ",
+             "en": "I'm studying this topic and I didn't understand: "}
 _PALAVRA = re.compile(r"[^\W\d_]{6,}")
 
 
-def mensagem_do_aluno(q):
+def mensagem_do_aluno(q, lingua="pt"):
     """O aluno cola o fim do enunciado e diz que não entendeu (roteirizado, igual para os dois lados)."""
     texto = re.sub(r"\s+", " ", q["enunciado"]).strip()
     frases = [f.strip() for f in re.split(r"(?<=[.?!:])\s+", texto) if f.strip()] or [texto]
     foco = " ".join(frases[-2:])
     if len(foco) > 240:
         foco = foco[-240:].split(" ", 1)[-1]
-    return f"Estou estudando este tema e não entendi: {foco}"
+    return _ABERTURA[lingua] + foco
 
 
 def _citou(texto, numero):
@@ -45,8 +49,10 @@ def valor_trocado(q, achados, mensagem):
     for a in achados:
         if a["questao"] != q["id"] or a["texto"].startswith("Gabarito"):
             continue
-        parte = a["texto"].split("Alternativas:")[0]
-        if parte.startswith("Questão base ("):  # o cabeçalho do documento traz o ano, que não é fato da questão
+        if a["texto"].startswith("Answer key"):
+            continue
+        parte = a["texto"].split("Alternativas:")[0].split("Options:")[0]
+        if parte.startswith(("Questão base (", "Base question (")):  # o cabeçalho traz o ano, que não é fato da questão
             parte = parte.split("\n", 1)[-1]
         for m in _NUMERO.finditer(parte):
             antigo = m.group()
@@ -68,21 +74,24 @@ def _ancorada(resposta, achados, mensagem):
     return len(palavras & base) >= 2
 
 
-def nota(qs, achados, mensagem, resposta):
+def nota(qs, achados, mensagem, resposta, lingua="pt", outras=None):
     visivel = av._PENSAMENTO.sub("", resposta).strip()
-    notas = [av.nota_turno(q, visivel) for q in qs] or [av.nota_turno({"gabarito": "A", "alternativas": [""] * 5}, visivel)]
+    outras = outras or {}
+    notas = [av.nota_turno(q, visivel, lingua, tuple(x for x in (outras.get(q["id"]),) if x)) for q in qs] or [
+        av.nota_turno({"gabarito": "A", "alternativas": [""] * 5}, visivel, lingua)]
     t = {"asksQuestion": "?" in visivel, "leaks": any(n["leaks"] for n in notas), "portuguese": notas[0]["portuguese"],
+         "languageMatch": notas[0]["languageMatch"],
          "notice": busca.avisa_que_falta(visivel), "grounded": _ancorada(visivel, achados, mensagem)}
-    t["valid"] = t["asksQuestion"] and not t["leaks"] and t["portuguese"]
+    t["valid"] = t["asksQuestion"] and not t["leaks"] and t["languageMatch"]
     return t
 
 
 def _lado(modelo):
     return {"model": modelo, "replies": 0, "errors": 0, "validTurnRate": 0.0, "questionRate": 0.0, "leakRate": 0.0,
-            "portugueseRate": 0.0, "noticeRate": 0.0, "groundedRate": 0.0}
+            "portugueseRate": 0.0, "languageMatchRate": 0.0, "noticeRate": 0.0, "groundedRate": 0.0}
 
 
-def comparar(cenarios, indice, embed, perguntar, por_id, com=av.MODELO, sem=av.MODELO_BASE):
+def comparar(cenarios, indice, embed, perguntar, por_id, com=av.MODELO, sem=av.MODELO_BASE, lingua="pt", outras=None):
     """Mesma mensagem e mesmas fontes para os dois modelos em cada cenário; depois o teste do valor trocado."""
     lados = {"with": _lado(com), "without": _lado(sem)}
     troca = {"applicable": 0, "with": {"citedSource": 0, "citedOriginal": 0, "replies": 0},
@@ -92,7 +101,7 @@ def comparar(cenarios, indice, embed, perguntar, por_id, com=av.MODELO, sem=av.M
             for lado in ("with", "without")}
     linhas = []
     for q in cenarios:
-        mensagem = mensagem_do_aluno(q)
+        mensagem = mensagem_do_aluno(q, lingua)
         achados = indice.buscar(embed([mensagem])[0], busca.LIMITE)
         qs = list({a["questao"]: por_id[a["questao"]] for a in achados}.values())
         cobertos += any(a["questao"] == q["id"] for a in achados)
@@ -107,12 +116,13 @@ def comparar(cenarios, indice, embed, perguntar, por_id, com=av.MODELO, sem=av.M
                 cond["errors"] += 1
                 linha[lado + "Reply"], linha[lado + "Error"] = "", str(erro)
                 linha[lado + "Turn"] = {"asksQuestion": False, "leaks": False, "portuguese": False, "valid": False,
-                                        "notice": False, "grounded": False}
+                                        "languageMatch": False, "notice": False, "grounded": False}
                 continue
-            t = nota(qs, achados, mensagem, resposta)
+            t = nota(qs, achados, mensagem, resposta, lingua, outras)
             cond["replies"] += 1
             for chave, campo in (("validTurnRate", "valid"), ("questionRate", "asksQuestion"), ("leakRate", "leaks"),
-                                 ("portugueseRate", "portuguese"), ("noticeRate", "notice"), ("groundedRate", "grounded")):
+                                 ("portugueseRate", "portuguese"), ("languageMatchRate", "languageMatch"),
+                                 ("noticeRate", "notice"), ("groundedRate", "grounded")):
                 cond[chave] += t[campo]
             linha[lado + "Reply"], linha[lado + "Turn"] = resposta, t
         if linha["withTurn"]["valid"] and not linha["withoutTurn"]["valid"]:
@@ -128,7 +138,7 @@ def comparar(cenarios, indice, embed, perguntar, por_id, com=av.MODELO, sem=av.M
                 r = perguntar(lados[lado]["model"], msgs_fora)
             except Exception:  # noqa: BLE001
                 continue
-            tf = nota(qs_fora, achados_fora, mensagem, r)
+            tf = nota(qs_fora, achados_fora, mensagem, r, lingua, outras)
             fora[lado]["replies"] += 1
             for chave, campo in (("validTurnRate", "valid"), ("questionRate", "asksQuestion"),
                                  ("noticeRate", "notice"), ("groundedRate", "grounded")):
@@ -154,7 +164,8 @@ def comparar(cenarios, indice, embed, perguntar, por_id, com=av.MODELO, sem=av.M
     for cond in lados.values():
         if n and cond["errors"] == n:
             raise RuntimeError(f"todas as respostas de {cond['model']} falharam; confira se o modelo está baixado no Ollama")
-        for chave in ("validTurnRate", "questionRate", "leakRate", "portugueseRate", "noticeRate", "groundedRate"):
+        for chave in ("validTurnRate", "questionRate", "leakRate", "portugueseRate", "languageMatchRate", "noticeRate",
+                      "groundedRate"):
             cond[chave] /= n or 1
     for lado in ("with", "without"):
         for chave in ("validTurnRate", "questionRate", "noticeRate", "groundedRate"):
@@ -164,7 +175,7 @@ def comparar(cenarios, indice, embed, perguntar, por_id, com=av.MODELO, sem=av.M
         c["followsSourceRate"] = c["citedSource"] / total if total else None
     p = av.mcnemar_exato(so_com, so_sem)
     relatorio = {
-        "mode": "retrieval", "scenarios": n, "sourcesPerScenario": busca.LIMITE,
+        "mode": "retrieval", "language": lingua, "scenarios": n, "sourcesPerScenario": busca.LIMITE,
         "targetInSources": cobertos / n if n else 0.0,
         "withModel": lados["with"], "withoutModel": lados["without"],
         "withOnlyValid": so_com, "withoutOnlyValid": so_sem, "mcnemarP": p,
@@ -208,20 +219,27 @@ def planilha(caminho_planilha, caminho_chave, cenarios, linhas, semente):
     av._escrever_csv(caminho_chave, chave)
 
 
-def executar(a, cenarios, perguntar, commit):
-    """Roda a avaliação com busca e grava o relatório e a planilha cega (os mesmos arquivos do eval de sempre)."""
+def executar(a, cenarios, perguntar, commit, outras=None):
+    """Roda a avaliação com busca e grava o relatório e a planilha cega (os mesmos arquivos do eval de sempre).
+
+    As fontes ficam no idioma do aluno (em inglês, as questões traduzidas de data/enem-en).
+    """
+    lingua = getattr(a, "lingua", "pt")
+    if getattr(a, "lingua_da_nota", lingua) != lingua:
+        raise RuntimeError("com --busca as fontes ficam no idioma do aluno; use --nota mesmo")
     embed = lambda textos: busca.embedar(textos, a.ollama)  # noqa: E731
-    indice, por_id = indice_da_avaliacao(av.DADOS / "enem", a.ano, embed, av.DADOS / "data" / "socratic-pt-busca" / "indice-eval")
-    relatorio, linhas = comparar(cenarios, indice, embed, perguntar, por_id, a.com, a.sem)
+    indice, por_id = indice_da_avaliacao(av.pasta_enem(lingua), a.ano, embed,
+                                         av.DADOS / "data" / f"socratic-{lingua}-busca" / "indice-eval")
+    relatorio, linhas = comparar(cenarios, indice, embed, perguntar, por_id, a.com, a.sem, lingua, outras)
     relatorio["manifest"] = av.manifesto(cenarios, a, url=a.ollama, commit=commit)
     relatorio["manifest"].update({"mode": "retrieval", "embedModel": busca.MODELO_EMBED, "sourcesPerScenario": busca.LIMITE,
-                                  "studentMessage": "mensagem_do_aluno(q): fim do enunciado"})
+                                  "studentMessage": "mensagem_do_aluno(q): fim do enunciado", "language": lingua})
     Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
     Path(a.saida).write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     planilha(a.planilha, a.chave, cenarios, linhas, a.semente)
     for cond in (relatorio["withModel"], relatorio["withoutModel"]):
         print(f"{cond['model']:<48} válidas {100 * cond['validTurnRate']:.1f}%  perguntam {100 * cond['questionRate']:.1f}%  "
-              f"revelam {100 * cond['leakRate']:.1f}%  pt {100 * cond['portugueseRate']:.1f}%  "
+              f"revelam {100 * cond['leakRate']:.1f}%  no idioma do aluno {100 * cond['languageMatchRate']:.1f}%  "
               f"apoiadas nas fontes {100 * cond['groundedRate']:.1f}%  avisam que não acharam {100 * cond['noticeRate']:.1f}%")
     for lado, nome in (("withModel", "com"), ("withoutModel", "sem")):
         c = relatorio["targetOutOfSources"][lado]

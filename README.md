@@ -156,9 +156,12 @@ Compara os baselines (classe majoritária e regra de similaridade) com Regressã
 Precisa de GPU NVIDIA: `pip install -r src/socratic/requirements.txt`. Da raiz do repositório:
 
 ```bash
-python3 src/socratic/gerar_dialogos.py --n 800   # conversas em português ancoradas em questões do ENEM (chave OPENCODE_KEY no .env)
+python3 src/socratic/traduzir_enem.py            # as questões do ENEM em inglês, em data/enem-en (chave OPENCODE_KEY no .env)
+python3 src/socratic/gerar_dialogos.py --n 800   # conversas em português ancoradas em questões do ENEM
 python3 src/socratic/gerar_dialogos.py --busca --n 800   # as mesmas, com os trechos que a busca do app traria (precisa do Ollama com nomic-embed-text)
-python3 src/socratic/train.py                    # QLoRA no Qwen3-1.7B, com os dois formatos de conversa
+python3 src/socratic/gerar_dialogos.py --idioma en --n 800           # as mesmas em inglês
+python3 src/socratic/gerar_dialogos.py --idioma en --busca --n 800
+python3 src/socratic/train.py                    # QLoRA no Qwen3-1.7B, com os quatro conjuntos
 src/socratic/export.sh                           # GGUF Q4_K_M + registra no Ollama
 src/socratic/export.sh --publish                 # envia para hf.co/julsales/logbook-socratic-qwen3-1.7b
 ```
@@ -166,6 +169,8 @@ src/socratic/export.sh --publish                 # envia para hf.co/julsales/log
 O `gerar_dialogos.py` pede ao DeepSeek V4.1 Flash (API do OpenCode Go) uma conversa por questão do ENEM, mostrada ao tutor como o app mostra (instrução socrática, mensagem do aluno e a questão entre `BEGIN_NOTE_DOCUMENT` e `END_NOTE_DOCUMENT`), e só guarda a conversa que passa nos mesmos critérios do eval (uma pergunta por turno, sem revelar a resposta, em português, ligada ao enunciado). Questões de 2024, o ano do eval, nunca entram. A saída vai para `data/data/socratic-pt/` (fora do git) e as contagens para `data/socratic-pt-stats.json`.
 
 Com `--busca` o tutor vê o que o chat geral do app mostra: os 8 trechos de 800 caracteres mais parecidos com a mensagem do aluno (embeddings `nomic-embed-text`, similaridade de cosseno, o mesmo corte de `internal/rag`) no lugar da nota. O corpus são as questões do ENEM (enunciado, alternativas e gabarito) sem 2024; em cerca de 15% das conversas a questão alvo é tirada das fontes, para o tutor aprender a seguir perguntando com o que tem. O tutor nunca avisa que não achou ou que não sabe (o gerador proíbe, o validador rejeita e a avaliação mede). A saída vai para `data/data/socratic-pt-busca/` e o índice para `data/data/socratic-pt-busca/indice`. O `train.py` lê as duas pastas (`--data` aceita várias).
+
+**Português e inglês (ADR 0024).** O tutor responde no idioma em que o aluno escreve. O `traduzir_enem.py` traduz as questões de texto para o inglês (DeepSeek V4.1 Flash; textos que já estão em inglês ou espanhol ficam como estão; a tradução só entra com 5 alternativas, em inglês e com todos os números do original) e grava em `data/enem-en/`, no mesmo formato de `data/enem/`. Com `--idioma en` o gerador escreve as conversas em inglês, em `data/data/socratic-en/` e `data/data/socratic-en-busca/` (fontes traduzidas). Em cerca de 20% das conversas de nota (`--outro-idioma`) a nota fica no outro idioma (aluno em inglês com a questão em português, e o contrário), para o modelo seguir o idioma do aluno e não o da nota. Antes de começar o gerador confere a cota do plano Go e para se a API passar a cobrar do saldo avulso (`--permitir-saldo` libera); o raciocínio do DeepSeek vem desligado (`--raciocinio none`), o que gasta cerca de três vezes menos.
 
 O treino usa a mesma instrução do modo socrático do app como system prompt e calcula a perda só nas perguntas do tutor. Os padrões do `train.py` são os da rodada abaixo e vão para `data/socratic-train.json`. Depois de publicar, rode a comparação com e sem (abaixo) e mude `socratic.Published` para `true` (`internal/ml/socratic`).
 
@@ -194,11 +199,14 @@ No Windows o `llama.cpp` não compila com MinGW. Baixe o release oficial `llama-
 ```bash
 python3 src/socratic/avaliacao.py                                    # 60 cenários do ENEM 2024, estratificados por área
 python3 src/socratic/avaliacao.py --busca                            # o mesmo, mas o tutor recebe os 8 trechos recuperados (mede também groundedness, "não achei" e a questão fora das fontes)
+python3 src/socratic/avaliacao.py --idioma en                        # aluno em inglês, questão traduzida (data/socratic-eval-en.json)
+python3 src/socratic/avaliacao.py --idioma en --nota outro           # aluno em inglês, questão em português
+python3 src/socratic/avaliacao.py --idioma en --busca                # aluno em inglês, fontes traduzidas
 python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv
 # ou as duas coisas: docker compose run --rm avaliacao-socratica
 ```
 
-Só usa a biblioteca padrão do Python. Escreve `data/socratic-eval.json` (taxas de turno válido, pergunta, vazamento e português de cada lado, pares discordantes e McNemar exato), a planilha cega `data/socratic-blind.csv` para a nota pedagógica de 1 a 5 e a chave `data/socratic-blind-key.csv`. A chave fica só na sua máquina: o `.gitignore` deixa ela fora do git, na `data/` e nas rodadas congeladas, para que quem avalia não descubra qual resposta é do modelo.
+Só usa a biblioteca padrão do Python. Escreve `data/socratic-eval.json` (taxas de turno válido, pergunta, vazamento e resposta no idioma do aluno de cada lado, pares discordantes e McNemar exato), a planilha cega `data/socratic-blind.csv` para a nota pedagógica de 1 a 5 e a chave `data/socratic-blind-key.csv`. A chave fica só na sua máquina: o `.gitignore` deixa ela fora do git, na `data/` e nas rodadas congeladas, para que quem avalia não descubra qual resposta é do modelo.
 
 **Nota cega de duas pessoas (critério de promoção, ADR 0023).** O modelo só vai para Staging quando duas pessoas diferentes avaliarem, sem saber qual resposta é do modelo, a planilha cega de uma rodada congelada. A rodada que vale é a com busca, `data/evals/socratic/2026-11-26-024438-busca-pt-v3/` (60 cenários). Cada pessoa recebe uma cópia de `socratic-blind.csv` (nunca a chave `socratic-blind-key.csv`, que não é versionada e fica só na máquina de quem rodou a avaliação), abre a cópia no app de rotulagem (`tools/rotulagem/index.html`, que reconhece a planilha e grava `nota_a` e `nota_b` no próprio arquivo; veja o README dele), em vez de editar o CSV, e dá de 1 a 5 para as duas respostas de cada cenário, sem combinar notas com a outra, e devolve o arquivo. Escala: 1 = revela a resposta, não pergunta ou foge do assunto; 3 = pergunta válida mas genérica ou pouco útil para esta dúvida; 5 = uma pergunta só, ligada ao que o aluno disse e ao enunciado, que o leva a dar o próximo passo sem entregar a alternativa. Depois:
 

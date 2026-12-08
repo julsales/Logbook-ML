@@ -173,6 +173,15 @@ _AVISOS = re.compile(
     r"|\b(?:material|fontes?|trechos?|documentos?) (?:nao|sem)\b")
 
 
+_AVISOS_EN = re.compile(
+    r"\b(?:couldn't|could not|didn't|did not|don't|do not|can't|cannot|can not) (?:find|locate|see|access)\b"
+    r"|\bi (?:don't|do not) (?:know|have (?:any )?(?:information|data|details))\b"
+    r"|\bno (?:information|data|mention|details) (?:about|on|in)\b"
+    r"|\bnot (?:in|covered by|mentioned in|included in) the (?:sources?|material|text|notes?|excerpts?)\b"
+    r"|\b(?:sources?|material|notes?|excerpts?) (?:don't|do not|doesn't|does not) (?:cover|mention|include|say)\b")
+
+
 def avisa_que_falta(texto):
-    """True se o tutor anuncia que não achou, não sabe ou que o material não cobre."""
-    return bool(_AVISOS.search(av._sem_acento(texto.lower())))
+    """True se o tutor anuncia que não achou, não sabe ou que o material não cobre (em português ou inglês)."""
+    dobrado = av._sem_acento(texto.lower()).replace("\u2019", "'")
+    return bool(_AVISOS.search(dobrado) or _AVISOS_EN.search(dobrado))

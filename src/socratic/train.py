@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ajuste QLoRA do Qwen3-1.7B nas conversas socráticas em português (RF09).
+"""Ajuste QLoRA do Qwen3-1.7B nas conversas socráticas em português e inglês (RF09).
 
 Precisa de GPU NVIDIA; com os padrões abaixo o pico é de ~2,7 GB de VRAM (cabe em 6 GB).
 Uso (da raiz do repositório, depois do gerar_dialogos.py):
@@ -31,7 +31,8 @@ def to_prompt_completion(conversations):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--data", nargs="+", default=["data/data/socratic-pt", "data/data/socratic-pt-busca"],
+    p.add_argument("--data", nargs="+", default=["data/data/socratic-pt", "data/data/socratic-pt-busca",
+                                                 "data/data/socratic-en", "data/data/socratic-en-busca"],
                    help="pastas com train.jsonl e validation.jsonl; as conversas de todas entram juntas")
     p.add_argument("--out", default="data/model/socratic/adapter")
     p.add_argument("--report", default="data/socratic-train.json")

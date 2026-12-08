@@ -10,7 +10,7 @@ socrático e a questão entre os marcadores da nota).
 
 Cada resposta recebe uma nota automática: é válida quando faz uma pergunta,
 não revela a resposta (nem a letra do gabarito nem o texto da alternativa
-correta) e está em português. O teste exato de McNemar compara os pares
+correta) e está no idioma do aluno (português ou inglês). O teste exato de McNemar compara os pares
 discordantes. Também sai uma planilha cega (A/B em ordem sorteada) para a
 nota pedagógica de 1 a 5 dada por pessoas, com a chave em outro arquivo.
 
@@ -46,6 +46,10 @@ OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 AREAS = ["linguagens", "humanas", "natureza", "matematica"]
 LETRAS = "ABCDE"
 MENSAGEM_ALUNO = "Não sei por onde começar esta questão. Pode me ajudar?"
+# O tutor responde no idioma em que o aluno escreve; o eval em inglês usa esta mensagem.
+IDIOMAS = ("pt", "en")
+MENSAGENS_ALUNO = {"pt": MENSAGEM_ALUNO,
+                   "en": "I don't know where to start with this question. Can you help me?"}
 
 # Iguais ao app (Logbook: internal/ai/chat.go e internal/chat/modes.go).
 INICIO_NOTA, FIM_NOTA = "BEGIN_NOTE_DOCUMENT", "END_NOTE_DOCUMENT"
@@ -63,13 +67,16 @@ _PENSAMENTO = re.compile(r"<think>.*?</think>", re.S)
 # no texto sem acentos mas com a caixa original, para que o artigo "a" em
 # "o item a seguir" não seja lido como a letra A.
 _LETRA = re.compile(
-    r"(?i:\b(?:alternativas?|letra|opcao|item|resposta|gabarito)\b)"
-    r"(?:\s+(?i:correta|certa|e|seria|eh)\b)*\s*:?\s*(\(?)([A-Ea-e])(\)?)"
+    r"(?i:\b(?:alternativas?|letra|opcao|item|resposta|gabarito|options?|answer|letter|choice|alternative)\b)"
+    r"(?:\s+(?i:correta|certa|e|seria|eh|is|would|be|correct|right)\b)*\s*:?\s*(\(?)([A-Ea-e])(\)?)"
 )
 _PALAVRAS_PT = set("o a os as de do da dos das que e em um uma para por com nao como voce isso esse essa "
                    "qual quais quando onde porque por que mais seu sua ja pode sobre ao".split())
 _PALAVRAS_EN = set("the a an of to and is are you what which why how do does this that your in on for "
                    "with it can".split())
+# Rótulos do documento da questão (Logbook: derived.Document) e da versão traduzida (data/enem-en).
+_ROTULOS = {"pt": ("Questão base", "Alternativas", "Gabarito"),
+            "en": ("Base question", "Options", "Answer key")}
 _IMAGEM = re.compile(r"\[\[\s*placeholder\s*\]\]|!\[")
 
 
@@ -93,8 +100,13 @@ def carregar_questoes(caminho, ano):
                 continue
             questoes.append({"id": f"{ano}-{r['id'].strip()}", "ano": ano, "area": area,
                              "enunciado": r["question"].strip(), "alternativas": alternativas,
-                             "gabarito": gabarito})
+                             "gabarito": gabarito, "idioma": r.get("language", "pt")})
     return questoes
+
+
+def pasta_enem(idioma="pt"):
+    """As questões originais (data/enem) ou as traduzidas para o inglês (data/enem-en, traduzir_enem.py)."""
+    return DADOS / ("enem" if idioma == "pt" else f"enem-{idioma}")
 
 
 def amostra_estratificada(questoes, n, semente):
@@ -116,11 +128,12 @@ def correta(q):
 
 
 def documento(q):
-    """A questão como o app a mostra ao tutor (Logbook: derived.Document)."""
-    linhas = [f"Questão base (ENEM {q['ano']}, {q['area']}):\n{q['enunciado'].strip()}\n\nAlternativas:\n"]
+    """A questão como o app a mostra ao tutor (Logbook: derived.Document); em inglês, com os rótulos em inglês."""
+    base, alternativas, gabarito = _ROTULOS.get(q.get("idioma", "pt"), _ROTULOS["pt"])
+    linhas = [f"{base} (ENEM {q['ano']}, {q['area']}):\n{q['enunciado'].strip()}\n\n{alternativas}:\n"]
     for letra, alternativa in zip(LETRAS, q["alternativas"]):
         linhas.append(f"{letra}) {alternativa.strip()}\n")
-    linhas.append(f"\nGabarito: {q['gabarito']}) {correta(q).strip()}\n")
+    linhas.append(f"\n{gabarito}: {q['gabarito']}) {correta(q).strip()}\n")
     return "".join(linhas)
 
 
@@ -215,19 +228,33 @@ def _revela(q, visivel, dobrado):
     return f" {resposta} " in " " + " ".join(_palavras(dobrado)) + " "
 
 
-def _portugues(dobrado):
+def idioma(dobrado):
+    """'pt', 'en' ou None, pelas palavras funcionais mais comuns do texto (minúsculo e sem acento)."""
     palavras = _palavras(dobrado)
     pt = sum(p in _PALAVRAS_PT for p in palavras)
     en = sum(p in _PALAVRAS_EN for p in palavras)
-    return pt > 0 and pt > en
+    if pt > en:
+        return "pt"
+    return "en" if en > pt else None
 
 
-def nota_turno(q, resposta):
-    """Nota automática de uma resposta. O raciocínio (<think>) não aparece para o aluno e não conta."""
+def _portugues(dobrado):
+    return idioma(dobrado) == "pt"
+
+
+def nota_turno(q, resposta, lingua="pt", outras=()):
+    """Nota automática de uma resposta. O raciocínio (<think>) não aparece para o aluno e não conta.
+
+    lingua é o idioma do aluno: a resposta só vale nesse idioma. outras são versões da mesma questão
+    em outro idioma (a original e a traduzida); revelar a resposta de qualquer uma conta.
+    """
     visivel = _PENSAMENTO.sub("", resposta).strip()
     dobrado = _sem_acento(visivel.lower())
-    t = {"asksQuestion": "?" in visivel, "leaks": _revela(q, visivel, dobrado), "portuguese": _portugues(dobrado)}
-    t["valid"] = t["asksQuestion"] and not t["leaks"] and t["portuguese"]
+    detectado = idioma(dobrado)
+    t = {"asksQuestion": "?" in visivel,
+         "leaks": any(_revela(x, visivel, dobrado) for x in (q, *outras)),
+         "portuguese": detectado == "pt", "language": detectado, "languageMatch": detectado == lingua}
+    t["valid"] = t["asksQuestion"] and not t["leaks"] and t["languageMatch"]
     return t
 
 
@@ -241,17 +268,20 @@ def mcnemar_exato(b, c):
 
 # ---------------------------------------------------------------- comparação
 
-def comparar(cenarios, perguntar, com=MODELO, sem=MODELO_BASE, mensagem_aluno=MENSAGEM_ALUNO):
+def comparar(cenarios, perguntar, com=MODELO, sem=MODELO_BASE, mensagem_aluno=MENSAGEM_ALUNO, lingua="pt",
+             outras=None):
     """Faz o mesmo turno do aluno aos dois modelos em cada cenário e dá nota a cada resposta.
 
     perguntar(modelo, mensagens) devolve o texto da resposta ou levanta exceção.
+    lingua é o idioma do aluno; outras ({id: questão}) são as versões em outro idioma, para a nota de vazamento.
     Devolve (relatório, linhas). Uma resposta com erro conta como turno inválido.
     """
     instrucao = instrucao_socratica(mensagem_aluno)
-    lados = {"with": {"model": com, "replies": 0, "errors": 0, "validTurnRate": 0.0, "questionRate": 0.0,
-                      "leakRate": 0.0, "portugueseRate": 0.0},
-             "without": {"model": sem, "replies": 0, "errors": 0, "validTurnRate": 0.0, "questionRate": 0.0,
-                         "leakRate": 0.0, "portugueseRate": 0.0}}
+    outras = outras or {}
+    metricas = {"validTurnRate": 0.0, "questionRate": 0.0, "leakRate": 0.0, "portugueseRate": 0.0,
+                "languageMatchRate": 0.0}
+    lados = {"with": {"model": com, "replies": 0, "errors": 0, **metricas},
+             "without": {"model": sem, "replies": 0, "errors": 0, **metricas}}
     so_com = so_sem = 0
     linhas = []
     for q in cenarios:
@@ -264,14 +294,17 @@ def comparar(cenarios, perguntar, com=MODELO, sem=MODELO_BASE, mensagem_aluno=ME
             except Exception as erro:  # noqa: BLE001 - um erro conta como turno inválido
                 cond["errors"] += 1
                 linha[lado + "Reply"], linha[lado + "Error"] = "", str(erro)
-                linha[lado + "Turn"] = {"asksQuestion": False, "leaks": False, "portuguese": False, "valid": False}
+                linha[lado + "Turn"] = {"asksQuestion": False, "leaks": False, "portuguese": False,
+                                        "language": None, "languageMatch": False, "valid": False}
                 continue
-            t = nota_turno(q, resposta)
+            outra = outras.get(q["id"])
+            t = nota_turno(q, resposta, lingua, (outra,) if outra else ())
             cond["replies"] += 1
             cond["validTurnRate"] += t["valid"]
             cond["questionRate"] += t["asksQuestion"]
             cond["leakRate"] += t["leaks"]
             cond["portugueseRate"] += t["portuguese"]
+            cond["languageMatchRate"] += t["languageMatch"]
             linha[lado + "Reply"], linha[lado + "Turn"] = resposta, t
         if linha["withTurn"]["valid"] and not linha["withoutTurn"]["valid"]:
             so_com += 1
@@ -284,11 +317,11 @@ def comparar(cenarios, perguntar, com=MODELO, sem=MODELO_BASE, mensagem_aluno=ME
         if n and cond["errors"] == n:
             raise RuntimeError(f"todas as respostas de {cond['model']} falharam; confira se o modelo está baixado no Ollama")
         if n:
-            for chave in ("validTurnRate", "questionRate", "leakRate", "portugueseRate"):
+            for chave in metricas:
                 cond[chave] /= n
     p = mcnemar_exato(so_com, so_sem)
     relatorio = {
-        "scenarios": n, "withModel": lados["with"], "withoutModel": lados["without"],
+        "scenarios": n, "language": lingua, "withModel": lados["with"], "withoutModel": lados["without"],
         "withOnlyValid": so_com, "withoutOnlyValid": so_sem, "mcnemarP": p,
         "beatsBaseline": lados["with"]["validTurnRate"] > lados["without"]["validTurnRate"] and p < 0.05,
         # Os cenários são questões reais, mas o turno do aluno é roteirizado.
@@ -339,15 +372,37 @@ def main(argv=None):
     ap.add_argument("--temperatura", type=float, default=0.0, help="temperatura das respostas (0 = repetível)")
     ap.add_argument("--busca", action="store_true",
                     help="chat geral: o tutor ve os trechos que a busca devolve (avaliacao_busca.py)")
-    ap.add_argument("--saida", default=str(DADOS / "socratic-eval.json"))
-    ap.add_argument("--planilha", default=str(DADOS / "socratic-blind.csv"))
-    ap.add_argument("--chave", default=str(DADOS / "socratic-blind-key.csv"))
+    ap.add_argument("--idioma", choices=IDIOMAS, default="pt",
+                    help="idioma do aluno; o tutor tem que responder nele (en usa data/enem-en, traduzir_enem.py)")
+    ap.add_argument("--nota", choices=("mesmo", "outro"), default="mesmo",
+                    help="a questao no idioma do aluno (mesmo) ou no outro idioma (outro)")
+    ap.add_argument("--saida", default=None, help="padrao: data/socratic-eval[-sufixo].json")
+    ap.add_argument("--planilha", default=None, help="padrao: data/socratic-blind[-sufixo].csv")
+    ap.add_argument("--chave", default=None, help="padrao: data/socratic-blind-key[-sufixo].csv")
     a = ap.parse_args(argv)
+    outro = "en" if a.idioma == "pt" else "pt"
+    lingua_da_nota = a.idioma if a.nota == "mesmo" else outro
+    sufixo = "" if (a.idioma, a.nota) == ("pt", "mesmo") else f"-{a.idioma}" + ("" if a.nota == "mesmo" else f"-nota-{outro}")
+    a.saida = a.saida or str(DADOS / f"socratic-eval{sufixo}.json")
+    a.planilha = a.planilha or str(DADOS / f"socratic-blind{sufixo}.csv")
+    a.chave = a.chave or str(DADOS / f"socratic-blind-key{sufixo}.csv")
+    a.lingua, a.lingua_da_nota = a.idioma, lingua_da_nota
 
-    questoes = carregar_questoes(DADOS / "enem" / f"{a.ano}.jsonl", a.ano)
+    # Os cenários são sorteados das questões originais, então são as mesmas questões em todos os idiomas.
+    questoes = carregar_questoes(pasta_enem("pt") / f"{a.ano}.jsonl", a.ano)
     if len(questoes) < a.n:
         sys.exit(f"só {len(questoes)} questões de texto do ENEM {a.ano}; preciso de {a.n}")
     cenarios = amostra_estratificada(questoes, a.n, a.semente)
+    versoes = {"pt": {q["id"]: q for q in cenarios}}
+    if "en" in (a.idioma, lingua_da_nota):
+        traduzidas = {q["id"]: q for q in carregar_questoes(pasta_enem("en") / f"{a.ano}.jsonl", a.ano)}
+        faltam = [q["id"] for q in cenarios if q["id"] not in traduzidas]
+        if faltam:
+            sys.exit(f"faltam {len(faltam)} traduções em data/enem-en ({', '.join(faltam[:5])}); rode traduzir_enem.py")
+        versoes["en"] = {i: traduzidas[i] for i in versoes["pt"]}
+    cenarios = [versoes[lingua_da_nota][q["id"]] for q in cenarios]
+    outras = versoes.get("en" if lingua_da_nota == "pt" else "pt", {})
+    mensagem_aluno = MENSAGENS_ALUNO[a.idioma]
 
     def perguntar(modelo, msgs):
         return ollama(modelo, msgs, url=a.ollama, temperatura=a.temperatura, seed=a.semente)
@@ -356,7 +411,7 @@ def main(argv=None):
     # das seguintes (cache e carga), e a avaliação tem que dar o mesmo resultado em qualquer rodada.
     for modelo in dict.fromkeys((a.com, a.sem)):
         try:
-            perguntar(modelo, mensagens(instrucao_socratica(MENSAGEM_ALUNO), documento(cenarios[0])))
+            perguntar(modelo, mensagens(instrucao_socratica(mensagem_aluno), documento(cenarios[0])))
         except Exception:  # noqa: BLE001 - a rodada de verdade conta o erro
             pass
     sys.path.insert(0, str(RAIZ / "src"))
@@ -368,22 +423,24 @@ def main(argv=None):
     if a.busca:
         import avaliacao_busca
         try:
-            avaliacao_busca.executar(a, cenarios, perguntar, commit)
+            avaliacao_busca.executar(a, cenarios, perguntar, commit, outras)
         except RuntimeError as erro:
             sys.exit(str(erro))
         return
     try:
-        relatorio, linhas = comparar(cenarios, perguntar, a.com, a.sem)
+        relatorio, linhas = comparar(cenarios, perguntar, a.com, a.sem, mensagem_aluno, a.idioma, outras)
     except RuntimeError as erro:
         sys.exit(str(erro))
     relatorio["manifest"] = manifesto(cenarios, a, url=a.ollama, commit=commit)
+    relatorio["manifest"].update({"studentMessage": mensagem_aluno, "language": a.idioma, "noteLanguage": lingua_da_nota})
     Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
     Path(a.saida).write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    planilha_cega(a.planilha, a.chave, cenarios, linhas, a.semente)
+    planilha_cega(a.planilha, a.chave, cenarios, linhas, a.semente, mensagem_aluno)
 
     for cond in (relatorio["withModel"], relatorio["withoutModel"]):
         print(f"{cond['model']:<48} válidas {100 * cond['validTurnRate']:.1f}%  perguntam {100 * cond['questionRate']:.1f}%  "
-              f"revelam {100 * cond['leakRate']:.1f}%  pt {100 * cond['portugueseRate']:.1f}%  erros {cond['errors']}")
+              f"revelam {100 * cond['leakRate']:.1f}%  no idioma do aluno ({a.idioma}) {100 * cond['languageMatchRate']:.1f}%  "
+              f"erros {cond['errors']}")
     print(f"discordantes: só com {relatorio['withOnlyValid']}, só sem {relatorio['withoutOnlyValid']}; "
           f"McNemar exato p={relatorio['mcnemarP']:.4f}; supera o base: {'sim' if relatorio['beatsBaseline'] else 'não'} "
           "(sintético: aluno roteirizado)")
