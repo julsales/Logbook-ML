@@ -6,7 +6,7 @@ Os dois modelos são o **modelo ENEM** (classificador `questao_valida`, que tira
 
 ## Projeto
 
-**Solução:** <!-- FALTA: nome da solução --> **[PREENCHER]**
+**Solução:** Logbook, ambiente pessoal de aprendizagem local-first com inteligência artificial local.
 
 **Site do projeto (Google Sites):** <!-- FALTA: link do Google Sites --> **[PREENCHER]**
 
@@ -14,11 +14,15 @@ Os dois modelos são o **modelo ENEM** (classificador `questao_valida`, que tira
 
 | Nome completo | Usuário do GitHub |
 | --- | --- |
-| <!-- FALTA: nome completo do membro, uma linha por membro --> **[PREENCHER]** | <!-- FALTA: @ do GitHub do membro --> **[PREENCHER]** |
+| Júlia Sales Novais | [@julsales](https://github.com/julsales) |
+| João Henrique <!-- conferir o sobrenome --> | [@jhrvo0](https://github.com/jhrvo0) |
+| Luiz Felipe Andreto Nogueira | [@luizfnogueira](https://github.com/luizfnogueira) |
+| Thiago Costa Queiroz | [@tempzz7](https://github.com/tempzz7) |
+| Vinícius Ventura | [@vinivent](https://github.com/vinivent) |
 
-**Métricas do Projeto 6:** <!-- FALTA: o que é o Projeto 6 e quais métricas o dashboard deve mostrar --> **[PREENCHER]**
+**Métricas do Projeto 6:** as do Quadro 2 da [proposta revisada](docs/Logbook_Revisao_SR1.pdf) (Grupo 5, Projeto 6). O dashboard mostra, na aba de cada componente, as que já têm resultado; o que falta está em [`docs/requisitos.md`](docs/requisitos.md#métricas-do-projeto-6).
 
-**Banco de dados.** O banco é SQLite, um arquivo, e não há serviço de banco separado no Docker Compose. O volume de dados da solução é pequeno (da ordem de centenas de inferências), e um serviço a mais só deixaria o `docker compose up --build` mais pesado. A decisão está no [ADR 0026](docs/decisions/0026-sqlite-is-the-database-no-postgres.md); trocar por Postgres depois muda só a URL de conexão e o serviço.
+**Banco de dados.** O banco é SQLite, um arquivo, e não há serviço de banco separado no Docker Compose. O volume de dados da solução é pequeno (da ordem de centenas de inferências), e um serviço a mais só deixaria o `docker compose up --build` mais pesado. A decisão está no [ADR 0028](docs/decisions/0028-sqlite-is-the-database-no-postgres.md); trocar por Postgres depois muda só a URL de conexão e o serviço.
 
 **Sem sistema embarcado e sem MQTT.** A solução não tem sistema embarcado nem MQTT ([ADR 0005](docs/decisions/0005-course-specification-for-the-ml-project.md)). Os dados novos entram pela API de inferência (`POST /predict`) e pela pasta de entrada que a DAG `inferencia_enem` do Airflow lê.
 

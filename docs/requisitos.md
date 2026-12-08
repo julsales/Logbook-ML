@@ -50,7 +50,7 @@ A lista completa está em [`decisions/README.md`](decisions/README.md).
 
 ## O que já atende e o que falta
 
-Estado em 2026-12-08, contando os PRs #77, #79, #81, #85, #88 e #90, que entram antes desta atualização. O levantamento anterior, de 2026-11-11 (commit 9b7d8a7), ficou para trás. O estado de cada RF está em [`plan.md`](plan.md).
+Estado em 2026-12-08, contando os PRs #74, #77, #79, #81, #85, #88, #90 e #92, que entram antes desta atualização. O levantamento anterior, de 2026-11-11 (commit 9b7d8a7), ficou para trás. O estado de cada RF está em [`plan.md`](plan.md).
 
 | Bloco | Requisito | Situação | O que existe | O que falta |
 | --- | --- | --- | --- | --- |
@@ -72,13 +72,31 @@ Estado em 2026-12-08, contando os PRs #77, #79, #81, #85, #88 e #90, que entram 
 | MLOps | Persistência dos dados novos | Atende | A API grava as inferências em SQLite ([`api/service.py`](../api/service.py)); decisão no [ADR 0028](decisions/0028-sqlite-is-the-database-no-postgres.md) | Justificativa no relatório |
 | MLOps | Inferência automática sobre dados novos | Atende | A DAG `inferencia_enem` lê `data/inference/inbox/` e chama a API ([`dags/`](../dags/)) | Nada |
 | MLOps | API de inferência | Atende | [`api/main.py`](../api/main.py): `/predict`, `/best-of-n`, `/predictions`, `/health` e `/metrics` | Nada |
-| MLOps | Dashboard integrado | Em parte | [`app/app.py`](../app/app.py) na porta 8501: inferências, saúde dos serviços e requisições, erros e latência da API | Métricas do Projeto 6 (o que é, ainda não definido) |
+| MLOps | Dashboard integrado | Em parte | [`app/app.py`](../app/app.py) na porta 8501: inferências, saúde dos serviços e requisições, erros e latência da API | Parte das [métricas do Projeto 6](#métricas-do-projeto-6) |
 | MLOps | Docker Compose único | Atende | [`docker-compose.yml`](../docker-compose.yml): pipeline, MLflow, dashboard, API e Airflow com um comando; sem serviço de banco, por decisão ([ADR 0028](decisions/0028-sqlite-is-the-database-no-postgres.md)). No Windows há um passo antes ([README](../README.md)) | Conferir em uma máquina com Windows |
 | MLOps | Embarcado e MQTT | Fora | Decisão de 2026-11-11 ([ADR 0005](decisions/0005-course-specification-for-the-ml-project.md)) | Justificativa no relatório |
 | Comunicação | Relatório SBC | Em espera | Template em [`reports/sbc_template.pdf`](../reports/sbc_template.pdf) | Escrever o relatório no template |
 | Comunicação | Apresentação final | Falta | Nada ainda no repositório | Preparar a demonstração, as decisões e as limitações |
-| Comunicação | README | Em parte | [`README.md`](../README.md) com as instruções e a seção Projeto, com placeholders | Nomes e @ dos membros, nome da solução, link do Google Sites |
+| Comunicação | README | Em parte | [`README.md`](../README.md) com as instruções, o nome da solução e os integrantes | Link do Google Sites; conferir o sobrenome de um integrante |
 | Comunicação | Estrutura de repositório | Atende | A estrutura sugerida (tabela abaixo) | Nada |
+
+## Métricas do Projeto 6
+
+Leitura adotada: o Projeto 6 é este projeto ("Grupo 5 – Projeto 6" na [proposta revisada](Logbook_Revisao_SR1.pdf)), então as métricas são as do Quadro 2 dela. Vale confirmar com o professor.
+
+| Componente | Métrica | No dashboard | Onde está ou o que falta |
+| --- | --- | --- | --- |
+| RAG | Hit@8 e MRR | Sim | `data/rag-report.json`. ENEM abaixo das metas (0,75 e 0,48) |
+| RAG | Fidelidade, precisão das citações, relevância | Não (pendente) | Julgamento humano das respostas |
+| Geração | Taxa de derivadas válidas por modelo | Em parte | A aba Dados mostra a parte inválida dos lotes, por área, não por modelo com rótulos de pessoas |
+| Geração | Formato e diversidade | Sim | `data/derive-report.json` |
+| Rotulagem | Kappa de Cohen | Sim | `data/label-agreement.json`: 0,09 no piloto, abaixo de 0,60 |
+| Classificador | F1, precisão, recall, PR-AUC, Brier | Sim, depois do treino | `data/validity-report.json`, gravado pelo pipeline |
+| Aluno | Log loss do FSRS; retenção, recuperabilidade e acerto no quiz | Não | Calculados no app (Logbook) sobre o uso real; nada disso chega a este repositório |
+| Socrático | Turnos válidos, vazamento, português | Depois do PR #37 | Avaliações em `data/evals/socratic/`, escolhidas na barra lateral |
+| Socrático | Nota pedagógica cega | Não (pendente) | Duas pessoas preencherem a planilha cega |
+| Socrático | Plausibilidade do SocraticChat | Não se aplica | O PR #37 troca o SocraticChat por conversas em português e substitui este critério pela nota cega |
+| Execução local | Tempo das três derivadas e da resposta do tutor | Não | Rodar `logbook-ml bench` na máquina mínima (`data/bench.json`) |
 
 ## Estrutura do repositório
 
@@ -119,7 +137,6 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 
 ## Pendências
 
-- Nome e sobrenome dos membros e usuários do GitHub.
-- Nome da solução e link do Google Sites.
-- O que é o Projeto 6, cujas métricas o dashboard deve mostrar.
+- Link do Google Sites e o sobrenome de um integrante.
+- Confirmar com o professor que as métricas do Projeto 6 são as do Quadro 2 da proposta.
 - Confirmar com o professor se o modelo socrático conta como modelo adicional.
