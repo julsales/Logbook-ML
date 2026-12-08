@@ -1,4 +1,4 @@
-"""Atributos do juiz: vereditos de LLMs que auditam cada item derivado (ADR 0031).
+"""Atributos do juiz: vereditos de LLMs que auditam cada item derivado (ADR 0029).
 
 Cada juiz (src/enem/juiz.py, mesmo prompt) lê a questão-base com o gabarito original e a derivada e responde os
 critérios de validade. Os vereditos ficam em `juizes/<juiz>.jsonl` na pasta do lote, uma linha por item, e entram

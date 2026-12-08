@@ -263,7 +263,7 @@ def com_resolvedor():
 
 def juizes():
     """ATRIBUTOS_JUIZ=<juiz>[,<juiz>...] (ou 1/painel) acrescenta os vereditos guardados de juízes LLM
-    (src/enem/atributos_juiz.py, juizes/<juiz>.jsonl de cada lote). ADR 0031."""
+    (src/enem/atributos_juiz.py, juizes/<juiz>.jsonl de cada lote). ADR 0029."""
     import atributos_juiz
     return atributos_juiz.juizes_pedidos()
 
@@ -371,7 +371,7 @@ def passo_treino(ctx):
     if (ctx["estado"].get("atributos") or {}).get("juizes"):
         import atributos_juiz
         juiz_do_modelo = atributos_juiz.metadados(ctx["estado"]["atributos"]["juizes"])
-    if juiz_do_modelo:  # o app lê daqui qual juiz local chamar e com qual prompt (ADR 0031)
+    if juiz_do_modelo:  # o app lê daqui qual juiz local chamar e com qual prompt (ADR 0029)
         modelo = json.loads((d / "validity-model.json").read_text(encoding="utf-8"))
         modelo["juiz"] = juiz_do_modelo
         (d / "validity-model.json").write_text(json.dumps(modelo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -505,7 +505,7 @@ def passo_registro(ctx):
     atributos = ctx["estado"].get("atributos") or {}
     import atributos_juiz
     if atributos.get("flagsDeErro") or atributos.get("resolvedor") or atributos_juiz.so_estudo(atributos.get("juizes") or []):
-        # O app não calcula as flags de erro nem chama o resolvedor ou um juiz de API (ADR 0025, 0026, 0031):
+        # O app não calcula as flags de erro nem chama o resolvedor ou um juiz de API (ADR 0025, 0026, 0029):
         # modelo só de estudo. Juízes locais (Ollama) o app chama, então esses modelos seguem a regra de Staging.
         ok, motivo = False, ("atributos só de estudo (ATRIBUTOS_ERROS/ATRIBUTOS_RESOLVEDOR ou juiz de API), "
                              "o app não os calcula")
