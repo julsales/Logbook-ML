@@ -20,7 +20,7 @@ The ML track has two fronts. Both run locally through Ollama and every reported 
 - **Dataset:** `facat/Socratic` (a copy of SocraticChat). The simulated user ("Socratic") asks the questions, so training inverts roles: the model learns to produce the next tutor question.
 - After filtering, 4,214 conversations are split by conversation into train/validation/test at 90/5/5.
 - `Qwen3-1.7B` is fine-tuned with QLoRA and compared with the same base model using the current Socratic instruction, on 60 real scenarios built from 2024 ENEM questions.
-- Socratic mode uses the fine-tuned model once the user downloads it. Without it, Socratic mode keeps working with the selected chat model and the current Socratic instruction (plan B, [ADR 0030 in the Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0030-socratic-mode-falls-back-to-the-current-instruction-without-the-model.md)). The current instruction is also the "without" condition of the RF10 evaluation (`src/socratic/avaliacao.py`).
+- Socratic mode uses the fine-tuned model once the user downloads it. Without it, Socratic mode keeps working with the selected chat model and the current Socratic instruction (plan B, [ADR 0031 in the Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0031-socratic-mode-falls-back-to-the-current-instruction-without-the-model.md)). The current instruction is also the "without" condition of the RF10 evaluation (`src/socratic/avaliacao.py`).
 
 ## Delivery in the app — downloadable predictive models
 
@@ -51,7 +51,7 @@ The app ships no ML dataset and never downloads one. Each front reaches the app 
 | Student | Retention, mean retrievability, quiz accuracy per area | descriptive |
 | Socratic | Valid Socratic turn rate: asks a question, does not reveal the answer, in Portuguese (primary) | above baseline, McNemar p < 0.05 |
 | Socratic | Answer leakage and Portuguese adherence | not worse than baseline |
-| Socratic | Blind pedagogical score 1–5 from two people, over the frozen with/without run (promotion criterion, [ADR 0029](../decisions/0029-the-socratic-model-trains-on-portuguese-conversations-generated-from-enem-questions.md)) | model mean ≥ 3.5 and each rater scores it above the answer without the model |
+| Socratic | Blind pedagogical score 1–5 from two people, over the frozen with/without run (promotion criterion, [ADR 0030](../decisions/0030-the-socratic-model-trains-on-portuguese-conversations-generated-from-enem-questions.md)) | model mean ≥ 3.5 and each rater scores it above the answer without the model |
 | Local execution | Time to generate three derived questions / tutor reply on minimum hardware | ≤ 30 s / ≤ 10 s (initial targets) |
 
 LLM-as-judge is not used for RAG metrics; human judgement replaces it.

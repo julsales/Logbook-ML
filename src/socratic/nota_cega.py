@@ -17,7 +17,7 @@ Uso (so biblioteca padrao do Python):
       --planilha ana.csv bia.csv [--nomes Ana Bia] [--media-minima 3.5]
   python3 src/mlflow/log_run.py socratic-eval --dir data/evals/socratic/<rodada>
 
-Regra (ADR 0029): o modelo atinge a meta quando
+Regra (ADR 0030): o modelo atinge a meta quando
   - duas pessoas diferentes avaliaram os mesmos cenarios;
   - a nota media do modelo e pelo menos --media-minima (3,5 por padrao);
   - cada pessoa deu ao modelo nota media maior do que a da resposta sem o modelo.

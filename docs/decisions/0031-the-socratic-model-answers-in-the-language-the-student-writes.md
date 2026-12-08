@@ -1,11 +1,11 @@
-# 0030. The Socratic model answers in the language the student writes
+# 0031. The Socratic model answers in the language the student writes
 
 - Status: Accepted
 - Date: 2026-12-08
 
 ## Context
 
-[0029](0029-the-socratic-model-trains-on-portuguese-conversations-generated-from-enem-questions.md) trained the Socratic model only on Portuguese conversations, and the evaluation counted a reply as valid only if it was in Portuguese. The app's prompts (system prompt and Socratic instruction) are in English and the app's language follows the operating system, so a student may write in English. Julia asked (2026-12-08) for the tutor to work well in both English and Portuguese, replying in the language the student writes.
+[0030](0030-the-socratic-model-trains-on-portuguese-conversations-generated-from-enem-questions.md) trained the Socratic model only on Portuguese conversations, and the evaluation counted a reply as valid only if it was in Portuguese. The app's prompts (system prompt and Socratic instruction) are in English and the app's language follows the operating system, so a student may write in English. Julia asked (2026-12-08) for the tutor to work well in both English and Portuguese, replying in the language the student writes.
 
 ## Decision
 
@@ -22,4 +22,4 @@
 - The training set roughly doubles, and so does the training time.
 - The English data are translated and synthetic: the translation itself is not reviewed by a person, and the language check is a function-word count, so a short mixed-language reply can be misjudged.
 - Conversations with a Portuguese note and an English tutor share few words with the note, so the "tied to the question" check uses the words of both versions.
-- The blind human rating (0029) still decides promotion; an English blind sheet comes out of the English evaluation.
+- The blind human rating (0030) still decides promotion; an English blind sheet comes out of the English evaluation.

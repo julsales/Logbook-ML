@@ -75,7 +75,7 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 
 ### 8. RF09 — preparo do SocraticChat e ajuste QLoRA · LOG-20 / #123
 - `src/socratic/` em Python: carregar `facat/Socratic`, inverter papéis (o modelo aprende a próxima pergunta do tutor), filtrar (≈ 4.214 conversas), split por conversa 90/5/5 com semente fixa.
-- Critério de promoção (ADR 0029, no lugar do teste de plausibilidade do SocraticChat): nota cega de duas pessoas sobre a planilha cega da avaliação com e sem; média do modelo ≥ 3,5 e as duas preferem o modelo (`src/socratic/nota_cega.py`).
+- Critério de promoção (ADR 0030, no lugar do teste de plausibilidade do SocraticChat): nota cega de duas pessoas sobre a planilha cega da avaliação com e sem; média do modelo ≥ 3,5 e as duas preferem o modelo (`src/socratic/nota_cega.py`).
 - Script de treino Qwen3-1.7B + QLoRA (GPU fora do CI), exportar GGUF + Modelfile do Ollama, documentar comando e hiperparâmetros.
 - Aceite: nota cega aprovada; modelo no Ollama. MUST (SHOULD se a Frente B parar).
 
@@ -86,7 +86,7 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 - Aceite: relatório nos 60 cenários. MUST (se a Frente B parar, avalia só a instrução atual).
 
 ### 10. RF11 — modo socrático com o modelo ajustado · LOG-22 / #125
-- Modo socrático usa o modelo ajustado se estiver instalado; senão, o modelo escolhido com a instrução atual (plano B, ADR 0030 no Logbook).
+- Modo socrático usa o modelo ajustado se estiver instalado; senão, o modelo escolhido com a instrução atual (plano B, ADR 0031 no Logbook).
 - Incluir o id do modelo na allowlist sem abrir para nomes arbitrários; manter o escopo da nota e a proteção da nota.
 - Coordenar com #92 (steer), #93 (proteção da nota) e #104 (idioma), que mexem no mesmo código de chat e têm outras threads donas.
 - Aceite: usa o modelo baixado quando instalado e volta à instrução atual se o modelo faltar. MUST (vira SHOULD).

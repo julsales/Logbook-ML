@@ -4,7 +4,7 @@ from registry import rule, silver_bloqueia
 
 
 class SocraticRuleTest(unittest.TestCase):
-    """O socratico so sobe com a nota cega de duas pessoas (ADR 0029)."""
+    """O socratico so sobe com a nota cega de duas pessoas (ADR 0030)."""
 
     NOTAS = {"nota_cega_atinge_meta": 1.0, "nota_cega_avaliadores": 2.0, "nota_cega_sinal_p": 0.03}
     EVAL = {"mcnemar_p": 0.001, "turno_valido_com_modelo": 1.0, "turno_valido_sem_modelo": 0.6}
