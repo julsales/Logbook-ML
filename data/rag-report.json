@@ -1,16 +1,18 @@
 {
-  "run_id": "962e36c0f2cfd83111a3c323c813460d3d64405a384aa66fd1a869ed03ae6c1b",
-  "revision": "ba1501bd0da191f7d7903994700228d529333d73",
-  "ran_at": "2026-12-08T14:55:23Z",
+  "run_id": "64446742889b305932f4ff370ce17bea33da04dc1b5a250ad543b1caeb750a04",
+  "revision": "a10339f5cbb09d1203db290eb19e7c8ae1a4ffc7",
+  "ran_at": "2026-12-08T15:23:33Z",
   "embedding_model": "nomic-embed-text",
   "corpus_kind": "real",
   "corpus_fingerprints": {
+    "chat": "e6dad30f7bb4f27f4824aa6623075f013fffde2393714ed0ca8ff1d1d1f01e3f",
     "enem": "eefe9de973f05c112cb92fe60aeed9604852c642adf6e5b83225b4a0072bce14"
   },
   "corpus_sizes": {
+    "chat": 67,
     "enem": 1662
   },
-  "query_fingerprint": "fe3d982f11978bda13fe2c5169545f2e774e06482dcb8fdcfc32f7b811e75a5f",
+  "query_fingerprint": "8d89f1a63a7e5897254d34e778acc3da889732ce5abfd9d50e872cda6abc1941",
   "relevance_basis": "derived-from-source",
   "enem": {
     "queries": 40,
@@ -20,8 +22,15 @@
     "hit_at_8": 0.75,
     "mrr": 0.47686064375216636
   },
-  "general_chat": null,
+  "general_chat": {
+    "queries": 20,
+    "real_queries": 0,
+    "synthetic_queries": 20,
+    "derived_relevance_queries": 20,
+    "hit_at_8": 1,
+    "mrr": 0.8666666666666666
+  },
   "human": null,
-  "targets_met": null,
+  "targets_met": false,
   "targets_scope": "retrieval"
 }
