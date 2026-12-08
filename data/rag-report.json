@@ -1,0 +1,27 @@
+{
+  "run_id": "962e36c0f2cfd83111a3c323c813460d3d64405a384aa66fd1a869ed03ae6c1b",
+  "revision": "ba1501bd0da191f7d7903994700228d529333d73",
+  "ran_at": "2026-12-08T14:55:23Z",
+  "embedding_model": "nomic-embed-text",
+  "corpus_kind": "real",
+  "corpus_fingerprints": {
+    "enem": "eefe9de973f05c112cb92fe60aeed9604852c642adf6e5b83225b4a0072bce14"
+  },
+  "corpus_sizes": {
+    "enem": 1662
+  },
+  "query_fingerprint": "fe3d982f11978bda13fe2c5169545f2e774e06482dcb8fdcfc32f7b811e75a5f",
+  "relevance_basis": "derived-from-source",
+  "enem": {
+    "queries": 40,
+    "real_queries": 0,
+    "synthetic_queries": 40,
+    "derived_relevance_queries": 40,
+    "hit_at_8": 0.75,
+    "mrr": 0.47686064375216636
+  },
+  "general_chat": null,
+  "human": null,
+  "targets_met": null,
+  "targets_scope": "retrieval"
+}
