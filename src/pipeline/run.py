@@ -255,6 +255,12 @@ def com_flags_de_erro():
     return os.environ.get("ATRIBUTOS_ERROS", "").strip().lower() in ("1", "sim", "true", "yes")
 
 
+def com_resolvedor():
+    """ATRIBUTOS_RESOLVEDOR=1 acrescenta as respostas de um LLM que resolve cada item sem o gabarito
+    (src/enem/resolvedor.py, guardadas em resolvedor.jsonl de cada lote). Só treino e estudo: o app não faz a chamada."""
+    return os.environ.get("ATRIBUTOS_RESOLVEDOR", "").strip().lower() in ("1", "sim", "true", "yes")
+
+
 def passo_atributos(ctx):
     import atributos_lexicais as lexicais
     import embeddings
@@ -297,9 +303,24 @@ def passo_atributos(ctx):
             item = por_item[linha["itemId"]]
             linha["features"] = list(linha["features"]) + erros.atributos(item, por_base[item["baseId"]])
         nomes += list(erros.NOMES_ERROS)
+    if com_resolvedor():
+        import resolvedor
+        respostas, chaves = {}, {}
+        for lote, rotulos, _, _, _, _ in lotes:
+            arquivo = lote.pasta / resolvedor.ARQUIVO
+            if not arquivo.is_file():
+                raise ErroDePipeline(f"ATRIBUTOS_RESOLVEDOR=1, mas o lote {lote.nome} não tem {resolvedor.ARQUIVO}: "
+                                     f"rode python3 src/enem/resolvedor.py rodar --lote {lote.pasta} --modelo <modelo>")
+            respostas.update({l["itemId"]: l for l in resolvedor.ler_jsonl(arquivo) if "erro" not in l})
+            chaves.update({r["itemId"]: r.get("derivedKey") for r in rotulos})
+        for linha in saida:
+            linha["features"] = list(linha["features"]) + resolvedor.atributos(respostas.get(linha["itemId"]),
+                                                                              chaves.get(linha["itemId"]))
+        nomes += list(resolvedor.NOMES_RESOLVEDOR)
     gravar_jsonl(ctx["trabalho"] / "features.jsonl", saida)
     (ctx["trabalho"] / "feature-names.txt").write_text("\n".join(nomes) + "\n", encoding="utf-8", newline="\n")
     ctx["estado"]["atributos"] = {"itens": len(saida), "colunas": len(nomes), "flagsDeErro": com_flags_de_erro(),
+                                  "resolvedor": com_resolvedor(),
                                   "embeddingCalculados": calculados,
                                   "featuresSha256": sha256(ctx["trabalho"] / "features.jsonl")}
     return ctx["estado"]["atributos"]

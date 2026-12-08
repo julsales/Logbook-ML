@@ -123,7 +123,7 @@ class PipelineTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.dados = Path(self.tmp.name) / "data"
         self.entrada = self.dados / "input"
-        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR", "ATRIBUTOS_ERROS")}
+        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR", "ATRIBUTOS_ERROS", "ATRIBUTOS_RESOLVEDOR")}
         os.environ["DATA_DIR"], os.environ["INPUT_DIR"] = str(self.dados), str(self.entrada)
         self.addCleanup(self.restaurar)
 
@@ -185,6 +185,22 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(nomes[42:], list(atributos_erros.NOMES_ERROS))
         self.assertTrue(all(len(l["features"]) == len(nomes) for l in ler(self.trab("t1") / "features.jsonl")))
         self.assertTrue(estado["atributos"]["flagsDeErro"])
+
+    def test_resolvedor_le_as_respostas_guardadas_no_lote(self):
+        rotulos = copiar_lote(self.entrada / "a", sem_cache=False)
+        import resolvedor
+        os.environ["ATRIBUTOS_RESOLVEDOR"] = "1"
+        with self.assertRaisesRegex(run.ErroDePipeline, "resolvedor.jsonl"):
+            run.executar(["dados", "atributos"], "t1", embutir=FalsoOllama())
+        primeiro = rotulos[0]
+        gravar(self.entrada / "a" / resolvedor.ARQUIVO,
+               [{"itemId": primeiro["itemId"], "modelo": "m", "letra": primeiro["derivedKey"], "corretas": [primeiro["derivedKey"]]}])
+        run.executar(["dados", "atributos"], "t2", embutir=FalsoOllama())
+        nomes = (self.trab("t2") / "feature-names.txt").read_text(encoding="utf-8").split()
+        self.assertEqual(nomes[42:], list(resolvedor.NOMES_RESOLVEDOR))
+        linhas = {l["itemId"]: l["features"][42:] for l in ler(self.trab("t2") / "features.jsonl")}
+        self.assertEqual(linhas[primeiro["itemId"]], [1.0, 1.0, 0.2, 0.0, 0.0])
+        self.assertEqual(linhas[rotulos[1]["itemId"]][-1], 1.0)  # sem resposta guardada
 
     def test_rodar_de_novo_nao_chama_o_ollama(self):
         copiar_lote(self.entrada / "a")
