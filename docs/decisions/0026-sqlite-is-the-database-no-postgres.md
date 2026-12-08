@@ -1,4 +1,4 @@
-# 0023. SQLite is the database, with no Postgres service
+# 0026. SQLite is the database, with no Postgres service
 
 - Status: Accepted
 - Date: 2026-12-08
