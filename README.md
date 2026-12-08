@@ -15,7 +15,7 @@ Os dois modelos são o **modelo ENEM** (classificador `questao_valida`, que tira
 | Nome completo | Usuário do GitHub |
 | --- | --- |
 | Júlia Sales Novais | [@julsales](https://github.com/julsales) |
-| João Henrique <!-- conferir o sobrenome --> | [@jhrvo0](https://github.com/jhrvo0) |
+| João Henrique <!-- FALTA: sobrenome --> **[PREENCHER sobrenome]** | [@jhrvo0](https://github.com/jhrvo0) |
 | Luiz Felipe Andreto Nogueira | [@luizfnogueira](https://github.com/luizfnogueira) |
 | Thiago Costa Queiroz | [@tempzz7](https://github.com/tempzz7) |
 | Vinícius Ventura | [@vinivent](https://github.com/vinivent) |
