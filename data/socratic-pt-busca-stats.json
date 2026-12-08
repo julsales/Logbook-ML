@@ -2,29 +2,29 @@
   "modelo": "deepseek-v4.1-flash",
   "semente": 20261124,
   "anoDoEval": 2024,
-  "conversas": 783,
-  "train": 705,
-  "validation": 78,
-  "novas": 783,
+  "conversas": 549,
+  "train": 494,
+  "validation": 55,
+  "novas": 528,
   "recusadas": {
+    "mensagem": 30,
+    "revela": 15,
     "vaza o formato": 3,
-    "revela": 8,
-    "avisa que nao achou": 1,
-    "json": 2,
-    "abertura": 1,
-    "uma pergunta": 1,
-    "mensagem": 1
+    "uma pergunta": 2,
+    "json": 1
   },
   "porArea": {
-    "linguagens": 197,
-    "humanas": 199,
-    "natureza": 190,
-    "matematica": 197
+    "linguagens": 145,
+    "humanas": 137,
+    "natureza": 128,
+    "matematica": 139
   },
   "turnosDoTutor": 4,
+  "idioma": "pt",
+  "notaNoOutroIdioma": 0,
   "modo": "busca",
   "trechosPorConversa": 8,
-  "questaoNasFontes": 611,
-  "semCobertura": 172,
-  "fracaoSemCobertura": 0.22
+  "questaoNasFontes": 435,
+  "semCobertura": 114,
+  "fracaoSemCobertura": 0.208
 }

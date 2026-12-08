@@ -1,0 +1,23 @@
+{
+  "modelo": "deepseek-v4.1-flash",
+  "semente": 20261124,
+  "anoDoEval": 2024,
+  "conversas": 576,
+  "train": 518,
+  "validation": 58,
+  "novas": 576,
+  "recusadas": {
+    "uma pergunta": 13,
+    "revela": 10,
+    "generica": 1
+  },
+  "porArea": {
+    "linguagens": 142,
+    "humanas": 147,
+    "natureza": 142,
+    "matematica": 145
+  },
+  "turnosDoTutor": 4,
+  "idioma": "en",
+  "notaNoOutroIdioma": 118
+}

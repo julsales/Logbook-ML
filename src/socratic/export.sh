@@ -5,6 +5,7 @@
 # Uso:
 #   src/socratic/export.sh              # gera data/model/socratic/*.gguf e registra no Ollama
 #   src/socratic/export.sh --publish    # e envia para hf.co/julsales/logbook-socratic-qwen3-1.7b
+#   OLLAMA_TAG=socratic-teste src/socratic/export.sh   # registra com outra tag no Ollama (o app nao a ve)
 #
 # Precisa de: Python com requirements.txt, git, cmake e um compilador C++ (para o llama.cpp).
 
@@ -18,7 +19,7 @@ LLAMA="$OUT/llama.cpp"
 HF_REPO="julsales/logbook-socratic-qwen3-1.7b"
 GGUF_F16="$OUT/logbook-socratic-qwen3-1.7b-f16.gguf"
 GGUF="$OUT/logbook-socratic-qwen3-1.7b-Q4_K_M.gguf"
-OLLAMA_TAG="hf.co/$HF_REPO:Q4_K_M"
+OLLAMA_TAG="${OLLAMA_TAG:-hf.co/$HF_REPO:Q4_K_M}"  # outra tag (OLLAMA_TAG=...) testa sem tomar o lugar do modelo publicado
 
 [ -d "$ADAPTER" ] || { echo "erro: rode src/socratic/train.py antes ($ADAPTER não existe)" >&2; exit 1; }
 
