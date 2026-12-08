@@ -20,6 +20,8 @@ Passos (a chave vem do ambiente ou do .env, nunca é impressa; --provedor openco
 o plano OpenCode Go; o padrão é OPENROUTER_API_KEY):
   python3 src/enem/juiz.py rotular --modelo hy4-flash-free --provedor opencode --itens labelled-silver.jsonl \
       --base base-questions.jsonl --saida data/input/go-sem-filtro
+  python3 src/enem/juiz.py rotular --modelo qwen3:14b --provedor ollama --itens labelled.jsonl \
+      --base base-questions.jsonl --saida /tmp/juiz   # juiz local, sem chave (ADR 0031)
   python3 src/enem/juiz.py reaplicar data/input/go-sem-filtro --regra completa   # sem API, a partir de judgements.jsonl
   python3 src/enem/juiz.py atributos --atributos features-do-lote.jsonl \
       --rotulados data/input/go-sem-filtro/labelled-silver.jsonl --saida data/input/go-sem-filtro/features.jsonl
@@ -27,6 +29,7 @@ o plano OpenCode Go; o padrão é OPENROUTER_API_KEY):
 
 import argparse
 import json
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -218,6 +221,13 @@ def trocar_rotulos(atributos, rotulados):
 # ---------------------------------------------------------------- CLI
 
 def _completador(modelo, env, provedor="openrouter"):
+    if provedor == "ollama":  # juiz local, como o app chama (ADR 0031); sem chave, sem raciocínio
+        url = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/") + "/v1/chat/completions"
+        completador = openrouter.OpenRouter(modelo, None, url=url, temperatura=0.0, max_tokens=8000, timeout=600)
+        completar = completador.completar_json
+        completador.completar_json = lambda instrucoes, documento, esquema, pensar=True: completar(
+            instrucoes, documento, esquema, False)
+        return completador
     if provedor == "opencode":  # plano OpenCode Go: mesma API, outra URL e chave (OPENCODE_KEY)
         return openrouter.OpenRouter(modelo, openrouter.ler_chave(env, openrouter.NOMES_OPENCODE), url=openrouter.URL_OPENCODE,
                                      temperatura=0.0, max_tokens=8000,
@@ -271,7 +281,7 @@ def main(argv=None):
     p.add_argument("--saida", type=Path, required=True)
     p.add_argument("--env", default=None, help="arquivo .env com a chave (padrao: .env da raiz)")
     p.add_argument("--trabalhadores", type=int, default=8)
-    p.add_argument("--provedor", choices=("openrouter", "opencode"), default="openrouter")
+    p.add_argument("--provedor", choices=("openrouter", "opencode", "ollama"), default="openrouter")
     p.add_argument("--regra", choices=REGRAS, default=REGRA_PADRAO)
     r = sub.add_parser("reaplicar", help="reescreve questaoValida e judgeRule(s) de um lote a partir do judgements.jsonl, sem API")
     r.add_argument("lote", type=Path, help="pasta com labelled-silver.jsonl e judgements.jsonl")
