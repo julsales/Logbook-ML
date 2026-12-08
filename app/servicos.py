@@ -72,3 +72,23 @@ def resumo_inferencias(inferencias: list[dict]) -> dict[str, Any]:
             "taxaBloqueio": (bloqueadas / total) if total else None,
             "versoes": versoes, "origemRotulos": sorted({i.get("labelSource") or "—" for i in inferencias}),
             "pInvalid": [float(i["pInvalid"]) for i in inferencias if i.get("pInvalid") is not None]}
+
+
+ROTAS_DE_INFERENCIA = ("/predict", "/best-of-n")
+
+
+def resumo_monitoramento(dados: dict) -> dict[str, Any]:
+    """O GET /metrics da API em números de cartão (só as rotas de inferência) e linhas de tabela (todas as rotas).
+    O p95 do cartão é o da rota de inferência mais lenta: percentis de rotas diferentes não se somam."""
+    rotas = dados.get("routes") or []
+    inferencia = [r for r in rotas if r["route"] in ROTAS_DE_INFERENCIA]
+    requisicoes = sum(r["requests"] for r in inferencia)
+    erros = sum(r["errors"] for r in inferencia)
+    linhas = [{"Rota": r["route"], "Requisições": r["requests"], "Erros": r["errors"],
+               "p50 (ms)": r["latencyMs"]["p50"], "p95 (ms)": r["latencyMs"]["p95"], "Máx. (ms)": r["latencyMs"]["max"],
+               "Status": ", ".join(f"{codigo}: {n}" for codigo, n in sorted(r["byStatus"].items()))}
+              for r in sorted(rotas, key=lambda r: (r["route"] not in ROTAS_DE_INFERENCIA,
+                                                    r["route"] != ROTAS_DE_INFERENCIA[0], r["route"]))]
+    return {"requisicoes": requisicoes, "erros": erros, "taxaErro": (erros / requisicoes) if requisicoes else None,
+            "p95": max((r["latencyMs"]["p95"] for r in inferencia), default=None),
+            "noArSegundos": dados.get("uptimeSeconds", 0), "rotas": linhas}
