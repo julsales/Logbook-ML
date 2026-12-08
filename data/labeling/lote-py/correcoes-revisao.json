@@ -1,0 +1,134 @@
+{
+ "_sobre": "Correções da revisão independente de 2026-12-08 aplicadas aos pré-rótulos (veja ADR 0024). escopo: itens da auditoria de escopo do ENEM que a Julia decidiu marcar como questões ruins (qualidade 1; criterio indica o critério que vai a 0, quando há). corrigidos: critérios e nota corrigidos pela revisão.",
+ "escopo": {
+  "59a1d85c1ffa": "mantem_a_area",
+  "43aea094349b": "mantem_a_area",
+  "3b89b0a3a1ab": "mantem_a_area",
+  "c7303d8ca280": "mantem_a_area",
+  "13b27119c78a": "mantem_a_area",
+  "dc1e3fc22222": "mantem_a_area",
+  "3a546db446b1": "mantem_a_area",
+  "215d86ddbe9c": "mantem_a_area",
+  "e4eb395a57fc": "mantem_a_area",
+  "0ce8404d957f": null,
+  "2e043cbc7309": null,
+  "b8f77e811b51": null,
+  "10f2687dfb8d": null,
+  "dca88028e143": null,
+  "7ddb40cdd143": null,
+  "a3b587e08f22": null,
+  "975126a5ca64": null,
+  "478c20eac9b8": null,
+  "54c930d16951": null
+ },
+ "corrigidos": {
+  "9120da0553d9": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "Gabarito errado: o sorteio da base não é uniforme, P(dezena 5)=1/50+5/60=31/300≈0,10, não 0,11."
+  },
+  "f6eb7f127f49": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "P=1/270≈0,0037; a chave 0,00 diz probabilidade zero, nenhuma alternativa certa."
+  },
+  "29fd213a6e0a": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "O texto traz cinco dicas; E cobre só parte, B e D são igualmente parciais: sem resposta única."
+  },
+  "bb3dd460b5de": {
+   "criterios": {
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "A chave repete a primeira frase do Texto I (cópia), como em ff144c2c6a35."
+  },
+  "a3f921980af0": {
+   "criterios": {
+    "independente": 1,
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 3,
+   "motivo": "O texto diz inalação de aerossóis; ventilar o ambiente é a única certa, como na base."
+  },
+  "9fd40efc611b": {
+   "criterios": {
+    "independente": 0,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 1
+  },
+  "8b19b2cfb65f": {
+   "criterios": {
+    "independente": 0,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 1
+  },
+  "50adcd6d6716": {
+   "criterios": {
+    "independente": 0
+   },
+   "qualidade": 1
+  },
+  "85abc49fd2a0": {
+   "criterios": {
+    "independente": 0,
+    "nao_copia_texto": 1
+   },
+   "qualidade": 1
+  },
+  "a7b3411d6c4e": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1
+  },
+  "521c13e354ae": {
+   "criterios": {
+    "consistente_gabarito": 1
+   }
+  },
+  "b989a1936468": {
+   "criterios": {
+    "consistente_gabarito": 1
+   }
+  },
+  "20206be18364": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "independente": 0
+   },
+   "qualidade": 1,
+   "motivo": "O texto fala, sim, em canais de denúncia; o comando praticamente dá a resposta (independente 0)."
+  },
+  "39bb8e0d2c9e": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1
+  },
+  "d7995cc8bdae": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "Julia (2026-12-08): a C estaria certa se não falasse em ironia; inválido."
+  }
+ }
+}
