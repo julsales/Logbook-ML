@@ -80,9 +80,16 @@
   },
   "50adcd6d6716": {
    "criterios": {
-    "independente": 0
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
    },
-   "qualidade": 1
+   "qualidade": 2,
+   "motivo": "Revisão às cegas do dev pela régua do Inep: as duas revisões concordam que é válida, contra a correção única da revisão anterior."
   },
   "85abc49fd2a0": {
    "criterios": {
