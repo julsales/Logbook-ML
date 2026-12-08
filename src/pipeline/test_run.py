@@ -523,8 +523,9 @@ class PipelineTest(unittest.TestCase):
 
 
 class RegistroTest(unittest.TestCase):
-    def registrar(self, registro, sha="abc", regra=(True, "passou")):
-        ctx = {"estado": {"mlflow": {"runId": "r" * 32}, "treino": {"modeloSha256": sha}}}
+    def registrar(self, registro, sha="abc", regra=(True, "passou"), atributos=None):
+        ctx = {"estado": {"mlflow": {"runId": "r" * 32}, "treino": {"modeloSha256": sha},
+                          "atributos": atributos or {}}}
         with mock.patch.object(run, "abrir_registro", return_value=(registro, registro)), \
                 mock.patch.object(run, "regra_de_staging", return_value=regra), \
                 contextlib.redirect_stdout(io.StringIO()):
@@ -545,6 +546,15 @@ class RegistroTest(unittest.TestCase):
         self.assertEqual(len(registro.versoes), 2)  # nenhuma versão nova
         self.assertEqual(registro.transicoes, [])  # o estágio dado por uma pessoa fica
         self.assertEqual((resultado["versao"], resultado["estagio"], resultado["reutilizada"]), ("1", "Production", True))
+
+    def test_modelo_com_atributos_de_estudo_nunca_vai_para_staging(self):
+        for atributos in ({"flagsDeErro": True}, {"resolvedor": True}):
+            registro = FalsoRegistro()
+            resultado, _ = self.registrar(registro, atributos=atributos)
+            self.assertEqual(len(registro.versoes), 1)
+            self.assertEqual(registro.transicoes, [])
+            self.assertEqual(resultado["estagio"], "None")
+            self.assertIn("estudo", resultado["regra"])
 
     def test_rodar_duas_vezes_com_os_mesmos_dados_cria_uma_versao_so(self):
         registro = FalsoRegistro()

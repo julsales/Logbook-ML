@@ -34,3 +34,4 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0023](0023-assistant-pre-labels-are-suggestions-that-a-human-confirms.md) | Assistant pre-labels are suggestions that a human confirms | 2026-12-07 | Accepted |
 | [0024](0024-lote-py-labels-are-the-assistant-pre-labels-accepted-in-bulk-after-review.md) | The lote-py labels are the assistant pre-labels, accepted in bulk after review | 2026-12-08 | Accepted |
 | [0025](0025-error-type-flags-are-opt-in-and-training-only.md) | Error-type flags are opt-in and training-only | 2026-12-08 | Accepted |
+| [0026](0026-the-llm-solver-signal-is-a-study-feature.md) | The LLM solver signal is a study feature | 2026-12-08 | Accepted |

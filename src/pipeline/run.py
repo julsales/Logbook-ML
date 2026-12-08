@@ -471,7 +471,12 @@ def passo_registro(ctx):
     versao = mlflow.register_model(f"runs:/{run_id}/modelo", ENEM_MODEL)
     if sha:
         client.set_model_version_tag(ENEM_MODEL, versao.version, TAG_SHA, sha)
-    ok, motivo = regra_de_staging(client, run_id)
+    atributos = ctx["estado"].get("atributos") or {}
+    if atributos.get("flagsDeErro") or atributos.get("resolvedor"):
+        # O app não calcula as flags de erro nem chama o resolvedor (ADR 0025, 0026): modelo só de estudo.
+        ok, motivo = False, "atributos só de estudo (ATRIBUTOS_ERROS/ATRIBUTOS_RESOLVEDOR), o app não os calcula"
+    else:
+        ok, motivo = regra_de_staging(client, run_id)
     estagio = "None"
     if ok:
         client.transition_model_version_stage(ENEM_MODEL, versao.version, "Staging")
