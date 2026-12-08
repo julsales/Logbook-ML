@@ -77,7 +77,7 @@ Estado em 2026-12-08, contando os PRs #74, #77, #79, #81, #85, #88, #90 e #92, q
 | MLOps | Embarcado e MQTT | Fora | Decisão de 2026-11-11 ([ADR 0005](decisions/0005-course-specification-for-the-ml-project.md)) | Justificativa no relatório |
 | Comunicação | Relatório SBC | Em espera | Template em [`reports/sbc_template.pdf`](../reports/sbc_template.pdf) | Escrever o relatório no template |
 | Comunicação | Apresentação final | Falta | Nada ainda no repositório | Preparar a demonstração, as decisões e as limitações |
-| Comunicação | README | Em parte | [`README.md`](../README.md) com as instruções, o nome da solução e os integrantes | Link do Google Sites; conferir o sobrenome de um integrante |
+| Comunicação | README | Atende | [`README.md`](../README.md) com as instruções, o nome da solução, os integrantes e o link do Google Sites | Nada |
 | Comunicação | Estrutura de repositório | Atende | A estrutura sugerida (tabela abaixo) | Nada |
 
 ## Métricas do Projeto 6
@@ -137,6 +137,5 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 
 ## Pendências
 
-- Link do Google Sites e o sobrenome de um integrante.
 - Confirmar com o professor que as métricas do Projeto 6 são as do Quadro 2 da proposta.
 - Confirmar com o professor se o modelo socrático conta como modelo adicional.

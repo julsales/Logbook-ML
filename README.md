@@ -8,14 +8,14 @@ Os dois modelos são o **modelo ENEM** (classificador `questao_valida`, que tira
 
 **Solução:** Logbook, ambiente pessoal de aprendizagem local-first com inteligência artificial local.
 
-**Site do projeto (Google Sites):** <!-- FALTA: link do Google Sites --> **[PREENCHER]**
+**Site do projeto (Google Sites):** <https://sites.google.com/cesar.school/p6-logbook/home>
 
 **Integrantes:**
 
 | Nome completo | Usuário do GitHub |
 | --- | --- |
 | Júlia Sales Novais | [@julsales](https://github.com/julsales) |
-| João Henrique <!-- FALTA: sobrenome --> **[PREENCHER sobrenome]** | [@jhrvo0](https://github.com/jhrvo0) |
+| João Henrique de Oliveira | [@jhrvo0](https://github.com/jhrvo0) |
 | Luiz Felipe Andreto Nogueira | [@luizfnogueira](https://github.com/luizfnogueira) |
 | Thiago Costa Queiroz | [@tempzz7](https://github.com/tempzz7) |
 | Vinícius Ventura | [@vinivent](https://github.com/vinivent) |
