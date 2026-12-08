@@ -1,8 +1,8 @@
-{"itemId": "00167b8addac", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "00167b8addac", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "00796d8777bb", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "0091002470bb", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "00cd8cae76e8", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
-{"itemId": "01db5a670b25", "modelo": "minimax-m4", "erro": "RuntimeError: resposta vazia"}
+{"itemId": "01db5a670b25", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "01fc10a59b60", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "0280756f5cce", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "028273aa0174", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
@@ -10,7 +10,7 @@
 {"itemId": "0350814a9589", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "03c7cae42bd2", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "067fd10e802b", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "068514e7e86a", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "068514e7e86a", "modelo": "minimax-m4", "letra": "C", "corretas": ["C", "D"]}
 {"itemId": "06a152bad40e", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "06d7c635797f", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "0782ac557f73", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
@@ -27,23 +27,23 @@
 {"itemId": "11a708220e65", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "12309b98a16c", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "13b27119c78a", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "13c447a05a2a", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "13c447a05a2a", "modelo": "minimax-m4", "letra": "", "corretas": ["A", "D"]}
 {"itemId": "13c8712ca1e9", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "147c228d1c2e", "modelo": "minimax-m4", "letra": "A", "corretas": ["A", "C"]}
-{"itemId": "17b9a04bcf5a", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 31m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "17b9a04bcf5a", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "18a4c9ca2493", "modelo": "minimax-m4", "letra": "B", "corretas": ["B", "D"]}
 {"itemId": "1a1841709082", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "1a8c904e4ab6", "modelo": "minimax-m4", "letra": "B", "corretas": ["B", "C", "E"]}
 {"itemId": "1bcb1cfefecf", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "1c7e1b69ee9c", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "1cb84af4149f", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
-{"itemId": "1cc3db8c6718", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 31m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "1eccd7bd8381", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "1cc3db8c6718", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
+{"itemId": "1eccd7bd8381", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "1f2d18d1d1d9", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "1fc06eb8c58f", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "20206be18364", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "215d86ddbe9c", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
-{"itemId": "22cafc19f15f", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "22cafc19f15f", "modelo": "minimax-m4", "letra": "C", "corretas": ["C", "E"]}
 {"itemId": "24557f4e61d3", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "249781c4bfa5", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "251533a28269", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
@@ -54,7 +54,7 @@
 {"itemId": "29fd213a6e0a", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "2bbfba5a6982", "modelo": "minimax-m4", "letra": "D", "corretas": ["B", "D"]}
 {"itemId": "2c36a9888a9d", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "2c8527d667d8", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "2c8527d667d8", "modelo": "minimax-m4", "letra": "", "corretas": []}
 {"itemId": "2dd00292f252", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "2e043cbc7309", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "2e4538fae08a", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
@@ -69,11 +69,10 @@
 {"itemId": "31ded2718e6b", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "3291783d46a7", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "32d2a06f13fd", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "32ff8264e692", "modelo": "minimax-m4", "erro": "RuntimeError: resposta vazia"}
 {"itemId": "3338ed0dcb2e", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "340a30ab5f13", "modelo": "minimax-m4", "letra": "E", "corretas": ["C", "E"]}
 {"itemId": "346cb1192d23", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "35b9d1a37760", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 28m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "35b9d1a37760", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "361a525bb3c1", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "373d47a875bc", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "38f26de233de", "modelo": "minimax-m4", "letra": "C", "corretas": ["A", "C"]}
@@ -91,40 +90,39 @@
 {"itemId": "40bd859e6818", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "40c337c1a42b", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "40d0101a10fd", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
-{"itemId": "4200d678ed88", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "4200d678ed88", "modelo": "minimax-m4", "letra": "", "corretas": ["A", "E"]}
 {"itemId": "42046ba9a4cd", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "4219a20a612f", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
-{"itemId": "4287344079f5", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 31m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "42de58bd9f4e", "modelo": "minimax-m4", "erro": "RuntimeError: resposta vazia"}
-{"itemId": "4345ee2766ee", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "4287344079f5", "modelo": "minimax-m4", "letra": "", "corretas": ["B", "E"]}
+{"itemId": "4345ee2766ee", "modelo": "minimax-m4", "letra": "", "corretas": ["B", "C"]}
 {"itemId": "43aea094349b", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "43c1ea483190", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "43c1ea483190", "modelo": "minimax-m4", "letra": "", "corretas": ["D", "E"]}
 {"itemId": "43e6bf99df7f", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "453873a3ae90", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "453873a3ae90", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "460e11ca6b2a", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "467c54ae1682", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
-{"itemId": "469293c22cd7", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 31m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "469293c22cd7", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "46d4ce50e49b", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "478c20eac9b8", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
-{"itemId": "4850ffdd1dd7", "modelo": "minimax-m4", "erro": "ValueError: resposta sem os 5 julgamentos"}
-{"itemId": "488e6897bf26", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "4850ffdd1dd7", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
+{"itemId": "488e6897bf26", "modelo": "minimax-m4", "letra": "B", "corretas": ["B", "C"]}
 {"itemId": "49d6018dbd2a", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "4afdd3002c6c", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "4b266d18c131", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "4afdd3002c6c", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
+{"itemId": "4b266d18c131", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "4b7d6b739d4e", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "4c34302f52fb", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "4c34302f52fb", "modelo": "minimax-m4", "letra": "A", "corretas": ["A", "D"]}
 {"itemId": "4c37f3028ede", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "50409596dc6e", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "50409596dc6e", "modelo": "minimax-m4", "letra": "B", "corretas": ["A", "B"]}
 {"itemId": "505ebcb3c0ee", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "50adcd6d6716", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "50eee1f3def2", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "521c13e354ae", "modelo": "minimax-m4", "letra": "C", "corretas": ["A", "C"]}
-{"itemId": "52bcebc3b73c", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 28m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "52bcebc3b73c", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "52c6bf1c10be", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "53120e9230d5", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "53d784dc1a13", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "53120e9230d5", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
+{"itemId": "53d784dc1a13", "modelo": "minimax-m4", "letra": "", "corretas": ["A", "B", "C", "E"]}
 {"itemId": "54c930d16951", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "550ba28486ee", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "550ba28486ee", "modelo": "minimax-m4", "letra": "", "corretas": ["C", "E"]}
 {"itemId": "55a3ed22e94f", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "55c8fe5ad566", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "560a5819634f", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
@@ -134,7 +132,7 @@
 {"itemId": "579e8fadf384", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "57b861ad1ab9", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "57e49e13d59f", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
-{"itemId": "58f25543bc79", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "58f25543bc79", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "59a1d85c1ffa", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "5a41716c613f", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "5aef195fc65d", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
@@ -155,22 +153,22 @@
 {"itemId": "66cf8032ebf3", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "678a9b1d9849", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "68ecf17eb3c3", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
-{"itemId": "6905752253f8", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "6905752253f8", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "695292488c83", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "69e94a049d07", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "69e99e8f9aa6", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "6a093dffffd9", "modelo": "minimax-m4", "letra": "D", "corretas": ["C", "D", "E"]}
 {"itemId": "6ad139bdbed7", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "6b091e224a76", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "6b091e224a76", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "6c7cc56c602f", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "6c848878555b", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "6c85f0a81d32", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "6c848878555b", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
+{"itemId": "6c85f0a81d32", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "6dd1db966723", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
-{"itemId": "6e6f5851f259", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "6fbd2191fda7", "modelo": "minimax-m4", "erro": "ValueError: resposta sem os 5 julgamentos"}
+{"itemId": "6e6f5851f259", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
+{"itemId": "6fbd2191fda7", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "7034e26222c1", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "71b8a67000ae", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "723b8c85366c", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "723b8c85366c", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "7422b5c06db0", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "757b529dd5d8", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "75e61f7595f1", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
@@ -183,12 +181,12 @@
 {"itemId": "79f33590a90d", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "7a67039ea476", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "7b12f0a59765", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "7b447e03a951", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "7b447e03a951", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "7bd8f59040c6", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "7c6f1db7398f", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "7ddb40cdd143", "modelo": "minimax-m4", "letra": "B", "corretas": ["B", "E"]}
 {"itemId": "80578af65aa9", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
-{"itemId": "807a1ee0e42b", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "807a1ee0e42b", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "81077da02753", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "811c46fb6120", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "819b80695b7d", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
@@ -198,9 +196,9 @@
 {"itemId": "857ddd0a12c5", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "85abc49fd2a0", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "86633b96b85f", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
-{"itemId": "86884c1e792a", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "86884c1e792a", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "87f24314592b", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "89db9a44faeb", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "89db9a44faeb", "modelo": "minimax-m4", "letra": "", "corretas": ["B", "C", "D", "E"]}
 {"itemId": "8a854514bc71", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "8aeccb704949", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "8b19b2cfb65f", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
@@ -211,24 +209,24 @@
 {"itemId": "8f7b97ab1c91", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "9120da0553d9", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "92534ba9d018", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "93b8e7cc515b", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "93b8e7cc515b", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "940db521d4f4", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "9428904d6cd4", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "966ec0d665c4", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "975126a5ca64", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "98d9c2c01e5a", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "98d9c2c01e5a", "modelo": "minimax-m4", "letra": "", "corretas": ["B", "D"]}
 {"itemId": "9970fefce4f6", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "998459aac05f", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "9a40924224c4", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "9a40924224c4", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "9a512f5e45b6", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "9a80a78f58b7", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 28m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "9a80a78f58b7", "modelo": "minimax-m4", "letra": "", "corretas": ["A", "D"]}
 {"itemId": "9e1c15d1f681", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "9f27e787852f", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "9f3abeaee00f", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "9f625a466679", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "9fd40efc611b", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "a234ae8b7423", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "a27ecb411692", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "a27ecb411692", "modelo": "minimax-m4", "letra": "", "corretas": ["B", "C"]}
 {"itemId": "a289916dc3ab", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "a367fd3e1d23", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "a3b587e08f22", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
@@ -238,14 +236,14 @@
 {"itemId": "a6285e130448", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "a62ce07bbdf5", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "a6fcfd8eb5c4", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "a74c03e8ebb1", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "a74c03e8ebb1", "modelo": "minimax-m4", "letra": "", "corretas": ["B", "E"]}
 {"itemId": "a7a6f858574c", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "a7b3411d6c4e", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "a7b3411d6c4e", "modelo": "minimax-m4", "letra": "", "corretas": ["B", "D"]}
 {"itemId": "a81cd390915f", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "a86aba5ca06c", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "a87d158859df", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "a88579321a0a", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "a8b1d261e839", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "a8b1d261e839", "modelo": "minimax-m4", "letra": "C", "corretas": ["A", "C"]}
 {"itemId": "a8dca98e6163", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "a942589c767c", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "a983d93f57f0", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
@@ -256,30 +254,30 @@
 {"itemId": "aed9cc215556", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "b25010928c7e", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "b2799b928114", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
-{"itemId": "b4669ca0a2a5", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "b4669ca0a2a5", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "b65b4eadd66d", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "b69ee91cb5be", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "b69ee91cb5be", "modelo": "minimax-m4", "letra": "A", "corretas": ["A", "B"]}
 {"itemId": "b7e67e7b69cd", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "b7ef6033d1d8", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "b8935bc70f12", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "b8935bc70f12", "modelo": "minimax-m4", "letra": "", "corretas": ["A", "E"]}
 {"itemId": "b8c94f7799ca", "modelo": "minimax-m4", "letra": "E", "corretas": ["C", "E"]}
-{"itemId": "b8f77e811b51", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "b8f77e811b51", "modelo": "minimax-m4", "letra": "", "corretas": ["B", "E"]}
 {"itemId": "b989a1936468", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "b9ee5ea02fd4", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "bb3dd460b5de", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 28m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "bb3dd460b5de", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "bba8a9a815ae", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "bc3224b4e7a0", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "bcb20b6c1f04", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "be6d9ef2b267", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "c08ed8e0e925", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "c181948cfd43", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 28m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "c08ed8e0e925", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
+{"itemId": "c181948cfd43", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "c19d42f91025", "modelo": "minimax-m4", "letra": "E", "corretas": ["C", "E"]}
 {"itemId": "c2fbf380ba86", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "c52f472efb93", "modelo": "minimax-m4", "letra": "E", "corretas": ["C", "E"]}
 {"itemId": "c5842a17b886", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "c587aa91cdaa", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "c5ec7019f19d", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "c5ec8a4e6114", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "c5ec8a4e6114", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "c6a0987a882e", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "c6cd132ba436", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "c7303d8ca280", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
@@ -288,8 +286,8 @@
 {"itemId": "c8c79667a155", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
 {"itemId": "c998ea2b3dce", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "c9f93a2d40d4", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
-{"itemId": "ccd72ba5aa9c", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "cd3ff77296f1", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "ccd72ba5aa9c", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
+{"itemId": "cd3ff77296f1", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "cda2b6e7cbf7", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "cdcdbd97535b", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "ce0b325cb94c", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
@@ -302,7 +300,7 @@
 {"itemId": "d122b18cb7a2", "modelo": "minimax-m4", "letra": "A", "corretas": ["A", "E"]}
 {"itemId": "d24938265d13", "modelo": "minimax-m4", "letra": "A", "corretas": ["A", "C"]}
 {"itemId": "d2b7963586ab", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
-{"itemId": "d32c91830e3a", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "d32c91830e3a", "modelo": "minimax-m4", "letra": "D", "corretas": ["C", "D"]}
 {"itemId": "d43fb2fb75da", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "d450304efe04", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "d5a1a7c10265", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
@@ -310,20 +308,20 @@
 {"itemId": "d7995cc8bdae", "modelo": "minimax-m4", "letra": "C", "corretas": ["C", "E"]}
 {"itemId": "d8133842e437", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "d99ed739e361", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "dab29ff0c20a", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "dab29ff0c20a", "modelo": "minimax-m4", "letra": "E", "corretas": ["C", "E"]}
 {"itemId": "db91b1534ac2", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "dc1e3fc22222", "modelo": "minimax-m4", "letra": "A", "corretas": ["A", "C"]}
 {"itemId": "dc44cc451b21", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "dc46a5585e3f", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
-{"itemId": "dca88028e143", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
-{"itemId": "dcbc054fa42b", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "dd82861e07e3", "modelo": "minimax-m4", "erro": "ValueError: resposta sem os 5 julgamentos"}
+{"itemId": "dca88028e143", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
+{"itemId": "dcbc054fa42b", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
+{"itemId": "dd82861e07e3", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "df2b826c57a9", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "e02ee0effbaa", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "e0d8e3ab371a", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "e0ea72821ea9", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "e02ee0effbaa", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
+{"itemId": "e0d8e3ab371a", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
+{"itemId": "e0ea72821ea9", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "e388375f74e5", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
-{"itemId": "e3b4affe22fd", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "e3b4affe22fd", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "e4528b10cdc3", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "e4b88a9b8bb2", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "e4eb395a57fc", "modelo": "minimax-m4", "letra": "E", "corretas": ["E"]}
@@ -331,25 +329,25 @@
 {"itemId": "e6168c3ef81f", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "e6b4b29b8c7b", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "e7d0c88b7fc2", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "e9aaf95aaf43", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 29m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "e9aaf95aaf43", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "ea71a52a5d73", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "eaa198cdb2e2", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 28m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
-{"itemId": "eb7e3e294be0", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "eaa198cdb2e2", "modelo": "minimax-m4", "letra": "", "corretas": ["C", "E"]}
+{"itemId": "eb7e3e294be0", "modelo": "minimax-m4", "letra": "", "corretas": ["A", "C"]}
 {"itemId": "eb8dc22e48e7", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "ecee01cc78ce", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 28m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "ecee01cc78ce", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "edda06782d5e", "modelo": "minimax-m4", "letra": "C", "corretas": ["B", "C"]}
-{"itemId": "efc6859a7afe", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "efc6859a7afe", "modelo": "minimax-m4", "letra": "", "corretas": ["A", "B", "C"]}
 {"itemId": "efd5b832c74e", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "f0309bdb167f", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "f0889258397b", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "f1122590759c", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
-{"itemId": "f27747db5698", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "f27747db5698", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "f36916450220", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
 {"itemId": "f562f456974a", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "f63c7c2ebe3b", "modelo": "minimax-m4", "erro": "RuntimeError: resposta vazia"}
+{"itemId": "f63c7c2ebe3b", "modelo": "minimax-m4", "letra": "A", "corretas": ["A", "B", "C", "D"]}
 {"itemId": "f6eb7f127f49", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "f86c2962e831", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
-{"itemId": "f86f3271e957", "modelo": "minimax-m4", "erro": "ValueError: resposta sem letra final e sem uma única alternativa correta"}
+{"itemId": "f86f3271e957", "modelo": "minimax-m4", "letra": "D", "corretas": ["D", "E"]}
 {"itemId": "f8eeb165e524", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
 {"itemId": "f90449632c05", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "fb34eff416cb", "modelo": "minimax-m4", "letra": "A", "corretas": ["A"]}
@@ -358,6 +356,6 @@
 {"itemId": "fd5e29632463", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
 {"itemId": "fdd47377776a", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "feb820af0ffd", "modelo": "minimax-m4", "letra": "D", "corretas": ["D"]}
-{"itemId": "ff144c2c6a35", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 28m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "ff144c2c6a35", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
 {"itemId": "ffa52f4eb024", "modelo": "minimax-m4", "letra": "C", "corretas": ["C"]}
-{"itemId": "ffd0008556cd", "modelo": "minimax-m4", "erro": "RuntimeError: openrouter: OpenCode Go usage limit reached (5-hour, resets in 4h 30m). To keep going now, turn on Extra Usage or upgrade to Go Plus at https://opencode.ai/console/wrk_01KT9XXWY7WAEXYG3Y"}
+{"itemId": "ffd0008556cd", "modelo": "minimax-m4", "letra": "B", "corretas": ["B"]}
