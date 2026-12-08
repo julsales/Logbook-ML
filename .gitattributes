@@ -1,2 +1,5 @@
 # Fixtures written by the Go command are compared byte for byte, so git must not change their line endings.
 src/rag/testdata/** -text
+
+# Shell scripts run inside Linux containers, also from a clone made on Windows.
+*.sh text eol=lf
