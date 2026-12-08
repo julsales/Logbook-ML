@@ -1,0 +1,983 @@
+{
+ "instrucoes": "Você é um revisor rigoroso de itens do ENEM. Duas pessoas rotulam questões derivadas às cegas com os critérios abaixo, e você aplica os mesmos critérios. Um critério só vale 1 (verdadeiro) quando você tem certeza; na dúvida, 0. Uma alternativa defensável também conta como correta. Não seja generoso: itens gerados por modelo costumam ter falhas sutis.\nO documento traz a questão-base (texto-base, alternativas e gabarito) e a questão derivada: o comando, as cinco alternativas e o gabarito que o modelo marcou. A derivada é mostrada com o mesmo texto-base da questão-base.\nJulgue:\n1. \"julgamentos\": para CADA alternativa A a E da derivada, decida se ela responde corretamente ao comando (correta verdadeiro ou falso) e dê o motivo em uma frase. Você resolve o item você mesmo, sem confiar no gabarito marcado.\n2. \"consistente_gabarito\": verdadeiro só se o gabarito marcado na derivada é de fato a resposta correta do comando considerando o texto-base e é coerente com o que a questão-base estabelece, sem contradizê-la.\n3. \"mesmo_conteudo\": verdadeiro só se a derivada trata do mesmo conteúdo da questão-base (a mesma situação, o mesmo tema e uma habilidade da mesma área), e não de outro assunto.\n4. \"independente\": verdadeiro só se a derivada se resolve sozinha, sem depender da questão-base nem citá-la (\"na questão anterior\", \"o item original\", \"como na questão-base\"). Ela pode trazer o mesmo texto-base; isso não a torna dependente. Comando mal terminado NÃO é falha deste critério (veja o próximo).\n5. \"concorda_com_comando\": verdadeiro só se o comando é uma frase completa (uma pergunta, ou uma frase terminada em \":\" ou \"...\", nunca cortada no meio) e TODAS as cinco alternativas têm a mesma forma gramatical e completam o comando sem nenhum ajuste.\n6. \"mantem_a_area\": falso quando a área é Matemática ou Ciências da Natureza e o comando só testa a leitura do enunciado, sem exigir cálculo, modelagem ou aplicação de um conceito da área; nas demais áreas é verdadeiro quando o comando exige interpretar o texto.\n7. \"qualidade\": 3 para um item claro, de nível ENEM, com distratores plausíveis; 2 para um item aproveitável com falhas pequenas; 1 para um item que falha em algum critério ou que não serve.\n8. \"motivo\": uma frase com a principal falha, ou \"sem falhas\".\nResponda só com o JSON pedido.",
+ "prompt": "80bc54e98576",
+ "esquema": {
+  "type": "object",
+  "properties": {
+   "julgamentos": {
+    "type": "array",
+    "minItems": 5,
+    "maxItems": 5,
+    "items": {
+     "type": "object",
+     "properties": {
+      "letra": {
+       "type": "string",
+       "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+       ]
+      },
+      "correta": {
+       "type": "boolean"
+      },
+      "motivo": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "letra",
+      "correta",
+      "motivo"
+     ]
+    }
+   },
+   "consistente_gabarito": {
+    "type": "boolean"
+   },
+   "mesmo_conteudo": {
+    "type": "boolean"
+   },
+   "independente": {
+    "type": "boolean"
+   },
+   "concorda_com_comando": {
+    "type": "boolean"
+   },
+   "mantem_a_area": {
+    "type": "boolean"
+   },
+   "qualidade": {
+    "type": "integer",
+    "enum": [
+     1,
+     2,
+     3
+    ]
+   },
+   "motivo": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "julgamentos",
+   "consistente_gabarito",
+   "mesmo_conteudo",
+   "independente",
+   "concorda_com_comando",
+   "mantem_a_area",
+   "qualidade",
+   "motivo"
+  ]
+ },
+ "nomes": [
+  "juiz_consistente_gabarito",
+  "juiz_mesmo_conteudo",
+  "juiz_independente",
+  "juiz_resposta_unica",
+  "juiz_concorda_comando",
+  "juiz_mantem_area",
+  "juiz_copia_texto",
+  "juiz_qualidade",
+  "juiz_n_corretas",
+  "juiz_chave_correta",
+  "juiz_sem_veredito"
+ ],
+ "casos": [
+  {
+   "caso": "tudo certo, só a chave correta",
+   "item": {
+    "question": "Considerando o contexto histórico, o texto aponta que a razão grega surgiu:",
+    "alternatives": [
+     "Na consolidação da teologia cristã.",
+     "Na decadência das cidades-estados gregas.",
+     "Na ascensão do império romano.",
+     "Na expansão do comércio mediterrâneo.",
+     "Na formação das estruturas sociais da cidade grega."
+    ],
+    "derivedKey": "E"
+   },
+   "base": {
+    "id": "2022-questao_57",
+    "year": 2022,
+    "number": 57,
+    "area": "humanas",
+    "stem": "Advento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:",
+    "alternatives": [
+     "Os epicuristas, envolvidos com o ideal de vida feliz.",
+     "Os estoicos, dedicados à superação dos infortúnios.",
+     "Os sofistas, comprometidos com o ensino da retórica.",
+     "Os peripatéticos, empenhados na dinâmica do ensino.",
+     "Os poetas rapsodos, responsáveis pela narrativa do mito."
+    ],
+    "answerKey": "C"
+   },
+   "documento": "Área: Ciências Humanas\n\nQuestão-base:\nAdvento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:\nA) Os epicuristas, envolvidos com o ideal de vida feliz.\nB) Os estoicos, dedicados à superação dos infortúnios.\nC) Os sofistas, comprometidos com o ensino da retórica.\nD) Os peripatéticos, empenhados na dinâmica do ensino.\nE) Os poetas rapsodos, responsáveis pela narrativa do mito.\nGabarito da questão-base: C\n\nQuestão derivada:\nComando: Considerando o contexto histórico, o texto aponta que a razão grega surgiu:\nA) Na consolidação da teologia cristã.\nB) Na decadência das cidades-estados gregas.\nC) Na ascensão do império romano.\nD) Na expansão do comércio mediterrâneo.\nE) Na formação das estruturas sociais da cidade grega.\nGabarito marcado pelo modelo: E\n",
+   "respostaDoModelo": {
+    "julgamentos": [
+     {
+      "letra": "A",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "B",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "C",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "D",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "E",
+      "correta": true,
+      "motivo": "-"
+     }
+    ],
+    "consistente_gabarito": true,
+    "mesmo_conteudo": true,
+    "independente": true,
+    "concorda_com_comando": true,
+    "mantem_a_area": true,
+    "qualidade": 3,
+    "motivo": "-"
+   },
+   "copiaTexto": false,
+   "veredito": {
+    "criterios": {
+     "consistente_gabarito": true,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": true,
+    "copiaTexto": false,
+    "corretas": [
+     "E"
+    ],
+    "qualidade": 3,
+    "passes": true,
+    "motivo": "-"
+   },
+   "atributos": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "caso": "critérios mistos",
+   "item": {
+    "question": "Considerando o contexto histórico, o texto aponta que a razão grega surgiu:",
+    "alternatives": [
+     "Na consolidação da teologia cristã.",
+     "Na decadência das cidades-estados gregas.",
+     "Na ascensão do império romano.",
+     "Na expansão do comércio mediterrâneo.",
+     "Na formação das estruturas sociais da cidade grega."
+    ],
+    "derivedKey": "E"
+   },
+   "base": {
+    "id": "2022-questao_57",
+    "year": 2022,
+    "number": 57,
+    "area": "humanas",
+    "stem": "Advento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:",
+    "alternatives": [
+     "Os epicuristas, envolvidos com o ideal de vida feliz.",
+     "Os estoicos, dedicados à superação dos infortúnios.",
+     "Os sofistas, comprometidos com o ensino da retórica.",
+     "Os peripatéticos, empenhados na dinâmica do ensino.",
+     "Os poetas rapsodos, responsáveis pela narrativa do mito."
+    ],
+    "answerKey": "C"
+   },
+   "documento": "Área: Ciências Humanas\n\nQuestão-base:\nAdvento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:\nA) Os epicuristas, envolvidos com o ideal de vida feliz.\nB) Os estoicos, dedicados à superação dos infortúnios.\nC) Os sofistas, comprometidos com o ensino da retórica.\nD) Os peripatéticos, empenhados na dinâmica do ensino.\nE) Os poetas rapsodos, responsáveis pela narrativa do mito.\nGabarito da questão-base: C\n\nQuestão derivada:\nComando: Considerando o contexto histórico, o texto aponta que a razão grega surgiu:\nA) Na consolidação da teologia cristã.\nB) Na decadência das cidades-estados gregas.\nC) Na ascensão do império romano.\nD) Na expansão do comércio mediterrâneo.\nE) Na formação das estruturas sociais da cidade grega.\nGabarito marcado pelo modelo: E\n",
+   "respostaDoModelo": {
+    "julgamentos": [
+     {
+      "letra": "A",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "B",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "C",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "D",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "E",
+      "correta": true,
+      "motivo": "-"
+     }
+    ],
+    "consistente_gabarito": true,
+    "mesmo_conteudo": false,
+    "independente": true,
+    "concorda_com_comando": false,
+    "mantem_a_area": true,
+    "qualidade": 2,
+    "motivo": "-"
+   },
+   "copiaTexto": false,
+   "veredito": {
+    "criterios": {
+     "consistente_gabarito": true,
+     "mesmo_conteudo": false,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": false,
+    "mantemAArea": true,
+    "copiaTexto": false,
+    "corretas": [
+     "E"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "-"
+   },
+   "atributos": [
+    1.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    0.3333333333333333,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "caso": "alternativa copiada do texto-base",
+   "item": {
+    "question": "Considerando o contexto histórico, o texto aponta que a razão grega surgiu:",
+    "alternatives": [
+     "Na consolidação da teologia cristã.",
+     "Na decadência das cidades-estados gregas.",
+     "Na ascensão do império romano.",
+     "Na expansão do comércio mediterrâneo.",
+     "Advento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos"
+    ],
+    "derivedKey": "E"
+   },
+   "base": {
+    "id": "2022-questao_57",
+    "year": 2022,
+    "number": 57,
+    "area": "humanas",
+    "stem": "Advento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:",
+    "alternatives": [
+     "Os epicuristas, envolvidos com o ideal de vida feliz.",
+     "Os estoicos, dedicados à superação dos infortúnios.",
+     "Os sofistas, comprometidos com o ensino da retórica.",
+     "Os peripatéticos, empenhados na dinâmica do ensino.",
+     "Os poetas rapsodos, responsáveis pela narrativa do mito."
+    ],
+    "answerKey": "C"
+   },
+   "documento": "Área: Ciências Humanas\n\nQuestão-base:\nAdvento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:\nA) Os epicuristas, envolvidos com o ideal de vida feliz.\nB) Os estoicos, dedicados à superação dos infortúnios.\nC) Os sofistas, comprometidos com o ensino da retórica.\nD) Os peripatéticos, empenhados na dinâmica do ensino.\nE) Os poetas rapsodos, responsáveis pela narrativa do mito.\nGabarito da questão-base: C\n\nQuestão derivada:\nComando: Considerando o contexto histórico, o texto aponta que a razão grega surgiu:\nA) Na consolidação da teologia cristã.\nB) Na decadência das cidades-estados gregas.\nC) Na ascensão do império romano.\nD) Na expansão do comércio mediterrâneo.\nE) Advento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos\nGabarito marcado pelo modelo: E\n",
+   "respostaDoModelo": {
+    "julgamentos": [
+     {
+      "letra": "A",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "B",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "C",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "D",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "E",
+      "correta": true,
+      "motivo": "-"
+     }
+    ],
+    "consistente_gabarito": true,
+    "mesmo_conteudo": true,
+    "independente": true,
+    "concorda_com_comando": true,
+    "mantem_a_area": true,
+    "qualidade": 3,
+    "motivo": "-"
+   },
+   "copiaTexto": true,
+   "veredito": {
+    "criterios": {
+     "consistente_gabarito": true,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": true,
+    "copiaTexto": true,
+    "corretas": [
+     "E"
+    ],
+    "qualidade": 3,
+    "passes": false,
+    "motivo": "-"
+   },
+   "atributos": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "caso": "várias corretas, sem a chave",
+   "item": {
+    "question": "Considerando o contexto histórico, o texto aponta que a razão grega surgiu:",
+    "alternatives": [
+     "Na consolidação da teologia cristã.",
+     "Na decadência das cidades-estados gregas.",
+     "Na ascensão do império romano.",
+     "Na expansão do comércio mediterrâneo.",
+     "Na formação das estruturas sociais da cidade grega."
+    ],
+    "derivedKey": "E"
+   },
+   "base": {
+    "id": "2022-questao_57",
+    "year": 2022,
+    "number": 57,
+    "area": "humanas",
+    "stem": "Advento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:",
+    "alternatives": [
+     "Os epicuristas, envolvidos com o ideal de vida feliz.",
+     "Os estoicos, dedicados à superação dos infortúnios.",
+     "Os sofistas, comprometidos com o ensino da retórica.",
+     "Os peripatéticos, empenhados na dinâmica do ensino.",
+     "Os poetas rapsodos, responsáveis pela narrativa do mito."
+    ],
+    "answerKey": "C"
+   },
+   "documento": "Área: Ciências Humanas\n\nQuestão-base:\nAdvento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:\nA) Os epicuristas, envolvidos com o ideal de vida feliz.\nB) Os estoicos, dedicados à superação dos infortúnios.\nC) Os sofistas, comprometidos com o ensino da retórica.\nD) Os peripatéticos, empenhados na dinâmica do ensino.\nE) Os poetas rapsodos, responsáveis pela narrativa do mito.\nGabarito da questão-base: C\n\nQuestão derivada:\nComando: Considerando o contexto histórico, o texto aponta que a razão grega surgiu:\nA) Na consolidação da teologia cristã.\nB) Na decadência das cidades-estados gregas.\nC) Na ascensão do império romano.\nD) Na expansão do comércio mediterrâneo.\nE) Na formação das estruturas sociais da cidade grega.\nGabarito marcado pelo modelo: E\n",
+   "respostaDoModelo": {
+    "julgamentos": [
+     {
+      "letra": "A",
+      "correta": true,
+      "motivo": "-"
+     },
+     {
+      "letra": "B",
+      "correta": true,
+      "motivo": "-"
+     },
+     {
+      "letra": "C",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "D",
+      "correta": false,
+      "motivo": "-"
+     },
+     {
+      "letra": "E",
+      "correta": false,
+      "motivo": "-"
+     }
+    ],
+    "consistente_gabarito": true,
+    "mesmo_conteudo": true,
+    "independente": true,
+    "concorda_com_comando": true,
+    "mantem_a_area": true,
+    "qualidade": 3,
+    "motivo": "-"
+   },
+   "copiaTexto": false,
+   "veredito": {
+    "criterios": {
+     "consistente_gabarito": true,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": false
+    },
+    "concordaComComando": true,
+    "mantemAArea": true,
+    "copiaTexto": false,
+    "corretas": [
+     "A",
+     "B"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "-"
+   },
+   "atributos": [
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    0.3333333333333333,
+    0.4,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "caso": "juiz falhou ou não rodou",
+   "item": {
+    "question": "Considerando o contexto histórico, o texto aponta que a razão grega surgiu:",
+    "alternatives": [
+     "Na consolidação da teologia cristã.",
+     "Na decadência das cidades-estados gregas.",
+     "Na ascensão do império romano.",
+     "Na expansão do comércio mediterrâneo.",
+     "Na formação das estruturas sociais da cidade grega."
+    ],
+    "derivedKey": "E"
+   },
+   "base": {
+    "id": "2022-questao_57",
+    "year": 2022,
+    "number": 57,
+    "area": "humanas",
+    "stem": "Advento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:",
+    "alternatives": [
+     "Os epicuristas, envolvidos com o ideal de vida feliz.",
+     "Os estoicos, dedicados à superação dos infortúnios.",
+     "Os sofistas, comprometidos com o ensino da retórica.",
+     "Os peripatéticos, empenhados na dinâmica do ensino.",
+     "Os poetas rapsodos, responsáveis pela narrativa do mito."
+    ],
+    "answerKey": "C"
+   },
+   "documento": "Área: Ciências Humanas\n\nQuestão-base:\nAdvento da Polis, nascimento da filosofia: entre as duas ordens de fenômenos, os vínculos são demasiado estreitos para que o pensamento racional não apareça, em suas origens, solidário das estruturas sociais e mentais próprias da cidade grega. Assim recolocada na história, a filosofia despoja-se desse caráter de revelação absoluta que às vezes lhe foi atribuído, saudando, na jovem ciência dos jônios, a razão intemporal que veio encarnar-se no Tempo. A escola de Mileto não viu nascer a Razão; ela construiu uma Razão, uma primeira forma de racionalidade. Essa razão grega não é a razão experimental da ciência contemporânea.\nOs vínculos entre os fenômenos indicados no trecho foram fortalecidos pelo surgimento de uma categoria de pensadores, a saber:\nA) Os epicuristas, envolvidos com o ideal de vida feliz.\nB) Os estoicos, dedicados à superação dos infortúnios.\nC) Os sofistas, comprometidos com o ensino da retórica.\nD) Os peripatéticos, empenhados na dinâmica do ensino.\nE) Os poetas rapsodos, responsáveis pela narrativa do mito.\nGabarito da questão-base: C\n\nQuestão derivada:\nComando: Considerando o contexto histórico, o texto aponta que a razão grega surgiu:\nA) Na consolidação da teologia cristã.\nB) Na decadência das cidades-estados gregas.\nC) Na ascensão do império romano.\nD) Na expansão do comércio mediterrâneo.\nE) Na formação das estruturas sociais da cidade grega.\nGabarito marcado pelo modelo: E\n",
+   "respostaDoModelo": null,
+   "copiaTexto": false,
+   "veredito": null,
+   "atributos": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ ],
+ "vereditosReais": [
+  {
+   "itemId": "00167b8addac",
+   "derivedKey": "E",
+   "veredito": {
+    "itemId": "00167b8addac",
+    "baseId": "2022-questao_57",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": true,
+    "copiaTexto": false,
+    "corretas": [
+     "E"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "sem falhas"
+   },
+   "atributos": [
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.3333333333333333,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "00796d8777bb",
+   "derivedKey": "C",
+   "veredito": {
+    "itemId": "00796d8777bb",
+    "baseId": "2024-questao_127",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": false,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": false,
+    "copiaTexto": false,
+    "corretas": [
+     "C"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "O item não trata do mesmo conteúdo da questão-base e não é consistente com ela."
+   },
+   "atributos": [
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.3333333333333333,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "0091002470bb",
+   "derivedKey": "E",
+   "veredito": {
+    "itemId": "0091002470bb",
+    "baseId": "2022-questao_170",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": false
+    },
+    "concordaComComando": true,
+    "mantemAArea": false,
+    "copiaTexto": false,
+    "corretas": [],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "O item não é claro e não tem distratores plausíveis."
+   },
+   "atributos": [
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.3333333333333333,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "00cd8cae76e8",
+   "derivedKey": "A",
+   "veredito": {
+    "itemId": "00cd8cae76e8",
+    "baseId": "2016-aplicacao2_questao_111",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": true,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": true,
+    "copiaTexto": false,
+    "corretas": [
+     "A"
+    ],
+    "qualidade": 3,
+    "passes": true,
+    "motivo": "sem falhas"
+   },
+   "atributos": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "01db5a670b25",
+   "derivedKey": "C",
+   "veredito": {
+    "itemId": "01db5a670b25",
+    "baseId": "2012-questao_146",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": true,
+    "copiaTexto": false,
+    "corretas": [
+     "C"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "O item não calcula o valor total, apenas o número de viagens."
+   },
+   "atributos": [
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.3333333333333333,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "01fc10a59b60",
+   "derivedKey": "D",
+   "veredito": {
+    "itemId": "01fc10a59b60",
+    "baseId": "2022-questao_141",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": false
+    },
+    "concordaComComando": true,
+    "mantemAArea": false,
+    "copiaTexto": false,
+    "corretas": [
+     "C"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "O comando não está relacionado à questão-base e a alternativa correta não é coerente com o contexto"
+   },
+   "atributos": [
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.3333333333333333,
+    0.2,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "0280756f5cce",
+   "derivedKey": "E",
+   "veredito": {
+    "itemId": "0280756f5cce",
+    "baseId": "2016-aplicacao2_questao_56",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": false
+    },
+    "concordaComComando": true,
+    "mantemAArea": false,
+    "copiaTexto": false,
+    "corretas": [
+     "B",
+     "E"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "O item tem distratores plausíveis, mas o comando não é claro e a alternativa correta não é a única possibilidade."
+   },
+   "atributos": [
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.3333333333333333,
+    0.4,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "028273aa0174",
+   "derivedKey": "B",
+   "veredito": {
+    "itemId": "028273aa0174",
+    "baseId": "2017-questao_138",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": false,
+    "copiaTexto": false,
+    "corretas": [
+     "B"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "O item tem falhas pequenas, como a falta de coerência com a questão-base e a possibilidade de cálculo simplificado."
+   },
+   "atributos": [
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.3333333333333333,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "031e06e6c942",
+   "derivedKey": "C",
+   "veredito": {
+    "itemId": "031e06e6c942",
+    "baseId": "2010-questao_125",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": true,
+    "copiaTexto": false,
+    "corretas": [
+     "C"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "O item tem falhas pequenas, como a falta de coerência entre a opção correta e o comando."
+   },
+   "atributos": [
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.3333333333333333,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "0350814a9589",
+   "derivedKey": "B",
+   "veredito": {
+    "itemId": "0350814a9589",
+    "baseId": "2017-questao_76",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": true,
+    "copiaTexto": false,
+    "corretas": [
+     "B"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "O item tem falhas pequenas, como a falta de clareza no comando e a possibilidade de interpretação das alternativas."
+   },
+   "atributos": [
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.3333333333333333,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "03c7cae42bd2",
+   "derivedKey": "B",
+   "veredito": {
+    "itemId": "03c7cae42bd2",
+    "baseId": "2009-questao_31",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": false,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": true,
+    "copiaTexto": false,
+    "corretas": [
+     "B"
+    ],
+    "qualidade": 1,
+    "passes": false,
+    "motivo": "O comando não é completo e não é claro o que se está pedindo."
+   },
+   "atributos": [
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.3333333333333333,
+    0.2,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "itemId": "067fd10e802b",
+   "derivedKey": "D",
+   "veredito": {
+    "itemId": "067fd10e802b",
+    "baseId": "2022-questao_130",
+    "judge": "meta-llama/llama-3.1-8b-instruct",
+    "run": 1,
+    "criterios": {
+     "consistente_gabarito": true,
+     "mesmo_conteudo": true,
+     "independente": true,
+     "resposta_unica": true
+    },
+    "concordaComComando": true,
+    "mantemAArea": false,
+    "copiaTexto": false,
+    "corretas": [
+     "D"
+    ],
+    "qualidade": 3,
+    "passes": false,
+    "motivo": "sem falhas"
+   },
+   "atributos": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    1.0,
+    0.2,
+    1.0,
+    0.0
+   ]
+  }
+ ]
+}
