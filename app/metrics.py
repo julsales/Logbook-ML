@@ -597,6 +597,109 @@ def leitura_dos_grupos(comparacao: Optional[dict]) -> list[str]:
     return frases
 
 
+def _selecionado(relatorio: Optional[dict]) -> Optional[dict]:
+    """O resultado do modelo escolhido (campo selected) no relatório do treino, ou None."""
+    escolhido = (relatorio or {}).get("selected")
+    return next((r for r in (relatorio or {}).get("results") or [] if r.get("family") == escolhido and not r.get("baseline")),
+                None)
+
+
+def _confusao(metricas: Optional[dict]) -> Optional[dict]:
+    """{"tp","fp","fn","tn"} de um bloco de métricas, ou None se faltar algum (relatórios anteriores à matriz de confusão)."""
+    c = (metricas or {}).get("confusion")
+    if not isinstance(c, dict) or not all(isinstance(c.get(k), (int, float)) for k in ("tp", "fp", "fn", "tn")):
+        return None
+    return {k: int(c[k]) for k in ("tp", "fp", "fn", "tn")}
+
+
+def matrizes_de_confusao(relatorio: Optional[dict]) -> Optional[dict]:
+    """As matrizes de confusão do modelo escolhido na CV agrupada e no teste 2024 (campo confusion de cv e test).
+
+    Devolve {"familia", "params", "cv", "teste"} com cada matriz como {"tp","fp","fn","tn"} ou None; None inteiro
+    quando o relatório não tem nenhuma (relatórios antigos)."""
+    r = _selecionado(relatorio)
+    if not r:
+        return None
+    cv, teste = _confusao(r.get("cv")), _confusao(r.get("test"))
+    if cv is None and teste is None:
+        return None
+    return {"familia": r["family"], "params": r.get("params", ""), "cv": cv, "teste": teste}
+
+
+def curva_pr(relatorio: Optional[dict]) -> Optional[dict]:
+    """A curva precisão × recall do modelo escolhido no teste 2024 (campo prCurve) e os pontos dos baselines.
+
+    Os baselines só decidem sim ou não, então cada um é um ponto (recall, precisão) no limiar dele, lido do teste.
+    Devolve {"familia", "params", "prevalencia", "recall", "precisao", "modelo", "baselines"} ou None quando o
+    relatório não tem a curva (relatórios antigos) ou ela está vazia."""
+    c = (relatorio or {}).get("prCurve")
+    if not c or not c.get("recall") or len(c["recall"]) != len(c.get("precision") or []):
+        return None
+    r = _selecionado(relatorio) or {}
+    teste = r.get("test") or {}
+    ponto = lambda t: {"recall": t.get("recall"), "precisao": t.get("precision")}
+    return {"familia": c.get("family", ""), "params": c.get("params", ""), "prevalencia": c.get("prevalence"),
+            "recall": list(c["recall"]), "precisao": list(c["precision"]), "modelo": ponto(teste),
+            "baselines": [{"familia": b["family"], **ponto(b.get("test") or {})}
+                          for b in (relatorio or {}).get("results") or [] if b.get("baseline")]}
+
+
+ROTULOS_DOS_PARAMETROS = {"k": "k (vizinhos)", "max_depth": "profundidade máxima", "n_estimators": "número de árvores",
+                          "C": "C (regularização)"}
+LACUNA_PEQUENA, LACUNA_GRANDE = 0.05, 0.15  # diferença de F1 treino − validação que separa "generaliza" de "decorou"
+
+
+def treino_x_validacao(relatorio: Optional[dict]) -> Optional[dict]:
+    """A nota do treino ao lado da nota fora do fold para a família escolhida (campos validationCurves e grid).
+
+    Devolve {"familia", "params", "curvas": [{"param", "rotulo", "selecionado", "valores", "treinoF1", "validacaoF1",
+    "treinoAuc", "validacaoAuc"}], "escolhida": {"treinoF1", "validacaoF1", "lacuna"}} ou None quando o relatório não
+    tem as notas de treino (relatórios antigos). "escolhida" é a configuração escolhida; as curvas podem vir vazias."""
+    r = _selecionado(relatorio)
+    if not r:
+        return None
+    g = next((g for g in r.get("grid") or [] if str(g.get("params")) == str(r.get("params"))), None)
+    if not g or g.get("trainF1Mean") is None or g.get("cvF1Mean") is None:
+        return None
+    curvas = []
+    for c in ((relatorio or {}).get("validationCurves") or {}).get("curves") or []:
+        if not c.get("values"):
+            continue
+        curvas.append({"param": c["param"], "rotulo": ROTULOS_DOS_PARAMETROS.get(c["param"], c["param"]),
+                       "selecionado": c.get("selected"), "valores": list(c["values"]),
+                       "treinoF1": list(c.get("trainF1") or []), "validacaoF1": list(c.get("valF1") or []),
+                       "treinoAuc": list(c.get("trainRocAuc") or []), "validacaoAuc": list(c.get("valRocAuc") or [])})
+    return {"familia": r["family"], "params": r.get("params", ""), "curvas": curvas,
+            "escolhida": {"treinoF1": g["trainF1Mean"], "validacaoF1": g["cvF1Mean"],
+                          "lacuna": g["trainF1Mean"] - g["cvF1Mean"]}}
+
+
+def leitura_do_ajuste(tv: Optional[dict]) -> list[str]:
+    """Frases em português simples sobre sobreajuste a partir de treino_x_validacao; vazio sem dados."""
+    if not tv:
+        return []
+    e = tv["escolhida"]
+    num_ = lambda v: "—" if v is None else f"{v:.2f}".replace(".", ",")
+    frases = [f"A configuração escolhida ({tv['familia']}, {tv['params']}) tem F1 {num_(e['treinoF1'])} nas questões em que "
+              f"treinou e {num_(e['validacaoF1'])} nas que nunca viu (fora do fold)."]
+    if e["lacuna"] >= LACUNA_GRANDE:
+        frases.append("A diferença é grande: sinal de sobreajuste, o modelo decorou parte do treino e acerta menos em "
+                      "questões novas. A nota que vale é a de fora do fold.")
+    elif e["lacuna"] <= LACUNA_PEQUENA:
+        frases.append("A diferença é pequena: o modelo não está decorando o treino e a nota se mantém em questões novas.")
+    else:
+        frases.append("A diferença é moderada: algum sobreajuste, mas a nota fora do fold ainda é a melhor estimativa do "
+                      "que acontece com questões novas.")
+    for c in tv["curvas"]:
+        if c["treinoF1"] and c["validacaoF1"]:
+            frases.append(f"Variando {c['rotulo']}, o F1 fora do fold fica entre {num_(min(c['validacaoF1']))} e "
+                          f"{num_(max(c['validacaoF1']))}, enquanto o do treino vai de {num_(min(c['treinoF1']))} a "
+                          f"{num_(max(c['treinoF1']))}.")
+    if len(frases) > 2:
+        frases.append("Se a curva do treino sobe e a de fora do fold não acompanha, mais complexidade só decora o treino.")
+    return frases
+
+
 def ganho_principal(filtro: Optional[dict]) -> Optional[dict]:
     """O número da aba Ganho: Best-of-N contra sorteio no escopo "all" de filtro-eval.json, em pontos
     percentuais, com o intervalo de 95% quando houver. None sem o relatório."""
