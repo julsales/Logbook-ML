@@ -33,6 +33,16 @@ class RotulosFinaisTest(unittest.TestCase):
         r = rf.rotulos_finais([], [pre("x1")], c)
         self.assertEqual((r[0]["resposta_unica"], r[0]["qualidade"], r[0]["origem"]), ("0", "1", "corrigido na revisao"))
 
+    def test_correcao_tambem_vale_para_item_do_piloto(self):
+        c = {"corrigidos": {"p1": {"criterios": {"resposta_unica": 0}},
+                            "p2": {"criterios": {"mesmo_conteudo": 1}, "qualidade": 3}}}
+        p2 = dict(piloto("p2"), mesmo_conteudo="0", qualidade="1")
+        r = rf.rotulos_finais([piloto("p1"), p2], [], c)
+        self.assertEqual((r[0]["resposta_unica"], r[0]["qualidade"], r[0]["origem"]), ("0", "1", "corrigido na revisao"))
+        self.assertEqual((r[1]["mesmo_conteudo"], r[1]["qualidade"]), ("1", "3"))
+        with self.assertRaises(ValueError):
+            rf.rotulos_finais([piloto("p1")], [], {"escopo": {"p1": None}})  # escopo só vale para pré-rótulos
+
     def test_correcao_de_item_que_nao_existe_falha(self):
         with self.assertRaises(ValueError):
             rf.rotulos_finais([], [pre("x1")], {"escopo": {"zz": None}})

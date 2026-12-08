@@ -40,20 +40,27 @@ def _ler_jsonl(caminho):
 def rotulos_finais(piloto, pre, correcoes):
     """Lista de dicts na ordem de COLUNAS: piloto primeiro, depois os pré-rótulos com as correções."""
     saida = []
+    def corrigir(linha):
+        c = correcoes.get("corrigidos", {}).get(linha["item_id"])
+        if c:
+            linha.update({k: str(v) for k, v in c.get("criterios", {}).items()})
+            if c.get("qualidade") is not None:
+                linha["qualidade"] = str(c["qualidade"])
+            linha["origem"] = "corrigido na revisao"
+
     for r in piloto:
-        saida.append({"item_id": r["item_id"], **{c: r[c] for c in (*CRITERIOS, *EXTRAS, "qualidade")}, "origem": "piloto A"})
+        linha = {"item_id": r["item_id"], **{c: r[c] for c in (*CRITERIOS, *EXTRAS, "qualidade")}, "origem": "piloto A"}
+        corrigir(linha)  # a revisão pela régua do Inep também corrige itens do piloto
+        if linha["origem"] != "piloto A" and any(linha[c] == "0" for c in CRITERIOS):
+            linha["qualidade"] = "1"
+        saida.append(linha)
     vistos = {r["item_id"] for r in saida}
     for r in pre:
         i = r["item_id"]
         if i in vistos:
             raise ValueError(f"item {i} está no piloto e nos pré-rótulos")
         linha = {"item_id": i, **{c: r["pre_" + c] for c in (*CRITERIOS, *EXTRAS, "qualidade")}, "origem": "pre-rotulo aceito"}
-        if i in correcoes.get("corrigidos", {}):
-            c = correcoes["corrigidos"][i]
-            linha.update({k: str(v) for k, v in c.get("criterios", {}).items()})
-            if c.get("qualidade") is not None:
-                linha["qualidade"] = str(c["qualidade"])
-            linha["origem"] = "corrigido na revisao"
+        corrigir(linha)
         if i in correcoes.get("escopo", {}):
             if correcoes["escopo"][i]:
                 linha[correcoes["escopo"][i]] = "0"
@@ -61,7 +68,8 @@ def rotulos_finais(piloto, pre, correcoes):
         if any(linha[c] == "0" for c in CRITERIOS):
             linha["qualidade"] = "1"  # um critério 0 força a nota 1, como no app de rotulagem
         saida.append(linha)
-    desconhecidos = (set(correcoes.get("corrigidos", {})) | set(correcoes.get("escopo", {}))) - {r["item_id"] for r in pre}
+    desconhecidos = (set(correcoes.get("escopo", {})) - {r["item_id"] for r in pre}) \
+        | (set(correcoes.get("corrigidos", {})) - {r["item_id"] for r in (*pre, *piloto)})
     if desconhecidos:
         raise ValueError(f"correções para itens fora dos pré-rótulos: {', '.join(sorted(desconhecidos))}")
     for linha in saida:

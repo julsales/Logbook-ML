@@ -10,7 +10,6 @@
   "3a546db446b1": "mantem_a_area",
   "215d86ddbe9c": "mantem_a_area",
   "e4eb395a57fc": "mantem_a_area",
-  "0ce8404d957f": null,
   "2e043cbc7309": null,
   "b8f77e811b51": null,
   "10f2687dfb8d": null,
@@ -161,6 +160,124 @@
    "qualidade": 1,
    "motivo": "A chave está certa, mas E também é defensável: \"famintas valas\" é personificação. O Inep exige um gabarito inquestionável.",
    "fonte": "revisão pela régua do Inep, 2026-12-08"
+  },
+  "06d7c635797f": {
+   "criterios": {
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Teste, Julia: repete a questão-base e copia o gabarito dela (510 g); a chave destoa do formato dos distratores."
+  },
+  "07dfba716b54": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Teste, Julia: a chave não é o que o texto quis dizer com 'exercício de lacração' e reproduz 'sai com suas certezas reforçadas'."
+  },
+  "2e4538fae08a": {
+   "criterios": {
+    "concorda_com_comando": 0
+   },
+   "qualidade": 1,
+   "motivo": "Teste, Julia: o comando não diz se é antes ou depois da redução; no cenário atual (0,4375) não há resposta."
+  },
+  "53d784dc1a13": {
+   "criterios": {
+    "mesmo_conteudo": 0,
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Teste, Julia: o texto não fala de parques; a IA fez a questão sobre a alternativa certa da base, desconectada do texto."
+  },
+  "83d592588ea3": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "Teste, Julia: o texto opõe reflexão a homogeneização; 'arte promove individualidade' é só a menos errada."
+  },
+  "b25010928c7e": {
+   "criterios": {
+    "mesmo_conteudo": 0
+   },
+   "qualidade": 1,
+   "motivo": "Teste, Julia: velocidade média abandona o tema da tarifa do aplicativo e não depende do texto."
+  },
+  "d8133842e437": {
+   "criterios": {
+    "nao_copia_texto": 0
+   },
+   "qualidade": 1,
+   "motivo": "Teste, Julia: a chave é a alternativa B da base copiada, a única em outra notação; a premissa da bauxita não tem função."
+  },
+  "feb820af0ffd": {
+   "criterios": {
+    "consistente_gabarito": 0,
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "Teste, Julia: fr não é proporcional à velocidade (só o desvio é); chave imprecisa."
+  },
+  "651e104212eb": {
+   "criterios": {
+    "resposta_unica": 0
+   },
+   "qualidade": 1,
+   "motivo": "Teste, Julia: o consumo de massa segue no século XXI e o pós-guerra (E) se sobrepõe a D; mais de uma defensável."
+  },
+  "0ce8404d957f": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Teste, Julia: válida com nota 2 (crase errada, 'contexto histórico' sem função); sai da lista de escopo."
+  },
+  "43e6bf99df7f": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Teste, Julia: correta mas esquisita; 'Destacar' repetido em todas as alternativas."
+  },
+  "7a67039ea476": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 3,
+   "motivo": "Teste, Julia: 20 m² de 30 m² = 66,67%; só a B está certa."
+  },
+  "e388375f74e5": {
+   "criterios": {
+    "consistente_gabarito": 1,
+    "mesmo_conteudo": 1,
+    "independente": 1,
+    "resposta_unica": 1,
+    "concorda_com_comando": 1,
+    "nao_copia_texto": 1,
+    "mantem_a_area": 1
+   },
+   "qualidade": 2,
+   "motivo": "Teste, Julia: válida com nota 2; a chave parafraseia o trecho e é mais longa."
   }
  }
 }
