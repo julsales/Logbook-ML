@@ -32,3 +32,5 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0021](0021-embedding-features-are-computed-once-per-batch-and-ollama-is-optional.md) | Embedding features are computed once per batch and Ollama is optional | 2026-12-02 | Accepted |
 | [0022](0022-an-unchanged-model-keeps-its-registry-version-and-inference-waits-for-production.md) | An unchanged model keeps its Registry version, and inference waits for Production | 2026-12-05 | Accepted |
 | [0023](0023-assistant-pre-labels-are-suggestions-that-a-human-confirms.md) | Assistant pre-labels are suggestions that a human confirms | 2026-12-07 | Accepted |
+| [0024](0024-lote-py-labels-are-the-assistant-pre-labels-accepted-in-bulk-after-review.md) | The lote-py labels are the assistant pre-labels, accepted in bulk after review | 2026-12-08 | Accepted |
+| [0025](0025-error-type-flags-are-opt-in-and-training-only.md) | Error-type flags are opt-in and training-only | 2026-12-08 | Accepted |

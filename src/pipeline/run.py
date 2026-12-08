@@ -249,6 +249,12 @@ def exigir_ollama(faltam):
             "Os lotes que já trazem features.jsonl completo, como os de data/input/ do repositório, não precisam dele.") from erro
 
 
+def com_flags_de_erro():
+    """ATRIBUTOS_ERROS=1 acrescenta as flags por tipo de erro (src/enem/atributos_erros.py). Desligado por padrão:
+    o app ainda não as calcula, então o modelo publicado continua com os atributos que ele sabe montar."""
+    return os.environ.get("ATRIBUTOS_ERROS", "").strip().lower() in ("1", "sim", "true", "yes")
+
+
 def passo_atributos(ctx):
     import atributos_lexicais as lexicais
     import embeddings
@@ -282,10 +288,18 @@ def passo_atributos(ctx):
               + ("" if novos else " (todos já estavam guardados em features.jsonl, sem Ollama)"))
     if not saida:
         raise ErroDePipeline("nenhum item com atributos")
+    nomes = [*FEATURE_NAMES, *lexicais.NOMES]
+    if com_flags_de_erro():
+        import atributos_erros as erros
+        por_base = {b["question"]["id"]: b["question"] for _, _, bases, _, _, _ in lotes for b in bases}
+        por_item = {r["itemId"]: r for _, rotulos, _, _, _, _ in lotes for r in rotulos}
+        for linha in saida:
+            item = por_item[linha["itemId"]]
+            linha["features"] = list(linha["features"]) + erros.atributos(item, por_base[item["baseId"]])
+        nomes += list(erros.NOMES_ERROS)
     gravar_jsonl(ctx["trabalho"] / "features.jsonl", saida)
-    (ctx["trabalho"] / "feature-names.txt").write_text("\n".join([*FEATURE_NAMES, *lexicais.NOMES]) + "\n",
-                                                    encoding="utf-8", newline="\n")
-    ctx["estado"]["atributos"] = {"itens": len(saida), "colunas": len(FEATURE_NAMES) + len(lexicais.NOMES),
+    (ctx["trabalho"] / "feature-names.txt").write_text("\n".join(nomes) + "\n", encoding="utf-8", newline="\n")
+    ctx["estado"]["atributos"] = {"itens": len(saida), "colunas": len(nomes), "flagsDeErro": com_flags_de_erro(),
                                   "embeddingCalculados": calculados,
                                   "featuresSha256": sha256(ctx["trabalho"] / "features.jsonl")}
     return ctx["estado"]["atributos"]

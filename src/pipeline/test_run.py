@@ -123,7 +123,7 @@ class PipelineTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.dados = Path(self.tmp.name) / "data"
         self.entrada = self.dados / "input"
-        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR")}
+        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR", "ATRIBUTOS_ERROS")}
         os.environ["DATA_DIR"], os.environ["INPUT_DIR"] = str(self.dados), str(self.entrada)
         self.addCleanup(self.restaurar)
 
@@ -175,6 +175,16 @@ class PipelineTest(unittest.TestCase):
         self.assertTrue((self.dados / "pipeline-status.json").is_file())
         self.assertFalse((self.dados / "features.jsonl").exists())  # nada é publicado antes do passo publicar
         self.assertTrue((self.entrada / "a" / "features.jsonl").is_file())  # cache de embedding do lote
+
+    def test_flags_de_erro_so_entram_quando_pedidas(self):
+        copiar_lote(self.entrada / "a", sem_cache=False)
+        import atributos_erros
+        os.environ["ATRIBUTOS_ERROS"] = "1"
+        estado = run.executar(["dados", "atributos"], "t1", embutir=FalsoOllama())
+        nomes = (self.trab("t1") / "feature-names.txt").read_text(encoding="utf-8").split()
+        self.assertEqual(nomes[42:], list(atributos_erros.NOMES_ERROS))
+        self.assertTrue(all(len(l["features"]) == len(nomes) for l in ler(self.trab("t1") / "features.jsonl")))
+        self.assertTrue(estado["atributos"]["flagsDeErro"])
 
     def test_rodar_de_novo_nao_chama_o_ollama(self):
         copiar_lote(self.entrada / "a")
