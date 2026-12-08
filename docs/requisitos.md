@@ -44,39 +44,40 @@ As decisões tomadas onde a proposta do grupo e a especificação da disciplina 
 - [0005](decisions/0005-course-specification-for-the-ml-project.md): o que a disciplina exige entra no escopo (Airflow, API de inferência, Compose único, bootstrap dataset, dashboard técnico); sem sistema embarcado e sem MQTT; a comparação de modelos é feita com o classificador ENEM; a estrutura de pastas é a sugerida.
 - [0004](decisions/0004-derived-questions-are-multiple-choice.md): questões derivadas em múltipla escolha de A a E.
 - [0009](decisions/0009-only-training-lives-here-the-logbook-runs-the-models.md): a trilha sai do Logbook para este repositório, que guarda só o treino.
+- [0023](decisions/0023-sqlite-is-the-database-no-postgres.md): SQLite é o banco; não há serviço Postgres no Compose.
 
 A lista completa está em [`decisions/README.md`](decisions/README.md).
 
 ## O que já atende e o que falta
 
-Levantamento no `main` em 2026-11-11 (commit 9b7d8a7). É um retrato daquela data: o estado atual de cada RF está em [`plan.md`](plan.md).
+Estado em 2026-12-08 (a partir do `main` em 0829e11). O levantamento anterior, de 2026-11-11 (commit 9b7d8a7), ficou para trás: Airflow, API e Compose já existem. O estado de cada RF está em [`plan.md`](plan.md).
 
 | Bloco | Requisito | Situação | O que existe | O que falta |
 | --- | --- | --- | --- | --- |
 | Dados | Leitura do bootstrap dataset | Atende | `enem-import` grava questões e embeddings em `data/workspace.sqlite3`; `derive-sample` e `label-merge` gravam os JSONL em `data/` | Nada |
-| Dados | EDA em notebook, estatísticas descritivas | Falta | Só o notebook do Registry (`notebooks/registro-de-modelos.ipynb`) | Notebook de EDA das questões ENEM, das derivadas e dos atributos do classificador |
-| Dados | Tratamento de dados justificado | Em parte | Limpeza no import, filtros do socrático em `socratic_data.py`, normalização (StandardScaler) em `src/enem/treino.py` | Justificativa escrita no notebook: ausências, normalização, por que não há encoding categórico |
-| Dados | 5 visualizações com interpretação | Em parte | O dashboard tem vários gráficos, sem texto de interpretação | 5 ou mais gráficos no notebook, cada um com sua leitura |
+| Dados | EDA em notebook, estatísticas descritivas | Atende | `notebooks/eda.ipynb`, com as saídas gravadas (2026-12-08): questões por edição e área, letra da resposta, tamanhos, 9 gráficos | Conferir a leitura escrita de cada gráfico |
+| Dados | Tratamento de dados justificado | Em parte | Limpeza no import, filtros do socrático em `socratic_data.py`, normalização (StandardScaler) em `src/enem/treino.py` | Justificativa escrita no notebook: ausências, normalização, por que não há encoding |
+| Dados | 5 visualizações com interpretação | Em parte | 9 gráficos no `eda.ipynb` | Leitura escrita para cada gráfico |
 | Modelagem | Holdout | Atende | Teste único nas questões de 2024; desenvolvimento em 2009–2017, 2022, 2023 e 2025 | Nada |
 | Modelagem | k-fold | Atende | 5 folds agrupados por questão base (`folds_agrupados` em `src/enem/treino.py`), sem vazamento | Explicar por que agrupado e não estratificado |
 | Modelagem | Leave-One-Out | Atende | Leave-One-Group-Out por questão base no modelo escolhido (`logo` no relatório) | Justificar no relatório por que o LOO puro vaza |
-| Modelagem | Estabilidade, overfitting, generalização | Em parte | F1 médio e desvio por fold; comparação CV contra teste 2024 | Curvas treino contra validação (profundidade, k) e a análise escrita |
+| Modelagem | Estabilidade, overfitting, generalização | Em parte | F1 médio e desvio por fold; comparação CV contra teste 2024 | Curvas treino contra validação (profundidade, k) e a análise escrita (em andamento) |
 | Modelagem | Otimização de hiperparâmetros | Em parte | Grid Search em Python (scikit-learn): C, k, profundidade e, na Random Forest, árvores × profundidade | Documentar estratégia e resultados; ampliar a grade se necessário |
 | Modelagem | Baseline justificado | Atende | Classe majoritária, regra de similaridade, Regressão Logística | Justificativa no relatório |
 | Modelagem | Três modelos da lista | Atende | KNN, Árvore de Decisão e Random Forest (o app roda os três em Go) | Nada |
-| Modelagem | Visualizações da comparação | Falta | Métricas no relatório JSON | Matriz de confusão, curva PR, F1 por modelo |
+| Modelagem | Visualizações da comparação | Em parte | Métricas no relatório JSON | Matriz de confusão, curva PR e F1 por modelo (em andamento) |
 | MLOps | MLflow: parâmetros, métricas, artefatos, modelo | Atende | `src/mlflow/`, Registry com Staging e Production | Nada |
 | MLOps | MLflow: experimentos separados | Em parte | Uma rodada por treino, com o relatório inteiro | Uma rodada por configuração, em três experimentos |
-| MLOps | Airflow | Falta | Os passos existem como comandos (`cmd/logbook-ml` no Logbook, `src/enem/train.sh` aqui) | DAG de treino e DAG de inferência |
-| MLOps | Persistência dos dados novos | Falta | SQLite do app e JSONL | Banco (Postgres) para questões novas e inferências |
-| MLOps | Inferência automática sobre dados novos | Falta | O filtro roda dentro do app desktop | Tarefa do Airflow que classifica as questões novas e grava o resultado |
-| MLOps | API de inferência | Falta | Só `mlflow models serve`, opcional | API com `POST /predict` e `GET /predictions` |
-| MLOps | Dashboard integrado | Em parte | Streamlit na porta 8501 com as métricas offline | Inferências lidas da API, saúde dos serviços, métricas do Projeto 6 |
-| MLOps | Docker Compose único | Em parte | `docker-compose.yml` na raiz: MLflow, dashboard, treino do ENEM, testes, avaliação socrática (usa o Ollama da máquina) e treino socrático (GPU) | Entrar Postgres, Airflow e API |
+| MLOps | Airflow | Atende | DAGs `treino_enem` e `inferencia_enem` em `dags/`; serviço `airflow` no Compose | Nada |
+| MLOps | Persistência dos dados novos | Atende | A API grava as inferências em SQLite (`api/service.py`); decisão no [ADR 0023](decisions/0023-sqlite-is-the-database-no-postgres.md) | Justificativa no relatório e no README |
+| MLOps | Inferência automática sobre dados novos | Atende | A DAG `inferencia_enem` lê `data/inference/inbox/` e chama a API | Nada |
+| MLOps | API de inferência | Atende | `api/main.py`: `POST /predict`, `POST /best-of-n`, `GET /predictions`, `GET /health` | Nada |
+| MLOps | Dashboard integrado | Em parte | Streamlit na porta 8501; lê as inferências e a saúde dos serviços pela API | Métricas do Projeto 6 (o que é, ainda não definido) |
+| MLOps | Docker Compose único | Em parte | `docker-compose.yml` na raiz: MLflow, dashboard, API, Airflow, treino e testes; Ollama e GPU em perfis | Serviço de banco não existe, por decisão ([ADR 0023](decisions/0023-sqlite-is-the-database-no-postgres.md)); o fallback `${PWD:-/work}` ainda não foi testado no Windows |
 | MLOps | Embarcado e MQTT | Fora | Decisão de 2026-11-11 | Justificativa no relatório |
-| Comunicação | Relatório SBC | Falta | Só a proposta em PDF | Relatório no template anexo, em `reports/` |
-| Comunicação | README | Em parte | `README.md` tem as instruções | Membros e usuários do GitHub, nome da solução, link do Google Sites |
-| Comunicação | Estrutura de repositório | Atende | O repositório segue a estrutura sugerida (tabela abaixo) | Preencher `dags/`, `api/` e `reports/` |
+| Comunicação | Relatório SBC | Em espera | Template no repositório, em `reports/sbc_template.pdf` (2026-12-08) | Escrever o relatório no template, depois que a entrega estiver pronta |
+| Comunicação | README | Em parte | `README.md` tem as instruções e a seção Projeto, com placeholders | Nomes e @ dos membros, nome da solução, link do Google Sites |
+| Comunicação | Estrutura de repositório | Atende | O repositório segue a estrutura sugerida (tabela abaixo) | Nada |
 
 ## Estrutura do repositório
 
@@ -106,7 +107,7 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 ## Ordem de trabalho
 
 1. Atualizar o contrato e o plano com estas decisões.
-2. Docker Compose único: MLflow em modo servidor e dashboard já estão (o Ollama fica fora, na máquina); falta Postgres.
+2. Docker Compose único: os serviços já estão (o Ollama fica fora, na máquina); o banco é SQLite, sem Postgres ([ADR 0023](decisions/0023-sqlite-is-the-database-no-postgres.md)).
 3. API de inferência em Python, carregando o classificador do Model Registry (`src/mlflow/models.py`, a mesma conta do app).
 4. Airflow com a DAG de treino e a de inferência.
 5. Random Forest e Leave-One-Group-Out; rodadas por configuração no MLflow.
@@ -117,7 +118,6 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 
 ## Pendências
 
-- Template SBC anexo à especificação.
 - Nome e sobrenome dos membros e usuários do GitHub.
 - Nome da solução e link do Google Sites.
 - O que é o Projeto 6, cujas métricas o dashboard deve mostrar.
