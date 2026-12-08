@@ -44,7 +44,7 @@ As decisões tomadas onde a proposta do grupo e a especificação da disciplina 
 - [0005](decisions/0005-course-specification-for-the-ml-project.md): o que a disciplina exige entra no escopo (Airflow, API de inferência, Compose único, bootstrap dataset, dashboard técnico); sem sistema embarcado e sem MQTT; a comparação de modelos é feita com o classificador ENEM; a estrutura de pastas é a sugerida.
 - [0004](decisions/0004-derived-questions-are-multiple-choice.md): questões derivadas em múltipla escolha de A a E.
 - [0009](decisions/0009-only-training-lives-here-the-logbook-runs-the-models.md): a trilha sai do Logbook para este repositório, que guarda só o treino.
-- [0026](decisions/0026-sqlite-is-the-database-no-postgres.md): SQLite é o banco; não há serviço Postgres no Compose.
+- [0027](decisions/0027-sqlite-is-the-database-no-postgres.md): SQLite é o banco; não há serviço Postgres no Compose.
 
 A lista completa está em [`decisions/README.md`](decisions/README.md).
 
@@ -69,11 +69,11 @@ Estado em 2026-12-08 (a partir do `main` em 0829e11). O levantamento anterior, d
 | MLOps | MLflow: parâmetros, métricas, artefatos, modelo | Atende | `src/mlflow/`, Registry com Staging e Production | Nada |
 | MLOps | MLflow: experimentos separados | Em parte | Uma rodada por treino, com o relatório inteiro | Uma rodada por configuração, em três experimentos |
 | MLOps | Airflow | Atende | DAGs `treino_enem` e `inferencia_enem` em `dags/`; serviço `airflow` no Compose | Nada |
-| MLOps | Persistência dos dados novos | Atende | A API grava as inferências em SQLite (`api/service.py`); decisão no [ADR 0026](decisions/0026-sqlite-is-the-database-no-postgres.md) | Justificativa no relatório e no README |
+| MLOps | Persistência dos dados novos | Atende | A API grava as inferências em SQLite (`api/service.py`); decisão no [ADR 0027](decisions/0027-sqlite-is-the-database-no-postgres.md) | Justificativa no relatório e no README |
 | MLOps | Inferência automática sobre dados novos | Atende | A DAG `inferencia_enem` lê `data/inference/inbox/` e chama a API | Nada |
 | MLOps | API de inferência | Atende | `api/main.py`: `POST /predict`, `POST /best-of-n`, `GET /predictions`, `GET /health` | Nada |
 | MLOps | Dashboard integrado | Em parte | Streamlit na porta 8501; lê as inferências e a saúde dos serviços pela API | Métricas do Projeto 6 (o que é, ainda não definido) |
-| MLOps | Docker Compose único | Em parte | `docker-compose.yml` na raiz: MLflow, dashboard, API, Airflow, treino e testes; Ollama e GPU em perfis | Serviço de banco não existe, por decisão ([ADR 0026](decisions/0026-sqlite-is-the-database-no-postgres.md)); o fallback `${PWD:-/work}` ainda não foi testado no Windows |
+| MLOps | Docker Compose único | Em parte | `docker-compose.yml` na raiz: MLflow, dashboard, API, Airflow, treino e testes; Ollama e GPU em perfis | Serviço de banco não existe, por decisão ([ADR 0027](decisions/0027-sqlite-is-the-database-no-postgres.md)); o fallback `${PWD:-/work}` ainda não foi testado no Windows |
 | MLOps | Embarcado e MQTT | Fora | Decisão de 2026-11-11 | Justificativa no relatório |
 | Comunicação | Relatório SBC | Em espera | Template no repositório, em `reports/sbc_template.pdf` (2026-12-08) | Escrever o relatório no template, depois que a entrega estiver pronta |
 | Comunicação | README | Em parte | `README.md` tem as instruções e a seção Projeto, com placeholders | Nomes e @ dos membros, nome da solução, link do Google Sites |
@@ -107,7 +107,7 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 ## Ordem de trabalho
 
 1. Atualizar o contrato e o plano com estas decisões.
-2. Docker Compose único: os serviços já estão (o Ollama fica fora, na máquina); o banco é SQLite, sem Postgres ([ADR 0026](decisions/0026-sqlite-is-the-database-no-postgres.md)).
+2. Docker Compose único: os serviços já estão (o Ollama fica fora, na máquina); o banco é SQLite, sem Postgres ([ADR 0027](decisions/0027-sqlite-is-the-database-no-postgres.md)).
 3. API de inferência em Python, carregando o classificador do Model Registry (`src/mlflow/models.py`, a mesma conta do app).
 4. Airflow com a DAG de treino e a de inferência.
 5. Random Forest e Leave-One-Group-Out; rodadas por configuração no MLflow.
