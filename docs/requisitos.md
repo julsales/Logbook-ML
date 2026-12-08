@@ -50,34 +50,35 @@ A lista completa está em [`decisions/README.md`](decisions/README.md).
 
 ## O que já atende e o que falta
 
-Estado em 2026-12-08 (a partir do `main` em 0829e11). O levantamento anterior, de 2026-11-11 (commit 9b7d8a7), ficou para trás: Airflow, API e Compose já existem. O estado de cada RF está em [`plan.md`](plan.md).
+Estado em 2026-12-08, contando os PRs #77, #79, #81, #85, #88 e #90, que entram antes desta atualização. O levantamento anterior, de 2026-11-11 (commit 9b7d8a7), ficou para trás. O estado de cada RF está em [`plan.md`](plan.md).
 
 | Bloco | Requisito | Situação | O que existe | O que falta |
 | --- | --- | --- | --- | --- |
-| Dados | Leitura do bootstrap dataset | Atende | `enem-import` grava questões e embeddings em `data/workspace.sqlite3`; `derive-sample` e `label-merge` gravam os JSONL em `data/` | Nada |
-| Dados | EDA em notebook, estatísticas descritivas | Atende | `notebooks/eda.ipynb`, com as saídas gravadas (2026-12-08): questões por edição e área, letra da resposta, tamanhos, 9 gráficos | Conferir a leitura escrita de cada gráfico |
-| Dados | Tratamento de dados justificado | Em parte | Limpeza no import, filtros do socrático em `socratic_data.py`, normalização (StandardScaler) em `src/enem/treino.py` | Justificativa escrita no notebook: ausências, normalização, por que não há encoding |
-| Dados | 5 visualizações com interpretação | Em parte | 9 gráficos no `eda.ipynb` | Leitura escrita para cada gráfico |
-| Modelagem | Holdout | Atende | Teste único nas questões de 2024; desenvolvimento em 2009–2017, 2022, 2023 e 2025 | Nada |
-| Modelagem | k-fold | Atende | 5 folds agrupados por questão base (`folds_agrupados` em `src/enem/treino.py`), sem vazamento | Explicar por que agrupado e não estratificado |
-| Modelagem | Leave-One-Out | Atende | Leave-One-Group-Out por questão base no modelo escolhido (`logo` no relatório) | Justificar no relatório por que o LOO puro vaza |
-| Modelagem | Estabilidade, overfitting, generalização | Em parte | F1 médio e desvio por fold; comparação CV contra teste 2024 | Curvas treino contra validação (profundidade, k) e a análise escrita (em andamento) |
-| Modelagem | Otimização de hiperparâmetros | Em parte | Grid Search em Python (scikit-learn): C, k, profundidade e, na Random Forest, árvores × profundidade | Documentar estratégia e resultados; ampliar a grade se necessário |
-| Modelagem | Baseline justificado | Atende | Classe majoritária, regra de similaridade, Regressão Logística | Justificativa no relatório |
-| Modelagem | Três modelos da lista | Atende | KNN, Árvore de Decisão e Random Forest (o app roda os três em Go) | Nada |
-| Modelagem | Visualizações da comparação | Em parte | Métricas no relatório JSON | Matriz de confusão, curva PR e F1 por modelo (em andamento) |
-| MLOps | MLflow: parâmetros, métricas, artefatos, modelo | Atende | `src/mlflow/`, Registry com Staging e Production | Nada |
-| MLOps | MLflow: experimentos separados | Em parte | Uma rodada por treino, com o relatório inteiro | Uma rodada por configuração, em três experimentos |
-| MLOps | Airflow | Atende | DAGs `treino_enem` e `inferencia_enem` em `dags/`; serviço `airflow` no Compose | Nada |
-| MLOps | Persistência dos dados novos | Atende | A API grava as inferências em SQLite (`api/service.py`); decisão no [ADR 0028](decisions/0028-sqlite-is-the-database-no-postgres.md) | Justificativa no relatório e no README |
-| MLOps | Inferência automática sobre dados novos | Atende | A DAG `inferencia_enem` lê `data/inference/inbox/` e chama a API | Nada |
-| MLOps | API de inferência | Atende | `api/main.py`: `POST /predict`, `POST /best-of-n`, `GET /predictions`, `GET /health` | Nada |
-| MLOps | Dashboard integrado | Em parte | Streamlit na porta 8501; lê as inferências e a saúde dos serviços pela API | Métricas do Projeto 6 (o que é, ainda não definido) |
-| MLOps | Docker Compose único | Em parte | `docker-compose.yml` na raiz: MLflow, dashboard, API, Airflow, treino e testes; Ollama e GPU em perfis | Serviço de banco não existe, por decisão ([ADR 0028](decisions/0028-sqlite-is-the-database-no-postgres.md)); o fallback `${PWD:-/work}` ainda não foi testado no Windows |
-| MLOps | Embarcado e MQTT | Fora | Decisão de 2026-11-11 | Justificativa no relatório |
-| Comunicação | Relatório SBC | Em espera | Template no repositório, em `reports/sbc_template.pdf` (2026-12-08) | Escrever o relatório no template, depois que a entrega estiver pronta |
-| Comunicação | README | Em parte | `README.md` tem as instruções e a seção Projeto, com placeholders | Nomes e @ dos membros, nome da solução, link do Google Sites |
-| Comunicação | Estrutura de repositório | Atende | O repositório segue a estrutura sugerida (tabela abaixo) | Nada |
+| Dados | Leitura do bootstrap dataset | Atende | [`src/enem/enem_dataset.py`](../src/enem/enem_dataset.py) monta [`data/enem/`](../data/enem/); os lotes de treino estão em [`data/input/`](../data/input/) e [`data/input-humano/`](../data/input-humano/) | Nada |
+| Dados | EDA em notebook, estatísticas descritivas | Atende | [`notebooks/eda.ipynb`](../notebooks/eda.ipynb), com as saídas gravadas | Nada |
+| Dados | Tratamento de dados justificado | Atende | Seção "Tratamento dos dados" do [`notebooks/eda.ipynb`](../notebooks/eda.ipynb) | Repetir no relatório |
+| Dados | 5 visualizações com interpretação | Atende | 9 gráficos no [`notebooks/eda.ipynb`](../notebooks/eda.ipynb), cada um com a leitura escrita | Nada |
+| Modelagem | Holdout | Atende | Teste único nas questões de 2024 ([`src/enem/treino.py`](../src/enem/treino.py)) | Nada |
+| Modelagem | k-fold | Atende | 5 folds agrupados por questão base (`folds_agrupados` em [`src/enem/treino.py`](../src/enem/treino.py)), sem vazamento | Explicar no relatório por que agrupado e não estratificado |
+| Modelagem | Leave-One-Out | Atende | Leave-One-Group-Out por questão base no modelo escolhido (`logo` no relatório do treino, [`src/enem/treino.py`](../src/enem/treino.py)) | Justificar no relatório por que o LOO puro vaza |
+| Modelagem | Estabilidade, overfitting, generalização | Em parte | Média e desvio por fold, CV contra teste 2024 e curvas treino contra validação ([`src/enem/treino.py`](../src/enem/treino.py), aba Treino do [`app/app.py`](../app/app.py)) | Análise escrita no relatório, depois de um treino que grave as curvas |
+| Modelagem | Otimização de hiperparâmetros | Em parte | Grid Search em [`src/enem/treino.py`](../src/enem/treino.py); uma rodada por configuração no MLflow ([`src/mlflow/log_experimentos.py`](../src/mlflow/log_experimentos.py)); método em [`README.md`](README.md) | Resultados e justificativa no relatório |
+| Modelagem | Baseline justificado | Atende | Classe majoritária, regra de similaridade e prior por área e lote ([`src/enem/treino.py`](../src/enem/treino.py)); Regressão Logística entre os modelos | Justificativa no relatório |
+| Modelagem | Três modelos da lista | Atende | KNN, Árvore de Decisão e Random Forest, além de Regressão Logística, LightGBM e XGBoost ([`src/enem/treino.py`](../src/enem/treino.py)) | Nada |
+| Modelagem | Visualizações da comparação | Em parte | Matriz de confusão e curva PR do modelo escolhido na aba Treino ([`app/app.py`](../app/app.py)) e como imagens no MLflow ([`src/mlflow/graficos.py`](../src/mlflow/graficos.py)) | Análise crítica no relatório. O resultado a discutir: o filtro não separa questões válidas de inválidas, e nenhuma configuração supera o prior por área no teste além do intervalo ([ADR 0027](decisions/0027-lote-py-labels-are-cleaned-against-the-inep-rubric-by-blind-review.md)) |
+| MLOps | MLflow: parâmetros, métricas, artefatos, modelo | Atende | [`src/mlflow/log_run.py`](../src/mlflow/log_run.py), Registry com Staging e Production ([`src/mlflow/registry.py`](../src/mlflow/registry.py)) | Nada |
+| MLOps | MLflow: experimentos separados | Atende | Baseline, comparação e hiperparâmetros ([`src/mlflow/log_experimentos.py`](../src/mlflow/log_experimentos.py)) | Nada |
+| MLOps | Airflow | Atende | DAGs `treino_enem` e `inferencia_enem` em [`dags/`](../dags/); serviço `airflow` no Compose | Nada |
+| MLOps | Persistência dos dados novos | Atende | A API grava as inferências em SQLite ([`api/service.py`](../api/service.py)); decisão no [ADR 0028](decisions/0028-sqlite-is-the-database-no-postgres.md) | Justificativa no relatório |
+| MLOps | Inferência automática sobre dados novos | Atende | A DAG `inferencia_enem` lê `data/inference/inbox/` e chama a API ([`dags/`](../dags/)) | Nada |
+| MLOps | API de inferência | Atende | [`api/main.py`](../api/main.py): `/predict`, `/best-of-n`, `/predictions`, `/health` e `/metrics` | Nada |
+| MLOps | Dashboard integrado | Em parte | [`app/app.py`](../app/app.py) na porta 8501: inferências, saúde dos serviços e requisições, erros e latência da API | Métricas do Projeto 6 (o que é, ainda não definido) |
+| MLOps | Docker Compose único | Atende | [`docker-compose.yml`](../docker-compose.yml): pipeline, MLflow, dashboard, API e Airflow com um comando; sem serviço de banco, por decisão ([ADR 0028](decisions/0028-sqlite-is-the-database-no-postgres.md)). No Windows há um passo antes ([README](../README.md)) | Conferir em uma máquina com Windows |
+| MLOps | Embarcado e MQTT | Fora | Decisão de 2026-11-11 ([ADR 0005](decisions/0005-course-specification-for-the-ml-project.md)) | Justificativa no relatório |
+| Comunicação | Relatório SBC | Em espera | Template em [`reports/sbc_template.pdf`](../reports/sbc_template.pdf) | Escrever o relatório no template |
+| Comunicação | Apresentação final | Falta | Nada ainda no repositório | Preparar a demonstração, as decisões e as limitações |
+| Comunicação | README | Em parte | [`README.md`](../README.md) com as instruções e a seção Projeto, com placeholders | Nomes e @ dos membros, nome da solução, link do Google Sites |
+| Comunicação | Estrutura de repositório | Atende | A estrutura sugerida (tabela abaixo) | Nada |
 
 ## Estrutura do repositório
 
@@ -100,7 +101,7 @@ Desde 2026-11-11 a trilha segue a estrutura sugerida pela disciplina; desde 2026
 
 ## Dependências
 
-- A modelagem real depende dos rótulos humanos (`labelled.jsonl`, meta κ ≥ 0,60). Até lá, notebook e comparação rodam com dados de EXEMPLO, sempre marcados.
+- Os rótulos de `lote-py` em `data/input-humano/` são pré-rótulos de assistente revisados, com decisão humana onde as revisões divergiram. Não são rótulos de duas pessoas, e o relatório precisa dizer isso (ADRs [0024](decisions/0024-lote-py-labels-are-the-assistant-pre-labels-accepted-in-bulk-after-review.md) e [0027](decisions/0027-lote-py-labels-are-cleaned-against-the-inep-rubric-by-blind-review.md)) e o treino com eles é `INPUT_DIR=data/input-humano`. O padrão, `data/input/`, ainda usa os rótulos silver do juiz de IA, que só testam o pipeline.
 - As questões derivadas passam a ser múltipla escolha de A a E (decisão acima). Isso deve mudar os atributos do classificador, então a EDA dos atributos espera o protótipo de geração fechar.
 - Os atributos usam embeddings do `nomic-embed-text` pelo Ollama. O Ollama não sobe com o Compose padrão: os lotes de `data/input/` trazem os atributos calculados e o treino só os lê. Um lote sem eles usa o perfil opcional `embeddings` do Compose (ADR 0021) ou o `classify-features` do Logbook; só a avaliação socrática chama o Ollama da máquina, pela rede do host.
 
