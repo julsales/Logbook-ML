@@ -654,7 +654,9 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     "hit_at_8": {
         "titulo": "Hit@8",
-        "o_que_e": "A parte das buscas em que o trecho certo das anotações aparece entre os 8 primeiros resultados.",
+        "o_que_e": "A parte das buscas em que o item certo (a questão do ENEM ou o trecho das anotações) aparece "
+                   "entre os 8 primeiros resultados. Nas consultas geradas a partir da fonte, o certo é o item de "
+                   "onde a consulta saiu.",
         "como_ler": "Maior é melhor; a meta é 80%.",
     },
     "mrr": {
