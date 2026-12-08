@@ -10,7 +10,7 @@
 #   docker compose run --rm avaliacao-socratica
 #
 # Os argumentos vão direto para avaliacao.py (--com, --sem, --n, --ano, --semente,
-# --temperatura, --ollama). Com a mesma semente e o mesmo ano, os cenários são os
+# --temperatura, --ollama, --busca, --idioma, --nota). Com a mesma semente e o mesmo ano, os cenários são os
 # mesmos; o manifesto no socratic-eval.json guarda os ids deles, os digests dos
 # modelos e o commit, para conferir que duas rodadas são comparáveis.
 
@@ -21,7 +21,9 @@ ROOT="$REPO/data"
 NOME="${NOME:-socratic-eval}"
 
 cd "$REPO"
-python3 src/socratic/avaliacao.py "$@"
+# Caminhos fixos (o --idioma en mudaria os nomes padrao) para a copia abaixo pegar os desta rodada.
+python3 src/socratic/avaliacao.py --saida "$ROOT/socratic-eval.json" --planilha "$ROOT/socratic-blind.csv" \
+  --chave "$ROOT/socratic-blind-key.csv" "$@"
 
 RUN="$ROOT/evals/socratic/$(date +%Y-%m-%d-%H%M%S)-$NOME"
 mkdir -p "$ROOT/evals/socratic"
