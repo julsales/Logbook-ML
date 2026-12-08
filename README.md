@@ -194,6 +194,18 @@ No Windows o `llama.cpp` não compila com MinGW. Baixe o release oficial `llama-
 
 **Resultado com busca (2026-11-26, sintético, ainda não é entrega).** Retreino com as duas pastas (710 conversas de nota e 705 de busca no treino, 1.415 exemplos, 1 época, 10,9 horas, perda de treino 1,16, de validação 1,105, pico de 4,1 GB). A avaliação com `--busca` usa os mesmos 60 cenários do ENEM 2024, mas o tutor recebe os 8 trechos recuperados (a questão do cenário aparece entre eles em 97% dos casos) e a mensagem do aluno é roteirizada a partir do enunciado. Resultado, ajustado contra `qwen3:1.7b` base: turnos válidos 100% contra 56,7%, pergunta 100% contra 66,7%, revela a resposta 0% contra 8,3%, português 100% contra 91,7%, apoiada nas fontes 93,3% contra 91,7%, e **avisa que não achou 0,0% contra 0,0%** (1,7% no base quando sem fontes). Com a questão alvo tirada das fontes: 98,3% válidos contra 46,7% sem o modelo, 93,3% apoiados, 0% de "não achei". O teste do valor trocado (um número da fonte é alterado e contamos as respostas que o citam) tem só 4 casos de citação e não permite concluir nada. McNemar exato p < 0,001 (26 pares a favor do ajustado, nenhum a favor do base). Na avaliação de nota (o formato antigo) o ajustado também fez 100% contra 68,3% (19 pares a favor, nenhum contra). O modelo da rodada anterior, treinado só com conversas de nota, já fazia 98,3% na avaliação com busca, então o ganho do retreino é pequeno nas métricas sintéticas: a vantagem é treinar no formato que o app manda. A nota cega de duas pessoas continua pendente.
 
+**Resultado em português e inglês (2026-12-08, sintético, ainda não é entrega; ADR 0024).** Retreino na RTX 5060 Ti (16 GB) com os quatro conjuntos: 574 conversas de nota e 549 de busca em português, 576 de nota e 535 de busca em inglês (cerca de 20% das de nota com a questão no outro idioma), 8.033 exemplos no treino, 1 época, `--batch 4 --grad-accum 2`, 1 h 44 min, perda de validação 1,02, pico de 3,9 GB. Mesmos 60 cenários do ENEM 2024 em todas as avaliações, ajustado contra `qwen3:1.7b` base (turnos válidos; o idioma conta como acerto só se for o do aluno):
+
+| Avaliação | Ajustado | Base | No idioma do aluno (ajustado) | McNemar exato |
+|---|---|---|---|---|
+| Português, nota | 98,3% | 56,7% | 100% | p < 0,001 |
+| Português, busca | 96,7% | 53,3% | 100% (0% de "não achei") | p < 0,001 |
+| Inglês, questão traduzida | 98,3% | 83,3% | 100% | p = 0,012 |
+| Inglês, questão em português | 96,7% | 88,3% | 96,7% | p = 0,125 |
+| Inglês, busca nas questões traduzidas | 98,3% | 75,0% | 100% (0% de "not found") | p < 0,001 |
+
+Em português o modelo bilíngue ficou um ou dois cenários abaixo do modelo só em português de 2026-11-26 (100% nos dois formatos), o que está dentro do ruído de 60 cenários. O caso mais difícil é o aluno em inglês com a questão em português: o modelo respondeu em português em 2 dos 60 (o base também), e a diferença para o base não é significativa. As rodadas estão congeladas em `data/evals/socratic/2026-12-08-*-bilingue-*`; o modelo não foi publicado, e a nota cega de pessoas continua sendo o que decide (ADR 0023).
+
 **Avaliação com e sem (RF10).** Com o Ollama rodando e os dois modelos baixados (`ollama pull hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M` e `ollama pull qwen3:1.7b`):
 
 ```bash
