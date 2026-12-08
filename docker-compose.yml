@@ -18,8 +18,11 @@
 #   docker compose run --rm avaliacao-socratica              # avalia o modelo socrático com e sem (Ollama no host)
 #
 # O repositório é montado no mesmo caminho absoluto dentro dos contêineres
-# (${PWD}). Assim os caminhos de artefato que o MLflow grava em mlruns/mlflow.db
-# valem tanto no Docker quanto fora dele (src/mlflow/ui.sh).
+# (${PWD:-/work}). Assim os caminhos de artefato que o MLflow grava em mlruns/mlflow.db
+# valem tanto no Docker quanto fora dele (src/mlflow/ui.sh). Quando PWD não está
+# definido (por exemplo PowerShell ou cmd) o caminho cai para /work: é um fallback
+# defensivo, ainda não testado no Windows. Nesse caso os artefatos gravados no banco
+# apontam para /work, então o ui.sh (bash) não deve ser usado sobre esse banco.
 name: logbook-ml
 
 x-repo: &repo
@@ -27,7 +30,7 @@ x-repo: &repo
   # Roda com o seu usuário, para os arquivos em data/ e mlruns/ não ficarem do root.
   # Se o seu id não for 1000: UID=$(id -u) GID=$(id -g) docker compose ...
   user: "${UID:-1000}:${GID:-1000}"
-  working_dir: ${PWD}
+  working_dir: ${PWD:-/work}
   environment:
     HOME: /tmp
     # O MLflow procura o nome do usuário (getpass lê USER antes do /etc/passwd, que não tem o seu uid) e
@@ -35,7 +38,7 @@ x-repo: &repo
     USER: logbook-ml
     GIT_PYTHON_REFRESH: quiet
   volumes:
-    - .:${PWD}
+    - .:${PWD:-/work}
 
 services:
   # Ollama OPCIONAL, só para calcular atributos de embedding (nomic-embed-text) de itens que ainda não os têm.
@@ -93,8 +96,8 @@ services:
       dockerfile: src/Dockerfile
     command: >-
       sh -c "mkdir -p mlruns/artifacts &&
-      mlflow server --backend-store-uri sqlite:///${PWD}/mlruns/mlflow.db
-      --default-artifact-root file://${PWD}/mlruns/artifacts
+      mlflow server --backend-store-uri sqlite:///${PWD:-/work}/mlruns/mlflow.db
+      --default-artifact-root file://${PWD:-/work}/mlruns/artifacts
       --host 0.0.0.0 --port 5000"
     ports:
       - "127.0.0.1:5000:5000"
@@ -142,10 +145,10 @@ services:
       # importa o GitPython; sem isso o log enche de avisos. O commit vem de src/git_head.py, sem o binário git.
       USER: logbook-ml
       GIT_PYTHON_REFRESH: quiet
-      AIRFLOW_HOME: ${PWD}/mlruns/airflow
-      AIRFLOW__CORE__DAGS_FOLDER: ${PWD}/dags
+      AIRFLOW_HOME: ${PWD:-/work}/mlruns/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: ${PWD:-/work}/dags
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      LOGBOOK_ML_REPO: ${PWD}
+      LOGBOOK_ML_REPO: ${PWD:-/work}
       LOGBOOK_API_URL: http://api:8000
       OLLAMA_HOST: http://ollama:11434
     # A imagem do Airflow tem entrypoint `airflow`; o shell precisa ser o comando para o mkdir funcionar.
@@ -202,11 +205,11 @@ services:
       context: .
       dockerfile: src/socratic/Dockerfile
     profiles: [gpu]
-    working_dir: ${PWD}
+    working_dir: ${PWD:-/work}
     volumes:
-      - .:${PWD}
+      - .:${PWD:-/work}
     environment:
-      HF_HOME: ${PWD}/data/model/huggingface
+      HF_HOME: ${PWD:-/work}/data/model/huggingface
     deploy:
       resources:
         reservations:
