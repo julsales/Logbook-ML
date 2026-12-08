@@ -4,6 +4,24 @@ Treino dos modelos de Machine Learning do [Logbook](https://github.com/Logbook-T
 
 Os dois modelos são o **modelo ENEM** (classificador `questao_valida`, que tira do quiz as questões derivadas inválidas) e o **modelo socrático** (Qwen3-1.7B ajustado com QLoRA). Os arquivos treinados não entram no git: são publicados no Hugging Face e o app baixa de lá.
 
+## Projeto
+
+**Solução:** <!-- FALTA: nome da solução --> **[PREENCHER]**
+
+**Site do projeto (Google Sites):** <!-- FALTA: link do Google Sites --> **[PREENCHER]**
+
+**Integrantes:**
+
+| Nome completo | Usuário do GitHub |
+| --- | --- |
+| <!-- FALTA: nome completo do membro, uma linha por membro --> **[PREENCHER]** | <!-- FALTA: @ do GitHub do membro --> **[PREENCHER]** |
+
+**Métricas do Projeto 6:** <!-- FALTA: o que é o Projeto 6 e quais métricas o dashboard deve mostrar --> **[PREENCHER]**
+
+**Banco de dados.** O banco é SQLite, um arquivo, e não há serviço de banco separado no Docker Compose. O volume de dados da solução é pequeno (da ordem de centenas de inferências), e um serviço a mais só deixaria o `docker compose up --build` mais pesado. A decisão está no [ADR 0023](docs/decisions/0023-sqlite-is-the-database-no-postgres.md); trocar por Postgres depois muda só a URL de conexão e o serviço.
+
+**Sem sistema embarcado e sem MQTT.** A solução não tem sistema embarcado nem MQTT ([ADR 0005](docs/decisions/0005-course-specification-for-the-ml-project.md)). Os dados novos entram pela API de inferência (`POST /predict`) e pela pasta de entrada que a DAG `inferencia_enem` do Airflow lê.
+
 ## O que fica em cada repositório
 
 O Logbook se divide em dois repositórios da organização Logbook-Team ([ADR 0026 do Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0026-ml-training-lives-in-logbook-ml-the-app-runs-the-models.md)).
