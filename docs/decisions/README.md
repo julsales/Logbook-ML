@@ -31,3 +31,4 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0020](0020-the-demo-plan-b-pack-is-generated-offline-by-qwen3-14b.md) | The demo plan B pack is generated offline by qwen3-14b | 2026-12-02 | Accepted |
 | [0021](0021-embedding-features-are-computed-once-per-batch-and-ollama-is-optional.md) | Embedding features are computed once per batch and Ollama is optional | 2026-12-02 | Accepted |
 | [0022](0022-an-unchanged-model-keeps-its-registry-version-and-inference-waits-for-production.md) | An unchanged model keeps its Registry version, and inference waits for Production | 2026-12-05 | Accepted |
+| [0023](0023-sqlite-is-the-database-no-postgres.md) | SQLite is the database, with no Postgres service | 2026-12-08 | Accepted |
