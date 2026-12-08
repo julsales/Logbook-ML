@@ -562,6 +562,7 @@ def render_status_body() -> None:
     linhas = "  \n".join(f"{metrics.STATUS_ICON.get(p['situacao'], '○')} **{p['passo']}**"
                          + (f" · {p['segundos']} s" if p.get("segundos") else "")
                          + (" · rodando agora" if p["situacao"] == "rodando" else "")
+                         + (f" · pulado: {metrics.sem_silver(p['motivo'])}" if p["situacao"] == "pulado" and p.get("motivo") else "")
                          for p in status.get("passos", []))
     if situacao in ("rodando", "em andamento"):
         st.markdown(f"##### ● Treino em andamento · execução {status.get('rodada')}")
@@ -605,7 +606,7 @@ def tab_producao() -> None:
              f"Registry: versão {(run.get('registro') or {}).get('versao', '—')} em {(run.get('registro') or {}).get('estagio', '—')}"),
         ]), unsafe_allow_html=True)
         steps = metrics.pipeline_steps(run)
-        st.dataframe(pd.DataFrame([{"Passo": s["passo"], "Situação": "✓ ok" if s["ok"] else f"✗ {metrics.sem_silver(s['erro'])}",
+        st.dataframe(pd.DataFrame([{"Passo": s["passo"], "Situação": metrics.sem_silver(metrics.step_label(s)),
                                     "Segundos": s["segundos"]} for s in steps]), hide_index=True, use_container_width=True)
         explicar("execucao", "passos_pipeline", "model_registry")
         st.caption(f"Dados lidos de `{metrics.sem_silver(run.get('entrada', 'data/input'))}`. Para treinar com outros dados, troque os arquivos "
@@ -622,6 +623,9 @@ def tab_producao() -> None:
                      unsafe_allow_html=True)
     explicar("api", "mlflow")
     st.markdown("#### Inferências da API")
+    nota = metrics.inference_note(R["pipeline"])
+    if nota:
+        st.caption(metrics.sem_silver(nota))
     if not servicos.api_url():
         empty("API_URL não configurada (docker compose up --build configura sozinho)")
         return

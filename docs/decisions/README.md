@@ -30,4 +30,5 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0019](0019-the-filter-learns-the-judges-full-label.md) | The filter learns the judge's full label | 2026-12-02 | Accepted |
 | [0020](0020-the-demo-plan-b-pack-is-generated-offline-by-qwen3-14b.md) | The demo plan B pack is generated offline by qwen3-14b | 2026-12-02 | Accepted |
 | [0021](0021-embedding-features-are-computed-once-per-batch-and-ollama-is-optional.md) | Embedding features are computed once per batch and Ollama is optional | 2026-12-02 | Accepted |
+| [0022](0022-an-unchanged-model-keeps-its-registry-version-and-inference-waits-for-production.md) | An unchanged model keeps its Registry version, and inference waits for Production | 2026-12-05 | Accepted |
 | [0023](0023-the-socratic-model-trains-on-portuguese-conversations-generated-from-enem-questions.md) | The Socratic model trains on Portuguese conversations generated from ENEM questions | 2026-11-24 | Accepted |

@@ -182,7 +182,9 @@ class ApiTest(unittest.TestCase):
             r = cliente.post("/reload")
             self.assertEqual(r.status_code, 200, r.text)
             self.assertEqual(r.json()["modelSource"], "file:validity-model.json")
+            self.assertEqual(r.json()["featureNames"], list(service.FEATURE_NAMES))
             self.assertEqual(len(chamadas), 2)
+            self.assertEqual(cliente.get("/health").json()["featureNames"], list(service.FEATURE_NAMES))
         finally:
             service.Predictor.auto = original
 

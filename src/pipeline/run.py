@@ -13,9 +13,12 @@ Passos, nesta ordem (`--passo NOME` roda um só; o Airflow usa isso, uma tarefa 
   treino      baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out, teste 2024 -> validity-*.json
   filtro      avaliação com e sem o modelo e Best-of-N -> filtro-eval.json
   mlflow      rodadas nos experimentos de baseline, comparação, hiperparâmetros e do modelo
-  registro    registra a rodada no Model Registry e tenta Staging (Production é decisão de uma pessoa)
+  registro    registra a rodada no Model Registry e tenta Staging (Production é decisão de uma pessoa); o mesmo
+              modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela
   publicar    só se todos os passos acima deram certo: troca, de uma vez, os resultados de data/ pelos desta execução
-  inferencia  manda os itens de teste para a API (só com LOGBOOK_API_URL); o dashboard mostra o que ela gravou
+  inferencia  manda os itens de teste para a API (só com LOGBOOK_API_URL); o dashboard mostra o que ela gravou. A API
+              serve a versão em Production: se ela lê outros atributos que os desta execução, o passo é pulado
+              (não falha) até a promoção, e o estado guarda qual versão pontuou ou por que pulou
 
 Execução segura: tudo é feito em data/.work/<execução>/ e só o passo publicar toca nos resultados de data/. Se um
 passo falhar, os resultados da última execução completa continuam valendo. Enquanto roda, o pipeline escreve
@@ -384,19 +387,56 @@ def passo_mlflow(ctx):
     return ctx["estado"]["mlflow"]
 
 
-def passo_registro(ctx):
-    from common import ENEM_MODEL, setup
+TAG_SHA = "modelo_sha256"  # o SHA-256 do validity-model.json de cada versão do Registry
+
+
+def abrir_registro():
+    """(mlflow, MlflowClient) já apontados para o tracking do repositório."""
+    from common import setup
+
+    mlflow = setup()
+    from mlflow import MlflowClient
+
+    return mlflow, MlflowClient()
+
+
+def regra_de_staging(client, run_id):
+    """(passa, motivo) da regra de Staging do ENEM para a rodada (registry.py)."""
     import registry
+
+    return registry.rule("enem", "Staging", registry.run_metrics(client, "enem", run_id))
+
+
+def versao_com_o_modelo(client, nome, sha):
+    """A versão do Registry que já guarda este mesmo validity-model.json, ou None."""
+    for v in client.search_model_versions(f"name='{nome}'"):
+        if (v.tags or {}).get(TAG_SHA) == sha:
+            return v
+    return None
+
+
+def passo_registro(ctx):
+    """Registra o modelo desta execução. O mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio
+    que ela tem: rodar de novo com os mesmos dados não cria versão nova (ADR 0022)."""
+    from common import ENEM_MODEL
 
     run_id = (ctx["estado"].get("mlflow") or {}).get("runId")
     if not run_id:
         raise ErroDePipeline("rode o passo mlflow antes do registro")
-    mlflow = setup()
-    from mlflow import MlflowClient
-
-    client = MlflowClient()
+    sha = (ctx["estado"].get("treino") or {}).get("modeloSha256")
+    mlflow, client = abrir_registro()
+    existente = versao_com_o_modelo(client, ENEM_MODEL, sha) if sha else None
+    if existente is not None:
+        estagio = existente.current_stage or "None"
+        print(f"  {ENEM_MODEL} versão {existente.version}: o mesmo modelo já está registrado ({estagio}); "
+              "nenhuma versão nova")
+        ctx["estado"]["registro"] = {"versao": existente.version, "estagio": estagio, "reutilizada": True,
+                                     "regra": "mesmo modelo de uma versão já registrada"}
+        return ctx["estado"]["registro"]
     versao = mlflow.register_model(f"runs:/{run_id}/modelo", ENEM_MODEL)
-    ok, motivo = registry.rule("enem", "Staging", registry.run_metrics(client, "enem", run_id))
+    if sha:
+        client.set_model_version_tag(ENEM_MODEL, versao.version, TAG_SHA, sha)
+    ok, motivo = regra_de_staging(client, run_id)
     estagio = "None"
     if ok:
         client.transition_model_version_stage(ENEM_MODEL, versao.version, "Staging")
@@ -405,7 +445,7 @@ def passo_registro(ctx):
     print(f"  {ENEM_MODEL} versão {versao.version}: {estagio if ok else 'sem estágio (' + motivo + ')'}")
     print("  Production é decisão de uma pessoa: python3 src/mlflow/registry.py promover enem "
           f"{versao.version} Production")
-    ctx["estado"]["registro"] = {"versao": versao.version, "estagio": estagio, "regra": motivo}
+    ctx["estado"]["registro"] = {"versao": versao.version, "estagio": estagio, "regra": motivo, "reutilizada": False}
     return ctx["estado"]["registro"]
 
 
@@ -468,15 +508,21 @@ def passo_inferencia(ctx):
     api = os.environ.get("LOGBOOK_API_URL", "").strip()
     if not api:
         print("  LOGBOOK_API_URL não definida: sem API, a inferência fica para a DAG inferencia_enem")
-        return {"pulado": True}
+        return {"pulado": True, "motivo": "LOGBOOK_API_URL não definida"}
     import inferir
 
     esperar_api(api)
     try:
-        requisitar(api, "/reload", "POST")
+        servido = requisitar(api, "/reload", "POST")
     except (urllib.error.URLError, OSError) as erro:
         raise ErroDePipeline(f"a API em {api} não recarregou o modelo: {erro}") from erro
     d = ctx["dados"]
+    modelo = {"modelSource": servido.get("modelSource", ""), "modelVersion": servido.get("modelVersion", "")}
+    motivo = modelo_de_outros_atributos(servido, d / "feature-names.txt")
+    if motivo:
+        print(f"  {motivo}")
+        ctx["estado"]["inferencia"] = {"pulado": True, "motivo": motivo, **modelo}
+        return ctx["estado"]["inferencia"]
     teste = [l for l in ler_jsonl(d / "features.jsonl") if l["split"] == "test"]
     caixa = d / "inference" / "inbox"
     gravar_jsonl(caixa / f"{ctx['estado']['rodada']}.jsonl", [{"itemId": l["itemId"], "features": l["features"]} for l in teste])
@@ -486,7 +532,27 @@ def passo_inferencia(ctx):
     print(f"  {ok} inferências gravadas pela API, {erros} erros")
     if erros:
         raise ErroDePipeline(f"{erros} inferências falharam")
-    return {"inferencias": ok}
+    ctx["estado"]["inferencia"] = {"inferencias": ok, **modelo}
+    return ctx["estado"]["inferencia"]
+
+
+def modelo_de_outros_atributos(servido, nomes_desta_execucao):
+    """O motivo para não pontuar, se o modelo que a API serve lê outros atributos que os desta execução; senão "".
+
+    A API serve a versão em Production (decisão de uma pessoa), não necessariamente o modelo que esta execução
+    treinou. Uma API antiga, que não diz os atributos, não é barrada."""
+    nomes_api = servido.get("featureNames")
+    if nomes_api is None or not Path(nomes_desta_execucao).is_file():
+        return ""
+    nomes = [n.strip() for n in Path(nomes_desta_execucao).read_text(encoding="utf-8").splitlines() if n.strip()]
+    if list(nomes_api) == nomes:
+        return ""
+    fonte, versao = servido.get("modelSource", ""), servido.get("modelVersion", "")
+    if "/Production" in fonte:
+        return (f"a API serve a versão {versao} em Production, com outros atributos ({len(nomes_api)} contra "
+                f"{len(nomes)}); as inferências desta execução esperam a promoção")
+    return (f"a API serve {fonte} v{versao or '—'}, com outros atributos ({len(nomes_api)} contra {len(nomes)}); "
+            "as inferências desta execução não foram feitas")
 
 
 # ---------------------------------------------------------------- orquestração
@@ -539,13 +605,16 @@ def situacao_dos_passos(ctx, atual=None):
         info = passos.get(nome) or {}
         if nome == atual:
             situacao = "rodando"
+        elif info.get("pulado"):
+            situacao = "pulado"
         elif info.get("ok"):
             situacao = "ok"
         elif "ok" in info:
             situacao = "falhou"
         else:
             situacao = "pendente"
-        saida.append({"passo": nome, "situacao": situacao, "segundos": info.get("segundos"), "erro": info.get("erro", "")})
+        saida.append({"passo": nome, "situacao": situacao, "segundos": info.get("segundos"), "erro": info.get("erro", ""),
+                      "motivo": info.get("motivo", "")})
     return saida
 
 
@@ -558,7 +627,7 @@ def salvar(ctx, atual=None, erro=""):
         geral = "falhou"
     elif atual:
         geral = "rodando"
-    elif all(p["situacao"] == "ok" for p in passos):
+    elif all(p["situacao"] in ("ok", "pulado") for p in passos):
         geral = "ok"
     else:
         geral = "em andamento"
@@ -584,7 +653,7 @@ def executar(passos, rodada=None, rapido=False, embutir=None):
         salvar(ctx, atual=passo)
         inicio = datetime.now()
         try:
-            FUNCOES[passo](ctx)
+            resultado = FUNCOES[passo](ctx)
         except Exception as erro:  # noqa: BLE001 - qualquer falha fica registrada para o dashboard e relançada
             mensagem = str(erro).strip()[-800:] or type(erro).__name__
             estado["passos"][passo] = {"ok": False, "erro": mensagem}
@@ -592,6 +661,8 @@ def executar(passos, rodada=None, rapido=False, embutir=None):
             raise
         estado["passos"][passo] = {"ok": True, "segundos": round((datetime.now() - inicio).total_seconds(), 1),
                                    "fim": agora()}
+        if isinstance(resultado, dict) and resultado.get("pulado"):
+            estado["passos"][passo].update(pulado=True, motivo=resultado.get("motivo", ""))
         estado["fim"] = agora()
         salvar(ctx)
     copia = f" (cópia em data/evals/enem/{estado['rodada']}-pipeline)" if "publicar" in passos else ""

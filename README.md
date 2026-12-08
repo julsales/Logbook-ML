@@ -40,9 +40,9 @@ data/input/ -> atributos -> treino e busca -> avaliação -> MLflow -> Registry 
 | `treino` | baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out e teste 2024; grava `validity-report.json`, `validity-model.json` e `enem-eval.json` |
 | `filtro` | avaliação com e sem o modelo e Best-of-N, em `filtro-eval.json` |
 | `mlflow` | rodadas nos experimentos `baseline`, `comparacao`, `hiperparametros` e do modelo |
-| `registro` | registra a versão no Model Registry e tenta Staging (Production é decisão de uma pessoa) |
+| `registro` | registra a versão no Model Registry e tenta Staging (Production é decisão de uma pessoa); o mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela (ADR 0022) |
 | `publicar` | só se todos os passos deram certo: troca os resultados de `data/` pelos desta execução |
-| `inferencia` | recarrega o modelo na API e manda os itens de teste para ela (só com `LOGBOOK_API_URL`, que o Compose define) |
+| `inferencia` | recarrega o modelo na API e manda os itens de teste para ela (só com `LOGBOOK_API_URL`, que o Compose define). A API serve a versão em Production: se ela lê outros atributos que os desta execução, o passo é pulado, não falha, até a promoção (ADR 0022) |
 
 - MLflow em http://127.0.0.1:5000 (banco e artefatos em `mlruns/`)
 - API de inferência em http://127.0.0.1:8000/docs

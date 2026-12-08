@@ -27,6 +27,28 @@ class Pipeline(unittest.TestCase):
         self.assertFalse(metrics.pipeline_steps(run)[1]["ok"])
         self.assertEqual(metrics.pipeline_steps(None), [])
 
+    def test_passo_pulado_aparece_como_pulado_e_nao_como_falha(self):
+        run = {"passos": {"publicar": {"ok": True}, "inferencia": {"ok": True, "pulado": True, "motivo": "outro modelo"},
+                          "treino": {"ok": False, "erro": "sem teste"}}}
+        rotulos = [metrics.step_label(p) for p in metrics.pipeline_steps(run)]
+        self.assertEqual(rotulos, ["✓ ok", "– pulado: outro modelo", "✗ sem teste"])
+        status = {"passos": [{"passo": "publicar", "situacao": "ok"}, {"passo": "inferencia", "situacao": "pulado"}]}
+        self.assertEqual(metrics.status_progress(status), (2, 2))
+        self.assertIn("pulado", metrics.STATUS_ICON)
+
+    def test_diz_qual_versao_pontuou_as_inferencias_da_execucao(self):
+        self.assertIsNone(metrics.inference_note(None))
+        self.assertIsNone(metrics.inference_note({"rodada": "r1"}))
+        nota = metrics.inference_note({"rodada": "r1", "inferencia": {
+            "inferencias": 7, "modelSource": "registry:logbook-enem-validade/Production", "modelVersion": "3"}})
+        self.assertIn("r1", nota)
+        self.assertIn("v3", nota)
+        self.assertIn("Production", nota)
+        nota = metrics.inference_note({"rodada": "r2", "inferencia": {"pulado": True, "motivo": "esperam a promoção",
+                                                                       "modelVersion": "2"}})
+        self.assertIn("pulou", nota)
+        self.assertIn("esperam a promoção", nota)
+
     def test_status_ao_vivo(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -335,12 +335,34 @@ def pipeline_steps(run: Optional[dict]) -> list[dict]:
     """Os passos da última execução do pipeline (pipeline-run.json), na ordem em que rodaram."""
     if not run:
         return []
-    return [{"passo": nome, "ok": bool(info.get("ok")), "segundos": info.get("segundos"), "erro": info.get("erro", "")}
+    return [{"passo": nome, "ok": bool(info.get("ok")), "segundos": info.get("segundos"), "erro": info.get("erro", ""),
+             "pulado": bool(info.get("pulado")), "motivo": info.get("motivo", "")}
             for nome, info in (run.get("passos") or {}).items()]
 
 
+def step_label(step: dict) -> str:
+    """A situação de um passo da última execução: ok, pulado (com o motivo) ou a falha."""
+    if step.get("pulado"):
+        return "– pulado" + (f": {step['motivo']}" if step.get("motivo") else "")
+    return "✓ ok" if step.get("ok") else f"✗ {step.get('erro', '')}"
+
+
+def inference_note(run: Optional[dict]) -> Optional[str]:
+    """Qual modelo pontuou as inferências da última execução, ou por que ela não pontuou. A API serve a versão em
+    Production, que pode não ser o modelo que esta execução treinou."""
+    inf = (run or {}).get("inferencia")
+    if not inf:
+        return None
+    rodada = run.get("rodada", "—")
+    if inf.get("pulado"):
+        return f"A execução {rodada} pulou a inferência: {inf.get('motivo') or 'sem motivo registrado'}."
+    fonte = inf.get("modelSource") or "?"
+    return (f"A execução {rodada} gravou {inf.get('inferencias', 0)} inferências com {fonte} "
+            f"v{inf.get('modelVersion') or '—'}, o modelo que a API serve (não necessariamente o desta execução).")
+
+
 STATUS_FILE, LOG_FILE = "pipeline-status.json", "pipeline-run.log"
-STATUS_ICON = {"ok": "✓", "rodando": "●", "falhou": "✗", "pendente": "○"}
+STATUS_ICON = {"ok": "✓", "rodando": "●", "falhou": "✗", "pendente": "○", "pulado": "–"}
 
 
 def read_status(root: Path) -> Optional[dict]:
@@ -351,7 +373,7 @@ def read_status(root: Path) -> Optional[dict]:
 def status_progress(status: dict) -> tuple[int, int]:
     """(passos prontos, total) para a barra de progresso."""
     passos = status.get("passos") or []
-    return sum(1 for p in passos if p.get("situacao") == "ok"), len(passos)
+    return sum(1 for p in passos if p.get("situacao") in ("ok", "pulado")), len(passos)
 
 
 def log_tail(root: Path, lines: int = 40) -> str:
