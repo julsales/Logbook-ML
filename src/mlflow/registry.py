@@ -166,8 +166,9 @@ def prepare_release(mlflow, client, model, tag=None):
         info["url"] = f"https://huggingface.co/{repo}/resolve/{tag}/{target.name}"
         commands = [
             f"# no Logbook: go run ./cmd/logbook-ml enem-model-pack -classifier {classifier.resolve()} -out {target.resolve()}",
-            f"huggingface-cli upload {repo} {target.resolve()} {target.name}",
-            f"huggingface-cli tag {repo} {tag}",
+            f"hf repos create {repo} --public --exist-ok",
+            f"hf upload {repo} {target.resolve()} {target.name}",
+            f"hf repos tag create {repo} {tag}",
             f'# no Logbook: enemmodel.HFRevision = "{tag}" e '
             f'enemmodel.Published = HuggingFace(HFRepo, HFRevision, "<sha256 que o enem-model-pack imprimir>")',
         ]
@@ -175,7 +176,7 @@ def prepare_release(mlflow, client, model, tag=None):
         info["ollama"] = f"hf.co/{repo}:Q4_K_M"
         commands = [
             "src/socratic/export.sh --publish   # GGUF desta rodada (adaptador em data/model/socratic)",
-            f"huggingface-cli tag {repo} {tag}",
+            f"hf repos tag create {repo} {tag}",
             "# no Logbook: socratic.Published = true",
         ]
     info["commands"] = commands
