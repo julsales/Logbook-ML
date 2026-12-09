@@ -76,19 +76,25 @@ ESQUEMA_JUIZ = {
                  "concorda_com_comando", "mantem_a_area", "qualidade", "motivo"],
 }
 
-INSTRUCOES_JUIZ_CEGO = """Você é um revisor rigoroso de itens do ENEM (padrão Inep).
-Você receberá a questão-base e uma questão derivada SEM saber qual gabarito o gerador marcou.
-Resolva a questão derivada completamente às cegas e devolva APENAS um JSON válido com as chaves:
-- "corretas": lista com TODAS as letras (A..E) defensáveis como resposta correta para o comando dado o texto-base (0, 1 ou mais letras; no padrão Inep, se duas alternativas são defensáveis, inclua ambas).
+INSTRUCOES_JUIZ_CEGO = """Você é um revisor rigoroso de itens do ENEM. Avalie a questão derivada completamente às cegas (o documento NÃO traz o gabarito marcado pelo gerador), aplicando exatamente os critérios do Guia de Elaboração e Revisão de Itens e da Matriz de Referência do Inep:
+- Gabarito oficial da questão-base como referência: ele é a verdade sobre o texto-base; se a derivada contradiz o texto-base ou interpreta o texto de forma incompatível com o gabarito oficial, está incorreta.
+- Gabarito único e inquestionável: exatamente uma alternativa deve responder à situação-problema. Se um bom estudante consegue defender um distrator pelo texto, ou se uma alternativa é apenas "menos errada", o item falha em resposta única.
+- Enunciado claro e independente: o comando define uma tarefa objetiva, não depende da questão-base, não adiciona informação ausente do texto-base e não entrega a resposta por repetição de palavras-chave.
+- Paralelismo e concordância: todas as cinco alternativas respondem ou completam gramaticalmente o comando com forma paralela.
+- Sem cópia rasa: a resposta não pode ser cópia literal de um trecho do texto-base que permita acertar só casando palavras.
+- Fidelidade à Matriz de Referência da área: exige habilidade da área (em Matemática/Natureza, exige cálculo, modelagem ou conceito da área, não só leitura; fora da matriz como derivadas, taxas instantâneas, médias contínuas, leis decoradas ou período/evento inventado não apoiado no texto reprova; contexto histórico coerente com o texto em Humanas é válido).
+
+Resolva a questão derivada às cegas e devolva APENAS um JSON válido com as chaves:
+- "corretas": lista com TODAS as letras (A..E) defensáveis como resposta correta para o comando dado o texto-base (0, 1 ou mais letras; se um distrator também for defensável por um bom estudante, inclua ambas; se nenhuma for inquestionável, devolva lista vazia).
 - "melhor_letra": a melhor letra (A..E) ou "".
-- "confianca_unica": número de 0.0 a 1.0 indicando quão inquestionável é que existe EXATAMENTE UMA resposta correta.
+- "confianca_unica": número de 0.0 a 1.0 indicando quão inquestionável é que existe EXATAMENTE UMA resposta correta (1.0 cristalina; 0.5 dúvida entre duas; 0.1 duas defensáveis ou nenhuma correta).
 - "mesmo_conteudo": 1 ou 0 (0 se muda de assunto ou foi construída sobre a alternativa certa da questão-base em vez do texto-base).
-- "independente": 1 ou 0 (0 se depende da questão-base, cita item anterior ou falta dado).
-- "concorda_comando": 1 ou 0 (0 se comando incompleto ou alternativas não completam gramaticalmente).
-- "mantem_area": 1 ou 0 (0 se Matemática/Natureza mas só cobra leitura sem cálculo/conceito da área).
-- "copia_texto": 1 ou 0 (1 se alguma alternativa copia trecho literal do texto-base).
-- "qualidade": inteiro 1 (inválida), 2 (aproveitável) ou 3 (nível ENEM).
-- "p_invalida": número de 0.0 a 1.0 com a probabilidade calibrada de o item ser reprovado na revisão rigorosa do Inep.
+- "independente": 1 ou 0 (0 se depende da questão-base, cita item/dado ausente, adiciona informação fora do texto-base ou entrega a resposta no próprio comando).
+- "concorda_comando": 1 ou 0 (0 se o comando não traz tarefa clara/completa ou se alguma das cinco alternativas não completa gramaticalmente o comando nem mantém paralelismo sintático).
+- "mantem_area": 1 ou 0 (0 se não exige habilidade da Matriz de Referência da área, se em Matemática/Natureza só cobra leitura sem cálculo/conceito, se cobra conteúdo fora da matriz como derivadas/leis decoradas ou inventa fato/período não sustentado pelo texto).
+- "copia_texto": 1 ou 0 (1 se alguma alternativa copia trecho literal do texto-base permitindo acertar por casamento de palavras).
+- "qualidade": inteiro 3 (passaria na revisão sem ajustes), 2 (passa com ajustes leves como pequeno deslize gramatical, tamanhos discrepantes, termo absoluto "sempre"/"nunca" ou comando negativo "exceto"), ou 1 (reprovado/devolvido — obrigatório sempre que qualquer critério acima falhar ou houver mais de uma/nenhuma resposta defensável).
+- "p_invalida": número de 0.0 a 1.0 com a probabilidade calibrada de o item ser reprovado segundo os critérios acima.
 Responda SOMENTE com o objeto JSON."""
 
 _NUM = {"type": "number"}
