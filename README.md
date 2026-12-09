@@ -65,8 +65,12 @@ Só o pipeline, sem subir os serviços, e os testes:
 ```bash
 docker compose run --rm pipeline    # o mesmo que python3 src/pipeline/run.py
 docker compose run --rm testes      # testes Python e os notebooks
-docker compose --profile gpu run --rm treino-socratico   # modelo socrático (GPU NVIDIA + NVIDIA Container Toolkit)
+./src/socratic/reproduzir.sh        # reproduz o modelo socrático do zero (QLoRA -> GGUF Q4_K_M -> Ollama)
+./src/socratic/reproduzir.sh --docker  # mesma reprodução usando o contêiner GPU (NVIDIA Container Toolkit)
 ```
+
+> [!WARNING]
+> **Treinamento pesado (modelo socrático):** `./src/socratic/reproduzir.sh` exige **GPU NVIDIA** (≥ 6 GB de VRAM; ~3,9 GB de pico em QLoRA 4-bit), leva **~1h45 numa RTX 5060 Ti** e usa **~10–12 GB de disco** (o script avisa e pede confirmação antes de começar; use `--yes` para pular a confirmação ou `--publish` para enviar ao Hugging Face com `hf`). Se você só quer usar o modelo pronto, não precisa treinar: `ollama pull hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M`.
 
 **Sem Ollama por padrão.** `docker compose up --build` não sobe nem baixa o Ollama nem o `nomic-embed-text`: os dois lotes de `data/input/` já trazem os atributos de embedding, e uma máquina fraca treina sem calcular embedding nenhum. O Ollama só é preciso para um lote novo cujos itens ainda não têm `features.jsonl`. Se for o caso, o pipeline para cedo e diz quantos itens faltam; suba o Ollama uma vez (a imagem e o modelo, cerca de 270 MB, ficam em `data/model/ollama`) e rode de novo:
 
@@ -234,6 +238,6 @@ mlflow models serve -m "models:/logbook-enem-validade/Production" -p 5001 --env-
 python3 src/mlflow/registry.py release enem
 ```
 
-O comando pega o classificador da versão em Production e grava `data/releases/enem-<tag>/` com ele e o `release.json`, que é versionado no git. O arquivo junta a tag, a versão do Registry, a rodada do MLflow e o commit deste repositório. O comando também marca a versão no Registry com a tag. Ele **não envia nada**: só imprime os comandos, para você rodar com a sua conta: `enem-model-pack` no Logbook (monta o `enem-model.json.gz` e imprime o sha256), `huggingface-cli upload` e `huggingface-cli tag`, e a linha a mudar em `internal/ml/enemmodel/enemmodel.go` no Logbook, onde ficam `HFRevision` e o sha256. Uma tag já preparada não é refeita. Para o socrático, o mesmo comando registra a versão e indica o `export.sh --publish`. O MLflow guarda o histórico e as versões. O dashboard continua mostrando as métricas offline contra a meta da proposta e as planilhas de rotulagem.
+O comando pega o classificador da versão em Production e grava `data/releases/enem-<tag>/` com ele e o `release.json`, que é versionado no git. O arquivo junta a tag, a versão do Registry, a rodada do MLflow e o commit deste repositório. O comando também marca a versão no Registry com a tag. Ele **não envia nada**: só imprime os comandos, para você rodar com a sua conta: `enem-model-pack` no Logbook (monta o `enem-model.json.gz` e imprime o sha256), `hf upload` e `hf repos tag create`, e a linha a mudar em `internal/ml/enemmodel/enemmodel.go` no Logbook, onde ficam `HFRevision` e o sha256 (ou dispare `.github/workflows/publish-enem-model.yml` no GitHub Actions). Uma tag já preparada não é refeita. Para o socrático, o mesmo comando registra a versão e indica o `export.sh --publish`. O MLflow guarda o histórico e as versões. O dashboard continua mostrando as métricas offline contra a meta da proposta e as planilhas de rotulagem.
 
 Testes: `cd src/mlflow && python3 -m unittest`.

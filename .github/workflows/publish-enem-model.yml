@@ -1,0 +1,286 @@
+name: Publish ENEM Model (Hugging Face)
+
+# Treina os classificadores locais do filtro ENEM, empacota com o `enem-model-pack`
+# do repositório `julsales/Logbook`, gera o SHA-256 e publica em
+# https://huggingface.co/julsales/logbook-enem-model com a tag informada.
+#
+# Secrets necessários em julsales/Logbook-ML (Settings -> Secrets and variables -> Actions):
+#   - HF_TOKEN: Fine-grained token do Hugging Face com permissão Write em
+#               julsales/logbook-enem-model (obrigatório quando dry_run=false).
+#   - GH_PAT:   Fine-grained PAT do GitHub com permissão Read em julsales/Logbook
+#               (para rodar `enem-model-pack`). Se também tiver Contents: Write e
+#               Pull requests: Write em julsales/Logbook e `open_logbook_pr=true`,
+#               abre automaticamente o PR atualizando `enemmodel.Published`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release no Hugging Face (ex.: v2)"
+        required: true
+        default: "v2"
+        type: string
+      judges:
+        description: "Juízes locais em ordem de preferência (separados por vírgula)"
+        required: true
+        default: "gemma4-e4b,qwen3-14b"
+        type: string
+      logbook_ref:
+        description: "Branch ou tag do repositório julsales/Logbook usada no enem-model-pack"
+        required: true
+        default: "main"
+        type: string
+      dry_run:
+        description: "Treinar e empacotar sem enviar ao Hugging Face (apenas artifact)"
+        required: false
+        default: false
+        type: boolean
+      open_logbook_pr:
+        description: "Abrir PR automático em julsales/Logbook atualizando HFRevision e SHA-256"
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - "enem-v*"
+
+permissions:
+  contents: read
+
+env:
+  HF_REPO: julsales/logbook-enem-model
+
+jobs:
+  publish:
+    name: Train, pack and publish ENEM model
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Resolver parâmetros da release
+        id: cfg
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME#enem-}"
+            JUDGES="gemma4-e4b,qwen3-14b"
+            LOGBOOK_REF="main"
+            DRY_RUN="false"
+            OPEN_PR="false"
+          else
+            TAG="${{ inputs.tag }}"
+            JUDGES="${{ inputs.judges }}"
+            LOGBOOK_REF="${{ inputs.logbook_ref }}"
+            DRY_RUN="${{ inputs.dry_run }}"
+            OPEN_PR="${{ inputs.open_logbook_pr }}"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+([.-][0-9A-Za-z]+)*$ ]]; then
+            echo "::error::Tag inválida '$TAG' (use algo como v1, v2, v2-rc1)."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "judges=$JUDGES" >> "$GITHUB_OUTPUT"
+          echo "logbook_ref=$LOGBOOK_REF" >> "$GITHUB_OUTPUT"
+          echo "dry_run=$DRY_RUN" >> "$GITHUB_OUTPUT"
+          echo "open_pr=$OPEN_PR" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout Logbook-ML
+        uses: actions/checkout@v4
+
+      - name: Verificar secret GH_PAT (acesso ao julsales/Logbook)
+        shell: bash
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -z "$GH_PAT" ]; then
+            echo "::error::Secret GH_PAT não configurado em julsales/Logbook-ML. Crie um Fine-grained PAT com acesso de leitura a julsales/Logbook para rodar enem-model-pack."
+            exit 1
+          fi
+
+      - name: Checkout julsales/Logbook
+        uses: actions/checkout@v4
+        with:
+          repository: julsales/Logbook
+          ref: ${{ steps.cfg.outputs.logbook_ref }}
+          token: ${{ secrets.GH_PAT }}
+          path: _logbook
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: src/mlflow/requirements.txt
+
+      - name: Instalar dependências Python e hf CLI
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r src/mlflow/requirements.txt "huggingface_hub>=1.0"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: _logbook/go.mod
+          cache-dependency-path: _logbook/go.sum
+
+      - name: Treinar classificadores do filtro ENEM
+        shell: bash
+        env:
+          JUDGES_CSV: ${{ steps.cfg.outputs.judges }}
+          TAG: ${{ steps.cfg.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p _dist/classifiers
+          IFS=',' read -ra JUIZES <<< "$JUDGES_CSV"
+          for raw in "${JUIZES[@]}"; do
+            JUIZ="$(echo "$raw" | xargs)"
+            [ -z "$JUIZ" ] && continue
+            echo "=== Treinando classificador para juiz: $JUIZ ==="
+            DATA_DIR="$PWD/_work/$JUIZ" \
+            INPUT_DIR="$PWD/data/input-humano" \
+            ATRIBUTOS_JUIZ="$JUIZ" \
+            python3 src/pipeline/run.py --rodada "$TAG" --passo dados
+            DATA_DIR="$PWD/_work/$JUIZ" \
+            INPUT_DIR="$PWD/data/input-humano" \
+            ATRIBUTOS_JUIZ="$JUIZ" \
+            python3 src/pipeline/run.py --rodada "$TAG" --passo atributos
+            DATA_DIR="$PWD/_work/$JUIZ" \
+            INPUT_DIR="$PWD/data/input-humano" \
+            ATRIBUTOS_JUIZ="$JUIZ" \
+            python3 src/pipeline/run.py --rodada "$TAG" --passo treino
+            cp "_work/$JUIZ/.work/$TAG/validity-model.json" "_dist/classifiers/$JUIZ.json"
+          done
+
+      - name: Empacotar enem-model.json.gz com Logbook enem-model-pack
+        id: pack
+        shell: bash
+        env:
+          JUDGES_CSV: ${{ steps.cfg.outputs.judges }}
+          TAG: ${{ steps.cfg.outputs.tag }}
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra JUIZES <<< "$JUDGES_CSV"
+          ARGS=(-dir "$PWD/data/enem" -out "$PWD/_dist/enem-model.json.gz")
+          FIRST=1
+          for raw in "${JUIZES[@]}"; do
+            JUIZ="$(echo "$raw" | xargs)"
+            [ -z "$JUIZ" ] && continue
+            if [ "$FIRST" -eq 1 ]; then
+              ARGS+=(-classifier "$PWD/_dist/classifiers/$JUIZ.json")
+              FIRST=0
+            else
+              ARGS+=(-judge-classifier "$PWD/_dist/classifiers/$JUIZ.json")
+            fi
+          done
+          (cd _logbook && go run ./cmd/logbook-ml enem-model-pack "${ARGS[@]}") | tee _dist/pack.log
+          SHA="$(sha256sum _dist/enem-model.json.gz | awk '{print $1}')"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "SHA-256: $SHA"
+
+          cat > _dist/README.md <<EOF
+          ---
+          license: mit
+          language:
+            - pt
+          tags:
+            - enem
+            - tabular-classification
+            - logbook
+          ---
+
+          # Logbook ENEM Validity Model (\`${TAG}\`)
+
+          Downloadable ENEM validity bundle for the **Logbook** desktop study app.
+          Contains the text-only ENEM question bank (\`maritaca-ai/enem\`, 2009–2025) and the calibrated classifiers fitted on paired local LLM judges (\`${JUDGES_CSV}\`), in order of preference (ADR 0064).
+
+          - File: \`enem-model.json.gz\`
+          - Revision tag: \`${TAG}\`
+          - SHA-256: \`${SHA}\`
+          - Source commit: \`${GITHUB_SHA}\`
+          EOF
+
+      - name: Salvar artifact do pacote no GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: enem-model-${{ steps.cfg.outputs.tag }}
+          path: |
+            _dist/enem-model.json.gz
+            _dist/README.md
+            _dist/pack.log
+            _dist/classifiers/*.json
+          retention-days: 30
+
+      - name: Publicar no Hugging Face (hf CLI)
+        if: steps.cfg.outputs.dry_run != 'true'
+        shell: bash
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          TAG: ${{ steps.cfg.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::Secret HF_TOKEN não configurado em julsales/Logbook-ML."
+            exit 1
+          fi
+          hf repos create "$HF_REPO" --public --exist-ok
+          hf upload "$HF_REPO" _dist/README.md README.md --commit-message "docs: update model card for $TAG"
+          hf upload "$HF_REPO" _dist/enem-model.json.gz enem-model.json.gz --commit-message "release: publish ENEM model $TAG"
+          hf repos tag create "$HF_REPO" "$TAG"
+
+      - name: Abrir PR em julsales/Logbook com o novo SHA-256 (opcional)
+        if: steps.cfg.outputs.dry_run != 'true' && steps.cfg.outputs.open_pr == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          TAG: ${{ steps.cfg.outputs.tag }}
+          SHA: ${{ steps.pack.outputs.sha256 }}
+          BASE_REF: ${{ steps.cfg.outputs.logbook_ref }}
+        run: |
+          set -euo pipefail
+          cd _logbook
+          BRANCH="chore/enem-model-${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          python3 - "$TAG" "$SHA" <<'PY'
+          import re, sys
+          from pathlib import Path
+          tag, sha = sys.argv[1], sys.argv[2]
+          p = Path("internal/ml/enemmodel/enemmodel.go")
+          text = p.read_text(encoding="utf-8")
+          text = re.sub(r'HFRevision\s*=\s*"[^"]*"', f'HFRevision = "{tag}"', text, count=1)
+          text = re.sub(r'Published\s*=\s*HuggingFace\(HFRepo,\s*HFRevision,\s*"[^"]*"\)',
+                        f'Published = HuggingFace(HFRepo, HFRevision, "{sha}")', text, count=1)
+          p.write_text(text, encoding="utf-8")
+          PY
+          git diff --stat
+          git add internal/ml/enemmodel/enemmodel.go
+          git commit -m "chore(enem): pin published ENEM model ${TAG}"
+          git push -u origin "$BRANCH"
+          gh pr create \
+            --repo julsales/Logbook \
+            --base "$BASE_REF" \
+            --head "$BRANCH" \
+            --title "chore(enem): publish ENEM model ${TAG}" \
+            --body "Updates \`enemmodel.HFRevision\` to \`${TAG}\` and pins SHA-256 \`${SHA}\` published from \`julsales/Logbook-ML@${GITHUB_SHA}\`."
+
+      - name: Resumo da release
+        shell: bash
+        env:
+          TAG: ${{ steps.cfg.outputs.tag }}
+          SHA: ${{ steps.pack.outputs.sha256 }}
+          DRY_RUN: ${{ steps.cfg.outputs.dry_run }}
+          JUDGES_CSV: ${{ steps.cfg.outputs.judges }}
+        run: |
+          {
+            echo "## ENEM Model Release \`${TAG}\`"
+            echo ""
+            echo "- **Modo:** $([ "$DRY_RUN" = "true" ] && echo "Dry-run (apenas artifact)" || echo "Publicado no Hugging Face")"
+            echo "- **Juízes empacotados:** \`${JUDGES_CSV}\`"
+            echo "- **URL:** \`https://huggingface.co/${HF_REPO}/resolve/${TAG}/enem-model.json.gz\`"
+            echo "- **SHA-256:** \`${SHA}\`"
+            echo ""
+            echo "### Atualização em \`julsales/Logbook\` (\`internal/ml/enemmodel/enemmodel.go\`)"
+            echo '```go'
+            echo "HFRevision = \"${TAG}\""
+            echo "Published = HuggingFace(HFRepo, HFRevision, \"${SHA}\")"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
