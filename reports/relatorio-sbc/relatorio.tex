@@ -63,13 +63,15 @@ alternativas defensáveis ou um comando que não depende do texto. Por isso é p
 
 O \textbf{Logbook} é um ambiente pessoal de aprendizagem \emph{local-first}: um aplicativo de mesa, escrito em Go,
 que organiza anotações e materiais, conversa sobre eles com busca por similaridade (RAG, \emph{retrieval-augmented
-generation}), agenda \emph{flashcards} com o algoritmo FSRS e aplica \emph{quizzes}, usando modelos locais. A trilha
-de Machine Learning entrega dois modelos que o usuário baixa: (A) o \textbf{filtro do modelo ENEM}, um classificador
-binário que decide se uma questão derivada de uma questão do ENEM pode ser servida; e (B) o \textbf{modelo
-socrático}, um modelo de linguagem pequeno ajustado para conduzir o estudo por perguntas. O treino, os dados, o
-MLflow, o dashboard e a integração exigida pela disciplina vivem no repositório
-\url{https://github.com/Logbook-Team/Logbook-ML}; o aplicativo, que executa os modelos, fica em um repositório
-separado. Site do projeto:
+generation}), agenda \emph{flashcards} com o algoritmo FSRS e aplica \emph{quizzes}, usando modelos locais. A proposta
+da trilha de Machine Learning se apoia em três componentes locais integrados ao aplicativo: (1) o \textbf{submodelo de
+recuperação por similaridade (RAG)}, com \emph{embeddings} locais (\cod{nomic-embed-text}) tanto para localizar
+questões do ENEM aderentes ao conteúdo estudado (RF01) quanto para recuperar trechos das anotações no chat geral
+(RF08); (2) o \textbf{filtro do modelo ENEM} (Frente~A), um classificador binário que decide se uma questão derivada de
+uma questão do ENEM pode ser servida; e (3) o \textbf{modelo socrático} (Frente~B), um modelo de linguagem pequeno
+ajustado para conduzir o estudo por perguntas. O treino, os dados, o MLflow, o dashboard e a integração exigida pela
+disciplina vivem no repositório \url{https://github.com/Logbook-Team/Logbook-ML}; o aplicativo, que executa os modelos,
+fica em um repositório separado. Site do projeto:
 \url{https://sites.google.com/cesar.school/p6-logbook/home}.
 
 A pergunta central deste relatório é: \emph{que informação um classificador leve, treinado em questões derivadas de
@@ -88,14 +90,16 @@ abertos (Seção~\ref{sec:estado}). Os resultados de classificação são, por i
 
 A proposta original estimava o ``domínio'' do estudante a partir de um simulador, o que tornaria o resultado
 circular. A revisão feita após o retorno da SR1 eliminou o simulador, fixou a variável-alvo antes da coleta
-(\cod{questao\_valida}), escolheu classificação binária, definiu métricas e uma divisão sem vazamento, e reduziu o
-escopo. Durante o desenvolvimento, as seguintes mudanças foram registradas como decisões de arquitetura (ADRs) no
-repositório: as questões derivadas passaram de pergunta e resposta para múltipla escolha de A a E; a base do ENEM
-passou de 393 questões (2022--2024) para \nTexto{} questões só de texto (2009--2017 e 2022--2025); LightGBM e
-XGBoost entraram na comparação; os rótulos não vieram de duas pessoas em todos os itens
-(Seção~\ref{sec:rotulos}); e o treino do modelo socrático trocou o SocraticChat~\cite{kong2024} em inglês por
-conversas geradas a partir do ENEM. A especificação da disciplina, divulgada depois, trouxe de volta Airflow, API de
-inferência, Docker Compose e dashboard técnico. A Tabela~\ref{tab:requisitos} mostra onde cada exigência é tratada.
+(\cod{questao\_valida}), escolheu classificação binária, definiu métricas e uma divisão sem vazamento, especificou a
+avaliação da recuperação do RAG (Hit@8 $\geq 0{,}80$ e MRR $\geq 0{,}50$ sobre consultas do ENEM e do chat geral, mais
+julgamento humano de fidelidade e citações, sem usar LLM como juiz do RAG) e reduziu o escopo. Durante o
+desenvolvimento, as seguintes mudanças foram registradas como decisões de arquitetura (ADRs) no repositório: as questões
+derivadas passaram de pergunta e resposta para múltipla escolha de A a E; a base do ENEM passou de 393 questões
+(2022--2024) para \nTexto{} questões só de texto (2009--2017 e 2022--2025); LightGBM e XGBoost entraram na comparação;
+os rótulos não vieram de duas pessoas em todos os itens (Seção~\ref{sec:rotulos}); e o treino do modelo socrático
+trocou o SocraticChat~\cite{kong2024} em inglês por conversas geradas a partir do ENEM. A especificação da disciplina,
+divulgada depois, trouxe de volta Airflow, API de inferência, Docker Compose e dashboard técnico. A
+Tabela~\ref{tab:requisitos} mostra onde cada exigência é tratada.
 
 \begin{table}[ht]
 \centering
@@ -114,6 +118,7 @@ Airflow e API de inferência & Duas DAGs; API em FastAPI & \ref{sec:mlops} \\
 Dashboard integrado & Streamlit, lendo relatórios e a API & \ref{sec:mlops} \\
 Docker Compose em um comando & \cod{docker compose up -{}-build}; banco em arquivo (SQLite) & \ref{sec:mlops} \\
 Entrada de dados novos & API de inferência (HTTP) e caixa de entrada lida pelo Airflow & \ref{sec:mlops} \\
+Recuperação RAG (RF01 e RF08) & Submodelo de \emph{embeddings} locais (\cod{nomic-embed-text}), Hit@8 e MRR no ENEM e no chat & \ref{sec:rag} \\
 
 \bottomrule
 \end{tabular}
@@ -341,7 +346,7 @@ candidatas, um segundo modelo (GLM) concordou com o principal com kappa \realKap
 que chegou a \realKappaDeepseek{}; o principal, repetido em 30, chegou a \realKappaRepetido{}. Na data da medição, o aplicativo ainda filtrava item
 a item, sem \emph{Best-of-N}.
 
-\subsection{Recuperação do RAG}
+\subsection{Recuperação do RAG}\label{sec:rag}
 
 Cada consulta foi escrita por um modelo local a partir de um item sorteado, que é o único relevante
 (Tabela~\ref{tab:rag}). O recuperador do ENEM ficou \textbf{abaixo das duas metas}; o pior caso foi Linguagens
