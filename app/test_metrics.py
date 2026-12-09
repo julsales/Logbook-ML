@@ -313,6 +313,25 @@ class GruposDeAtributosTest(unittest.TestCase):
         self.assertIn("Quase todo o sinal vem dos atributos de embedding", frases)
 
 
+class JuizesTest(unittest.TestCase):
+    def test_tabela_de_juizes_ordena_pela_cv_e_marca_api(self):
+        j = lambda nome, cv, local: {"juiz": nome, "local": local, "cvRocAuc": cv, "testRocAuc": 0.6, "testRocAucIc": [0.5, 0.7],
+                                     "dev": {"aceita": 0.8, "invalidasServidas": 0.35, "invalidasSemFiltro": 0.4,
+                                             "invalidasEntreRejeitadas": 0.6}, "teste": {"aceita": 0.9}}
+        linhas = metrics.tabela_de_juizes({"juizes": [j("llama-3.1-8b", 0.5, True), j("hy4-flash", 0.7, False)]})
+        self.assertEqual([x["juiz"] for x in linhas], ["hy4-flash", "llama-3.1-8b"])
+        self.assertEqual((linhas[0]["local"], linhas[0]["aceitaDev"], linhas[0]["invalidasServidasDev"]), (False, 80, 35))
+        self.assertEqual(metrics.tabela_de_juizes(None), [])
+
+    def test_grupo_do_juiz_tem_rotulo_e_frase(self):
+        rel = {"featureGroups": {"family": "knn", "params": "k=5", "groups": [
+            {"key": k, "columns": c, "cvRocAuc": v, "testRocAuc": v, "byBatch": {}}
+            for k, c, v in (("embeddings", 8, 0.5), ("lexicais", 34, 0.5), ("juiz", 11, 0.6), ("todos", 53, 0.6))]}}
+        c = metrics.grupos_de_atributos(rel)
+        self.assertIn("só juiz (11)", [g["rotulo"] for g in c["grupos"]])
+        self.assertIn("juiz local sozinhos", " ".join(metrics.leitura_dos_grupos(c)))
+
+
 class GanhoTest(unittest.TestCase):
     def test_ganho_principal_em_pontos_percentuais(self):
         filtro = {"bestOfN": {"all": {"baseQuestions": 71, "randomPickValid": 0.726, "bestPickValid": 0.817,

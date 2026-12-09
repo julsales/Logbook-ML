@@ -203,7 +203,14 @@ def _classifier(b: _Builder):
     note = f"modelo escolhido: {chosen.get('family')} {chosen.get('params', '')}".strip()
     b.add(s, "F1 da classe inválida no teste 2024", num(test.get("f1")), "vence os dois baselines",
           chosen.get("beatsBaselines"), src, note)
-    b.add(s, "Recall da classe inválida", num(test.get("recall")), "≥ 0,80", chosen.get("meetsRecall"), src)
+    if r.get("thresholdRule") == "aceite":
+        alvo = r.get("acceptRateTarget") or 0.8
+        aceite = 1 - (test.get("rejectionRate") or 0)
+        b.add(s, "Taxa de aceite no teste 2024", num(aceite), f"≈ {alvo:.2f} (limiar pela taxa de aceite no dev)".replace(".", ","),
+              abs(aceite - alvo) <= 0.15, src)
+        b.add(s, "Recall da classe inválida", num(test.get("recall")), "informativo", INFO, src)
+    else:
+        b.add(s, "Recall da classe inválida", num(test.get("recall")), "≥ 0,80", chosen.get("meetsRecall"), src)
     b.add(s, "Precisão", num(test.get("precision")), "informativo", INFO, src)
     b.add(s, "PR-AUC", num(test.get("prAuc")), "informativo", INFO, src)
     b.add(s, "Brier", num(test.get("brier"), 3), "informativo", INFO, src)
@@ -307,7 +314,7 @@ REPORT_FILES = {
     "rag": "rag-report.json", "derive": "derive-report.json", "agreement": "label-agreement.json",
     "validity": "validity-report.json", "enem": "enem-eval.json", "socratic": "socratic-eval.json",
     "plausibility": "socratic-plausibility.json", "bench": "bench.json",
-    "filtro": "filtro-eval.json", "pipeline": "pipeline-run.json",
+    "filtro": "filtro-eval.json", "pipeline": "pipeline-run.json", "juizes": "juizes-report.json",
 }
 
 # Arquivos em formato de planilha que o dashboard mostra na aba "Planilhas".
@@ -547,7 +554,12 @@ def comparacao_de_modelos(relatorio: Optional[dict]) -> list[dict]:
     return out
 
 
-ROTULOS_DOS_GRUPOS = {"embeddings": "só embeddings (8)", "lexicais": "só lexicais (34)", "todos": "todos (42)"}
+ROTULOS_DOS_GRUPOS = {"embeddings": "só embeddings", "lexicais": "só lexicais", "juiz": "só juiz", "todos": "todos"}
+
+
+def _rotulo_do_grupo(x: dict) -> str:
+    nome = ROTULOS_DOS_GRUPOS.get(x["key"], x["key"])
+    return f"{nome} ({x['columns']})" if x.get("columns") else nome
 SINAL_MINIMO = 0.60  # abaixo disso o ROC-AUC dentro de um lote não se distingue bem do acaso (0,5)
 
 
@@ -560,9 +572,9 @@ def grupos_de_atributos(relatorio: Optional[dict]) -> Optional[dict]:
     g = (relatorio or {}).get("featureGroups")
     if not g or not g.get("groups"):
         return None
-    grupos = [{"chave": x["key"], "rotulo": ROTULOS_DOS_GRUPOS.get(x["key"], x["key"]), "colunas": x.get("columns"),
+    grupos = [{"chave": x["key"], "rotulo": _rotulo_do_grupo(x), "colunas": x.get("columns"),
                "cv": x.get("cvRocAuc"), "teste": x.get("testRocAuc")} for x in g["groups"]]
-    lotes = [{"lote": lote, "grupo": x["key"], "rotulo": ROTULOS_DOS_GRUPOS.get(x["key"], x["key"]),
+    lotes = [{"lote": lote, "grupo": x["key"], "rotulo": _rotulo_do_grupo(x),
               "cv": v.get("cvRocAuc"), "teste": v.get("testRocAuc"),
               "itens": (v.get("devItems") or 0) + (v.get("testItems") or 0),
               "invalidas": (v.get("devInvalid") or 0) + (v.get("testInvalid") or 0)}
@@ -588,6 +600,10 @@ def leitura_dos_grupos(comparacao: Optional[dict]) -> list[str]:
             frases.append("Quase todo o sinal vem dos atributos de embedding.")
         else:
             frases.append("Os dois grupos contribuem.")
+    juiz = por.get("juiz")
+    if juiz and juiz["cv"] is not None:
+        frases.append(f"Os vereditos do juiz local sozinhos chegam a ROC-AUC {num_(juiz['cv'])} na validação cruzada "
+                      f"e {num_(juiz['teste'])} no teste 2024.")
     for lote in sorted({x["lote"] for x in comparacao["lotes"]}):
         cvs = [x["cv"] for x in comparacao["lotes"] if x["lote"] == lote and x["cv"] is not None]
         if cvs and max(cvs) < SINAL_MINIMO:
@@ -628,6 +644,7 @@ def _tem_conteudo(path: Path) -> bool:
 
 # As abas que só aparecem com dados, na ordem do dashboard, e os arquivos de cada uma.
 ABAS_OPCIONAIS = {
+    "juizes": ["juizes-report.json"],
     "socratic": ["socratic-eval.json", "socratic-blind.csv", "socratic-plausibility.json"],
     "rag": ["rag-report.json"],
     "bench": ["bench.json"],
@@ -668,3 +685,20 @@ def safe_cell(value):
 def safe_csv(df):
     """Cópia do DataFrame com as células de texto protegidas para exportar em CSV."""
     return df.map(safe_cell) if hasattr(df, "map") else df.applymap(safe_cell)
+
+
+def tabela_de_juizes(rep: Optional[dict]) -> list[dict]:
+    """As linhas da aba Juízes (juizes-report.json de src/enem/compara_juizes.py); vazio sem o relatório."""
+    if not rep or not rep.get("juizes"):
+        return []
+    pct = lambda v: None if v is None else round(100 * v)
+    linhas = []
+    for j in rep["juizes"]:
+        dev, teste, ic = j.get("dev") or {}, j.get("teste") or {}, j.get("testRocAucIc") or [None, None]
+        linhas.append({"juiz": j["juiz"], "local": bool(j.get("local")), "raciocinio": j.get("comRaciocinio", True),
+                       "cv": j.get("cvRocAuc"), "teste": j.get("testRocAuc"), "icBaixo": ic[0], "icAlto": ic[1],
+                       "aceitaDev": pct(dev.get("aceita")), "invalidasServidasDev": pct(dev.get("invalidasServidas")),
+                       "invalidasSemFiltroDev": pct(dev.get("invalidasSemFiltro")),
+                       "invalidasEntreRejeitadasDev": pct(dev.get("invalidasEntreRejeitadas")),
+                       "aceitaTeste": pct(teste.get("aceita")), "invalidasServidasTeste": pct(teste.get("invalidasServidas"))})
+    return sorted(linhas, key=lambda x: -(x["cv"] or 0))

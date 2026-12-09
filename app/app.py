@@ -341,6 +341,66 @@ def tab_dados() -> None:
     metric_table("Rotulagem")
 
 
+def descrever_atributos(rep: dict, atributos: dict) -> str:
+    """De onde vêm as colunas do modelo, a partir dos grupos do relatório (com ou sem o juiz)."""
+    grupos = {g["key"]: g.get("columns") for g in ((rep.get("featureGroups") or {}).get("groups") or [])}
+    partes = []
+    if grupos.get("embeddings"):
+        partes.append(f"{grupos['embeddings']} de embedding (o quanto o texto se parece com a original)")
+    if grupos.get("lexicais"):
+        partes.append(f"{grupos['lexicais']} léxicos (tamanho, números, formato)")
+    if grupos.get("juiz"):
+        juizes = ", ".join(atributos.get("juizes") or []) or "juiz local"
+        partes.append(f"{grupos['juiz']} do veredito do juiz ({juizes})")
+    return " + ".join(partes) or "8 de embedding + 34 léxicos"
+
+
+def tab_juizes() -> None:
+    pergunta("Qual juiz local ajuda o filtro, e quanto?", "aba_juizes")
+    rep = R["juizes"]
+    linhas = metrics.tabela_de_juizes(rep)
+    if not linhas:
+        empty("juizes-report.json (python3 src/enem/compara_juizes.py data/input-humano/lote-py --saida data/juizes-report.json)")
+        return
+    base = rep.get("baseline") or {}
+    st.caption(f"Lote {rep.get('lote')}: {rep.get('devItems')} questões de desenvolvimento e {rep.get('testItems')} do "
+               f"teste 2024, rótulos humanos. Cada juiz recebe o mesmo prompt ({rep.get('prompt')}); o modelo é uma "
+               "regressão logística com a área + os 11 campos do veredito. Só a área já dá ROC-AUC "
+               f"{(base.get('testRocAuc') or 0):.2f} no teste: um juiz só ajuda se passar disso.")
+    nomes = [x["juiz"] + ("" if x["local"] else " (API)") + ("" if x["raciocinio"] else " sem raciocínio") for x in linhas]
+    c1, c2 = st.columns(2)
+    with c1:
+        fig = go.Figure()
+        fig.add_bar(x=nomes, y=[x["cv"] or 0 for x in linhas], name="CV agrupada (dev)", marker_color=WITHOUT)
+        fig.add_bar(x=nomes, y=[x["teste"] or 0 for x in linhas], name="Teste 2024", marker_color=CAT[0],
+                    error_y={"type": "data", "symmetric": False,
+                             "array": [(x["icAlto"] or x["teste"] or 0) - (x["teste"] or 0) for x in linhas],
+                             "arrayminus": [(x["teste"] or 0) - (x["icBaixo"] or x["teste"] or 0) for x in linhas],
+                             "color": GRID})
+        target(fig, base.get("testRocAuc") or 0.5, "só a área (teste)")
+        fig = fig_base(fig, "ROC-AUC com área + veredito do juiz")
+        fig.update_yaxes(range=[0, 1])
+        show(fig)
+    with c2:
+        fig = go.Figure()
+        fig.add_bar(x=nomes, y=[x["invalidasSemFiltroDev"] or 0 for x in linhas], name="sem filtro", marker_color=WITHOUT)
+        fig.add_bar(x=nomes, y=[x["invalidasServidasDev"] or 0 for x in linhas], name="aceitas pelo juiz", marker_color=CAT[0])
+        fig.add_bar(x=nomes, y=[x["invalidasEntreRejeitadasDev"] or 0 for x in linhas], name="rejeitadas pelo juiz",
+                    marker_color=CAT[1])
+        fig = fig_base(fig, "% de inválidas no dev, usando só o veredito do juiz")
+        show(fig)
+    st.caption("Um juiz útil deixa menos inválidas entre as que aceita do que sem filtro, e muitas entre as que rejeita. "
+               "Os juízes de API e o juiz sem raciocínio são só de estudo: o app usa um juiz local com raciocínio ligado, "
+               "do jeito que os vereditos de treino saíram.")
+    st.dataframe(pd.DataFrame([{
+        "Juiz": n, "ROC-AUC CV": None if x["cv"] is None else round(x["cv"], 2),
+        "ROC-AUC teste 2024": None if x["teste"] is None else round(x["teste"], 2),
+        "IC 95% teste": "—" if x["icBaixo"] is None else f"{x['icBaixo']:.2f}–{x['icAlto']:.2f}",
+        "Aceita (dev)": f"{x['aceitaDev']}%", "Inválidas aceitas (dev)": f"{x['invalidasServidasDev']}%",
+        "Inválidas rejeitadas (dev)": f"{x['invalidasEntreRejeitadasDev']}%",
+        "Aceita (teste)": f"{x['aceitaTeste']}%"} for n, x in zip(nomes, linhas)]), hide_index=True, use_container_width=True)
+
+
 def tab_treino() -> None:
     pergunta("Como o modelo foi escolhido?", "aba_treino")
     rep, run = R["validity"], R["pipeline"]
@@ -356,8 +416,7 @@ def tab_treino() -> None:
         st.markdown(stat_html([
             ("Questões", str((run or {}).get("itens", rep.get("devExamples", 0) + rep.get("testExamples", 0))),
              f"{rep.get('devExamples', '—')} para desenvolver · {rep.get('testExamples', '—')} no teste (ENEM 2024)"),
-            ("Atributos por questão", str(atributos.get("colunas", "—")),
-             "8 de embedding (o quanto o texto se parece com a original) + 34 léxicos (tamanho, números, formato)"),
+            ("Atributos por questão", str(atributos.get("colunas", "—")), descrever_atributos(rep, atributos)),
             ("Validação", f"{rep.get('folds', 5)} dobras", "a CV agrupa por questão-base: o modelo nunca vê a base no treino e no teste"),
         ]), unsafe_allow_html=True)
         explicar("divisao_dev_teste", "atributos", "dobras", "cv_agrupada")
@@ -387,12 +446,21 @@ def tab_treino() -> None:
             for i, (chave, rotulo) in enumerate((("precisao", "precisão"), ("recall", "recall"), ("prAuc", "PR-AUC"))):
                 fig.add_bar(x=nomes, y=[x[chave] or 0 for x in tabela], name=rotulo, marker_color=CAT[i],
                             hovertemplate="%{x}<br>" + rotulo + " %{y:.2f}<extra></extra>")
-            target(fig, 0.80, "recall mínimo 0,80")
+            por_aceite = rep.get("thresholdRule") == "aceite"
+            if not por_aceite:
+                target(fig, 0.80, "recall mínimo 0,80")
             fig = fig_base(fig, "No teste 2024: precisão, recall e PR-AUC")
             fig.update_yaxes(range=[0, 1])
             show(fig)
-            st.caption("Recall = das inválidas, quantas o modelo pegou (a meta é 0,80). Precisão = das que ele barrou, "
-                       "quantas eram mesmo inválidas. PR-AUC resume as duas em todos os limiares.")
+            if por_aceite:
+                alvo = rep.get("acceptRateTarget") or 0.8
+                st.caption(f"O limiar deixa passar {alvo:.0%} das questões do desenvolvimento (previsões fora do fold). "
+                           "Com o sinal fraco, a regra antiga (recall 0,80) rejeitava ~90% e o app quase sempre servia a "
+                           "original do ENEM (ADR 0029). Recall = das inválidas, quantas o modelo pegou. Precisão = das "
+                           "que ele barrou, quantas eram mesmo inválidas. PR-AUC resume as duas em todos os limiares.")
+            else:
+                st.caption("Recall = das inválidas, quantas o modelo pegou (a meta é 0,80). Precisão = das que ele barrou, "
+                           "quantas eram mesmo inválidas. PR-AUC resume as duas em todos os limiares.")
             explicar("recall", "precisao", "pr_auc", "limiar")
         st.dataframe(pd.DataFrame([{
             "Modelo": ("◆ " if x["escolhido"] else "") + x["familia"], "Tipo": "baseline" if x["baseline"] else "modelo",
@@ -819,7 +887,7 @@ for message in BOARD.errors:
 
 # As quatro abas principais sempre aparecem; as outras, só quando a origem tem os arquivos delas.
 ABAS = [("Dados", tab_dados), ("Treino", tab_treino), ("Ganho", tab_ganho), ("Produção", tab_producao)]
-OPCIONAIS = {"socratic": ("Modelo socrático", tab_socratic), "rag": ("RAG", tab_rag),
+OPCIONAIS = {"juizes": ("Juízes", tab_juizes), "socratic": ("Modelo socrático", tab_socratic), "rag": ("RAG", tab_rag),
              "bench": ("Desempenho local", tab_bench), "tables": ("Planilhas", tab_tables)}
 com_dados = metrics.abas_com_dados(ROOT)
 ABAS += [OPCIONAIS[k] for k in OPCIONAIS if k in com_dados]

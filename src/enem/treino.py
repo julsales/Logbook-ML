@@ -29,6 +29,7 @@ import argparse
 import warnings
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -51,7 +52,11 @@ AUC_MINIMA = 0.55  # abaixo disso o ROC-AUC fora do fold nao se distingue do aca
 REJEICAO_MAXIMA = 0.90  # filtro que rejeita mais que isso so esta descartando tudo
 MARGEM_SOBRE_PRIOR = 0.03  # o modelo precisa passar do baseline area x lote por pelo menos isso (ROC-AUC de CV)
 PRIOR_ALISAMENTO = 5.0  # pseudo-contagens da taxa global nas chaves com poucos itens
-RECALL_ALVO = 0.80  # recall mínimo da classe inválida que o filtro do app precisa
+RECALL_ALVO = 0.80  # regra "recall": recall mínimo da classe inválida
+# Regra do limiar (ADR 0029). "aceite" (padrão): o limiar deixa passar ACEITE_ALVO das questões do dev, fora do fold;
+# com sinal fraco, a regra "recall" rejeitava ~90% e o app quase sempre servia a original do ENEM.
+REGRA_LIMIAR = os.environ.get("REGRA_LIMIAR", "aceite").strip().lower() or "aceite"
+ACEITE_ALVO = float(os.environ.get("ACEITE_ALVO") or 0.80)
 SEMENTE = 20261020
 
 
@@ -202,8 +207,24 @@ def prior_por_grupo(dev, y_dev, teste, y_teste, folds, chaves=("area", "lote")):
             "testRocAuc": auc(y_teste, np.array([p(e) for e in teste]))}
 
 
-def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO):
-    """Melhor F1 entre os limiares que mantêm o recall mínimo; sem nenhum, o melhor F1."""
+def limiar_por_aceite(proba, aceite=ACEITE_ALVO):
+    """Limiar que aceita (P(inválida) < limiar) a fração `aceite` das questões."""
+    proba = np.asarray(proba, dtype=float)
+    if len(proba) == 0:
+        return 0.5
+    # Com empates (kNN e árvores dão poucas probabilidades distintas), o quantil sozinho pode aceitar bem menos que o
+    # alvo: entre ele e o próximo valor acima, fica o limiar cuja taxa de aceite chega mais perto do alvo.
+    q = float(np.quantile(proba, min(max(aceite, 0.0), 1.0)))
+    acima = proba[proba > q]
+    candidatos = [q] + ([float(acima.min())] if len(acima) else [float(np.nextafter(q, np.inf))])
+    return min(candidatos, key=lambda t: abs(float(np.mean(proba < t)) - aceite))
+
+
+def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO, regra=None):
+    """Regra "aceite": o limiar que aceita ACEITE_ALVO das questões. Regra "recall": melhor F1 entre os limiares
+    que mantêm o recall mínimo; sem nenhum, o melhor F1."""
+    if (regra or REGRA_LIMIAR) == "aceite":
+        return limiar_por_aceite(proba)
     melhor, melhor_f1, restrito, restrito_f1 = 0.5, -1.0, None, -1.0
     for t in sorted({0.5, *map(float, proba)}):
         m = metricas(y, proba, t)
@@ -253,7 +274,7 @@ def fora_do_fold(fabrica, x, y, folds):
 
 def validar(fabrica, x, y, folds, ajustar_limiar):
     oof = fora_do_fold(fabrica, x, y, folds)
-    # Baselines mantêm o limiar 0,5: com o ajuste por recall virariam "tudo inválido".
+    # Baselines mantêm o limiar 0,5: com o ajuste virariam "tudo inválido" (recall) ou um corte arbitrário (aceite).
     limiar = escolher_limiar(y, oof) if ajustar_limiar else 0.5
     f1s = [metricas(y[folds == f], oof[folds == f], limiar)["f1"] for f in sorted(set(folds))]
     return {"threshold": limiar, "cvF1Mean": float(np.mean(f1s)),
@@ -322,6 +343,7 @@ def ic_bootstrap(y, proba, grupos, limiar, n=1000, semente=SEMENTE, nivel=0.95):
 GRUPOS_DE_ATRIBUTOS = (
     ("embeddings", "só os 8 de embedding (parecença do texto com a questão original)"),
     ("lexicais", "só os lexicais (tamanho, números, formato do texto)"),
+    ("juiz", "só os vereditos do juiz local (ADR 0029)"),
     ("todos", "todos os atributos juntos"),
 )
 
@@ -335,12 +357,17 @@ def _auc(y, proba):
 
 
 def colunas_dos_grupos(nomes):
-    """{chave do grupo: índices das colunas}. Sem atributos lexicais (só os 8 do app) não há o que comparar."""
+    """{chave do grupo: índices das colunas}. Sem atributos lexicais (só os 8 do app) não há o que comparar.
+    Os vereditos do juiz (colunas juiz_*) formam um grupo à parte quando a rodada os pede."""
     embedding = [i for i, n in enumerate(nomes) if n in FEATURE_NAMES]
-    lexicais = [i for i, n in enumerate(nomes) if n not in FEATURE_NAMES]
+    juiz = [i for i, n in enumerate(nomes) if n.startswith("juiz_")]
+    lexicais = [i for i, n in enumerate(nomes) if n not in FEATURE_NAMES and not n.startswith("juiz_")]
     if not embedding or not lexicais:
         return {}
-    return {"embeddings": embedding, "lexicais": lexicais, "todos": list(range(len(nomes)))}
+    grupos = {"embeddings": embedding, "lexicais": lexicais, "todos": list(range(len(nomes)))}
+    if juiz:
+        grupos["juiz"] = juiz
+    return grupos
 
 
 def comparar_grupos_de_atributos(fabrica, nomes, dev, teste, folds, familia="", params=""):
@@ -363,6 +390,8 @@ def comparar_grupos_de_atributos(fabrica, nomes, dev, teste, folds, familia="", 
     lotes = sorted({str(l) for l in (*lotes_dev, *lotes_teste) if l})
     saida = []
     for chave, rotulo in GRUPOS_DE_ATRIBUTOS:
+        if chave not in grupos:
+            continue
         cols = grupos[chave]
         oof = fora_do_fold(fabrica, x_dev[:, cols], y_dev, folds)
         proba_teste = fabrica().fit(x_dev[:, cols], y_dev).predict_proba(x_teste[:, cols])[:, 1]
@@ -457,6 +486,7 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
     relatorio = {"devExamples": len(dev), "testExamples": len(teste), "folds": n_folds, "seed": semente,
                  "results": resultados, "selected": selecionado["family"],
                  "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn",
+                 "thresholdRule": REGRA_LIMIAR, "acceptRateTarget": ACEITE_ALVO if REGRA_LIMIAR == "aceite" else None,
                  "labelSource": label_source, "finalResult": label_source == "human",
                  "priorBaseline": prior, "diagnostics": diagnosticar(selecionado, prior),
                  "featureGroups": comparar_grupos_de_atributos(modelos[selecionado["family"]][1], nomes, dev, teste, folds,

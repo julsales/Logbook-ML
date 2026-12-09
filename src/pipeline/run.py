@@ -328,6 +328,7 @@ def passo_atributos(ctx):
     if pedidos:
         import atributos_juiz
         chaves = {r["itemId"]: r.get("derivedKey") for _, rotulos, _, _, _, _ in lotes for r in rotulos}
+        raciocinio = {}
         for juiz in pedidos:
             vereditos = {}
             for lote, _, _, _, _, _ in lotes:
@@ -336,6 +337,8 @@ def passo_atributos(ctx):
                     raise ErroDePipeline(f"ATRIBUTOS_JUIZ pede o juiz {juiz}, mas o lote {lote.nome} não tem {arquivo}: "
                                          f"rode python3 src/enem/juiz.py rotular e grave o judgements.jsonl ali")
                 vereditos.update(atributos_juiz.ler(arquivo))
+            # O app precisa chamar o juiz do mesmo jeito que os vereditos de treino saíram (com ou sem raciocínio).
+            raciocinio[juiz] = all(v.get("pensar", True) for v in vereditos.values())
             for linha in saida:
                 linha["features"] = list(linha["features"]) + atributos_juiz.atributos(
                     vereditos.get(linha["itemId"]), chaves.get(linha["itemId"]))
@@ -344,6 +347,7 @@ def passo_atributos(ctx):
     (ctx["trabalho"] / "feature-names.txt").write_text("\n".join(nomes) + "\n", encoding="utf-8", newline="\n")
     ctx["estado"]["atributos"] = {"itens": len(saida), "colunas": len(nomes), "flagsDeErro": com_flags_de_erro(),
                                   "resolvedor": com_resolvedor(), "juizes": pedidos,
+                                  "juizRaciocinio": raciocinio if pedidos else {},
                                   "embeddingCalculados": calculados,
                                   "featuresSha256": sha256(ctx["trabalho"] / "features.jsonl")}
     return ctx["estado"]["atributos"]
@@ -371,10 +375,18 @@ def passo_treino(ctx):
     if (ctx["estado"].get("atributos") or {}).get("juizes"):
         import atributos_juiz
         juiz_do_modelo = atributos_juiz.metadados(ctx["estado"]["atributos"]["juizes"])
-    if juiz_do_modelo:  # o app lê daqui qual juiz local chamar e com qual prompt (ADR 0029)
-        modelo = json.loads((d / "validity-model.json").read_text(encoding="utf-8"))
+        if juiz_do_modelo:
+            juiz_do_modelo["raciocinio"] = (ctx["estado"]["atributos"].get("juizRaciocinio") or {}).get(
+                juiz_do_modelo["nome"], True)
+    # O app lê daqui qual juiz local chamar, com qual prompt, e de que regra saiu o limiar (ADR 0029).
+    modelo = json.loads((d / "validity-model.json").read_text(encoding="utf-8"))
+    relatorio = json.loads((d / "validity-report.json").read_text(encoding="utf-8"))
+    for chave in ("thresholdRule", "acceptRateTarget"):
+        if relatorio.get(chave) is not None:
+            modelo[chave] = relatorio[chave]
+    if juiz_do_modelo:
         modelo["juiz"] = juiz_do_modelo
-        (d / "validity-model.json").write_text(json.dumps(modelo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (d / "validity-model.json").write_text(json.dumps(modelo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rodada = pasta_da_rodada(ctx)
     rodada.mkdir(parents=True, exist_ok=True)
     for nome in ("validity-report.json", "validity-model.json", "enem-eval.json", "feature-names.txt"):

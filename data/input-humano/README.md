@@ -10,3 +10,10 @@ Batches with human-reviewed labels, kept apart from `data/input/` because the pi
 INPUT_DIR=data/input-humano python3 src/pipeline/run.py                       # 42 features
 ATRIBUTOS_ERROS=1 INPUT_DIR=data/input-humano python3 src/pipeline/run.py     # + 11 error flags (training only, ADR 0025)
 ```
+
+Judge verdicts (`lote-py/juizes/<judge>.jsonl`, ADR 0029):
+
+```bash
+ATRIBUTOS_JUIZ=qwen3-14b INPUT_DIR=data/input-humano python3 src/pipeline/run.py               # 42 + 11 judge features
+python3 src/enem/compara_juizes.py data/input-humano/lote-py --saida data/juizes-report.json     # dashboard tab "Juízes"
+```

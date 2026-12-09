@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -157,7 +158,8 @@ class TreinoTest(unittest.TestCase):
         # Mesmos atributos, rotulos sorteados (12% invalidas): nao ha o que aprender.
         rng = np.random.default_rng(5)
         acaso = [{**e, "invalid": bool(rng.uniform() < 0.12)} for e in exemplos_sinteticos()]
-        sem_sinal, _ = treino.treinar(acaso, aninhada=False, n_boot=0)
+        with mock.patch.object(treino, "REGRA_LIMIAR", "recall"):  # a regra "aceite" nunca rejeita quase tudo
+            sem_sinal, _ = treino.treinar(acaso, aninhada=False, n_boot=0)
         d = sem_sinal["diagnostics"]
         self.assertTrue(d["noSignal"] or d["rejectsAlmostAll"])
         self.assertIn("rocAuc", sem_sinal["results"][2]["test"])
@@ -215,8 +217,16 @@ class TreinoTest(unittest.TestCase):
     def test_limiar_prefere_o_recall_alvo(self):
         y = np.array([True, True, True, False, False, False])
         proba = np.array([0.9, 0.6, 0.2, 0.5, 0.1, 0.05])
-        t = treino.escolher_limiar(y, proba, 0.8)
+        t = treino.escolher_limiar(y, proba, 0.8, regra="recall")
         self.assertGreaterEqual(treino.metricas(y, proba, t)["recall"], 0.8)
+
+    def test_limiar_por_taxa_de_aceite(self):
+        proba = np.linspace(0.0, 1.0, 101)
+        t = treino.escolher_limiar(np.zeros(101, dtype=bool), proba, regra="aceite")
+        self.assertAlmostEqual(float(np.mean(proba < t)), treino.ACEITE_ALVO, delta=0.02)
+        empatadas = np.array([0.0] * 5 + [0.2] * 10 + [0.4] * 5)  # como um kNN com k=5
+        t = treino.limiar_por_aceite(empatadas, 0.8)
+        self.assertEqual(float(np.mean(empatadas < t)), 0.75)
 
     def test_avaliacao_com_e_sem_o_modelo(self):
         exemplos = [{"split": "test", "features": [0.0, v] + [0.0] * 6, "invalid": inv}

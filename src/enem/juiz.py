@@ -171,19 +171,21 @@ def veredito_do_rotulo(rotulo, regra=REGRA_PADRAO):
                          rotulo["judgeCopiedText"], rotulo["judgeQuality"], regra)
 
 
-def julgar_item(completador, item, base):
+def julgar_item(completador, item, base, pensar=True):
+    """Veredito de um item. pensar=False é como o app chama o juiz local (ADR 0029): os vereditos de treino precisam
+    sair do mesmo jeito, senão o classificador não vale para o app."""
     copiou = texto.copiada_do_texto(base["question"]["stem"], item["alternatives"])
-    bruto = completador.completar_json(INSTRUCOES_JUIZ, documento(item, base), ESQUEMA_JUIZ, True)
+    bruto = completador.completar_json(INSTRUCOES_JUIZ, documento(item, base), ESQUEMA_JUIZ, pensar)
     return decidir(json.loads(bruto), item["derivedKey"], copiou)
 
 
-def julgar_todos(completador, modelo, itens, bases, repeticao, trabalhadores=8):
+def julgar_todos(completador, modelo, itens, bases, repeticao, trabalhadores=8, pensar=True):
     base_por_id = {b["question"]["id"]: b for b in bases}
 
     def um(item):
         linha = {"itemId": item["itemId"], "baseId": item["baseId"], "judge": modelo, "run": repeticao}
         try:
-            linha.update(julgar_item(completador, item, base_por_id[item["baseId"]]))
+            linha.update(julgar_item(completador, item, base_por_id[item["baseId"]], pensar))
         except Exception as e:  # falha deste item não derruba o lote: vira linha com erro
             linha.update(erro=f"{type(e).__name__}: {e}"[:200], passes=None)
         return linha
@@ -238,7 +240,7 @@ def _completador(modelo, env, provedor="openrouter"):
 def _cmd_rotular(args):
     itens, bases = ler_jsonl(args.itens), ler_jsonl(args.base)
     completador = _completador(args.modelo, args.env, args.provedor)
-    linhas = julgar_todos(completador, args.modelo, itens, bases, 1, args.trabalhadores)
+    linhas = julgar_todos(completador, args.modelo, itens, bases, 1, args.trabalhadores, not args.sem_raciocinio)
     saida = Path(args.saida)
     gravar_jsonl(saida / "judgements.jsonl", linhas)
     novos = rotular(itens, linhas, args.modelo, args.regra)
@@ -283,6 +285,7 @@ def main(argv=None):
     p.add_argument("--trabalhadores", type=int, default=8)
     p.add_argument("--provedor", choices=("openrouter", "opencode", "ollama"), default="openrouter")
     p.add_argument("--regra", choices=REGRAS, default=REGRA_PADRAO)
+    p.add_argument("--sem-raciocinio", action="store_true", help="juiz sem raciocínio, como o app chama o juiz local")
     r = sub.add_parser("reaplicar", help="reescreve questaoValida e judgeRule(s) de um lote a partir do judgements.jsonl, sem API")
     r.add_argument("lote", type=Path, help="pasta com labelled-silver.jsonl e judgements.jsonl")
     r.add_argument("--regra", choices=REGRAS, default=REGRA_PADRAO)

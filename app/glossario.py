@@ -33,6 +33,13 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                     "quais atributos fazem diferença, 4 mostra os ajustes testados e 5 mostra o modelo que venceu e onde "
                     "ele foi registrado.",
     },
+    "aba_juizes": {
+        "titulo": "Juízes",
+        "o_que_e": "Esta aba compara os juízes de IA que dão o veredito de cada questão gerada. O filtro do app usa o "
+                   "veredito de um juiz local, de outra família que o gerador, como atributo do modelo (ADR 0029).",
+        "como_ler": "Compare cada juiz com a linha de \"só a área\": um juiz só serve se passar dela no teste 2024 e "
+                    "também na validação cruzada. Juízes de API e o juiz sem raciocínio aparecem só para estudo.",
+    },
     "aba_ganho": {
         "titulo": "Ganho",
         "o_que_e": "Esta aba responde se o modelo ajuda o aluno: compara as questões que chegariam a ele com o "

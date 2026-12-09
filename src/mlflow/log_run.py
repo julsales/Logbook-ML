@@ -100,6 +100,9 @@ def summary_metrics(kind, base):
             out["cv_f1"] = float(selected.get("cvF1Mean", 0))
             out["supera_baselines"] = float(bool(selected.get("beatsBaselines")))
             out["atinge_recall"] = float(bool(selected.get("meetsRecall")))
+            if isinstance(selected.get("test", {}).get("rejectionRate"), (int, float)):
+                out["teste_aceite"] = 1.0 - float(selected["test"]["rejectionRate"])
+            out["limiar_por_aceite"] = float(report.get("thresholdRule") == "aceite")
     if kind in ("enem-train", "enem-eval"):
         ev = _read(base / "enem-eval.json") or {}
         for side, name in (("withModel", "com_modelo"), ("withoutModel", "sem_modelo")):
