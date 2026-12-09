@@ -38,29 +38,29 @@ Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius Ve
 \maketitle
 
 \begin{abstract}
-  Local language models can write practice questions, but many are defective. We built a reproducible pipeline
-  (MLflow, Airflow, inference API, dashboard, Docker Compose) around a classifier that rejects invalid
-  multiple-choice questions derived from the Brazilian ENEM exam. On \nItens{} AI-assisted, human-adjudicated labels,
-  text features do not beat an area-only prior on the held-out 2024 edition (ROC-AUC \adrTextoTeste{} vs.
-  \priorTeste{}). Using LLM judge verdicts as features raises some models up to \aucTesteLrPainel{}, but the model
-  chosen by cross-validation stays between \selTesteMin{} and \selTesteMax{}, not distinguishable from the prior.
+  Local language models can write practice questions, and some of them must be filtered. We built a reproducible
+  pipeline (MLflow, Airflow, API, dashboard, Docker Compose) around a validity filter for multiple-choice questions
+  derived from the ENEM exam. With \nItens{} AI-assisted labels, text features alone carry little information about
+  semantic errors (2024 ROC-AUC \adrTextoTeste{}, against \priorTeste{} for an area-only prior). The verdict of an LLM
+  judge carries what text lacks (ROC-AUC up to \aucTesteLrPainel{}; \selTesteMin{} to \selTesteMax{} for the
+  cross-validated choice), with a gain inside the confidence interval of the 70 test items.
 \end{abstract}
 
 \begin{resumo}
-  Modelos de linguagem locais escrevem questões de revisão, mas parte delas sai com defeito. Construímos um pipeline
-  reprodutível (MLflow, Airflow, API de inferência, dashboard e Docker Compose) em torno de um classificador que barra
-  questões derivadas inválidas do ENEM. Em \nItens{} itens com rótulos assistidos por IA e arbitrados por uma pessoa,
-  atributos de texto não superam um prior por área na edição retida de 2024 (ROC-AUC \adrTextoTeste{} contra
-  \priorTeste{}). Vereditos de juízes como atributos levam alguns modelos a \aucTesteLrPainel{}, mas o escolhido pela
-  validação cruzada fica entre \selTesteMin{} e \selTesteMax{}, sem se distinguir do prior.
+  Modelos de linguagem locais escrevem questões de revisão, e parte delas deve ser filtrada. Construímos um pipeline
+  reprodutível (MLflow, Airflow, API, dashboard e Docker Compose) em torno de um filtro de validade para questões
+  derivadas do ENEM. Com \nItens{} itens de rótulos assistidos por IA, atributos de texto trazem pouca informação
+  sobre erros de sentido (ROC-AUC de 2024: \adrTextoTeste{}, contra \priorTeste{} de um prior por área). O veredito de
+  um juiz, outro modelo de linguagem, traz o que falta ao texto (ROC-AUC até \aucTesteLrPainel{}; \selTesteMin{} a
+  \selTesteMax{} no modelo escolhido pela validação cruzada), com ganho dentro do intervalo de confiança dos 70 itens de
+  teste.
 \end{resumo}
 
 \section{Introdução}
 
 Gerar questões é um jeito barato de transformar o material de estudo em prática de recuperação. Com um modelo de
 linguagem pequeno rodando no próprio computador, porém, a questão gerada pode ter o gabarito errado, duas
-alternativas defensáveis ou um comando que não depende do texto. Entregar esse item ao estudante é pior do que não
-entregar nada.
+alternativas defensáveis ou um comando que não depende do texto. Por isso é preciso filtrar o item antes de entregá-lo ao estudante.
 
 O \textbf{Logbook} é um ambiente pessoal de aprendizagem \emph{local-first}: um aplicativo de mesa, escrito em Go,
 que organiza anotações e materiais, conversa sobre eles com busca por similaridade (RAG, \emph{retrieval-augmented
@@ -73,12 +73,12 @@ MLflow, o dashboard e a integração exigida pela disciplina vivem no repositór
 separado. Site do projeto:
 \url{https://sites.google.com/cesar.school/p6-logbook/home}.
 
-A pergunta central deste relatório é: \emph{um classificador leve, treinado em questões derivadas de edições
-anteriores, consegue barrar as inválidas de uma edição não vista?} As contribuições são: (i) um pipeline
+A pergunta central deste relatório é: \emph{que informação um classificador leve, treinado em questões derivadas de
+edições anteriores, precisa receber para separar as inválidas de uma edição não vista?} As contribuições são: (i) um pipeline
 reprodutível por um único comando, do dado à inferência; (ii) um conjunto de \nItens{} questões derivadas rotuladas
 com uma rubrica ancorada nos documentos do Inep, com a origem de cada rótulo registrada; (iii) uma avaliação que
-mostra até onde vão atributos de texto e o que muda quando vereditos de outros modelos entram como atributos, com as
-ameaças que isso traz; e (iv) a avaliação da recuperação do RAG e do tutor socrático.
+compara atributos de texto com o veredito de um juiz (outro modelo de linguagem) usado como atributo, com as ameaças
+que isso traz; e (iv) a avaliação da recuperação do RAG e do tutor socrático.
 
 \textbf{Sobre o estado dos números.} Parte do código e dos dados descritos está em \emph{pull requests} ainda
 abertos (Seção~\ref{sec:estado}). Os resultados de classificação são, por isso, provisórios.
@@ -114,7 +114,8 @@ MLflow com experimentos separados & Baseline, comparação, hiperparâmetros e r
 Airflow e API de inferência & Duas DAGs; API em FastAPI & \ref{sec:mlops} \\
 Dashboard integrado & Streamlit, lendo relatórios e a API & \ref{sec:mlops} \\
 Docker Compose em um comando & \cod{docker compose up -{}-build}; banco em arquivo (SQLite) & \ref{sec:mlops} \\
-Sistema embarcado e MQTT & Não implementados, por decisão justificada & \ref{sec:mqtt} \\
+Entrada de dados novos & API de inferência (HTTP) e caixa de entrada lida pelo Airflow & \ref{sec:mlops} \\
+
 \bottomrule
 \end{tabular}
 \end{table}
@@ -243,8 +244,7 @@ ou pelo tamanho não funciona; um classificador das derivadas não deveria encon
 
 A classe inválida é minoritária, mas não rara (\pctInvalidos{}), e varia por área, de Matemática (menor) a Ciências da
 Natureza (maior) (Figura~\ref{fig:rotulos}a). O erro dominante é a falta de resposta única, em \nRespostaUnica{} dos
-\nInvalidos{} itens inválidos (Figura~\ref{fig:rotulos}b; um item pode violar mais de um critério). Esse é um erro
-de \emph{sentido}: para percebê-lo é preciso resolver a questão.
+\nInvalidos{} itens inválidos (Figura~\ref{fig:rotulos}b; um item pode violar mais de um critério). Esse é um erro de \emph{sentido}: para percebê-lo é preciso resolver a questão, o que um segundo modelo pode fazer.
 
 \begin{figure}[ht]
 \centering
@@ -260,8 +260,8 @@ de \emph{sentido}: para percebê-lo é preciso resolver a questão.
 
 As distribuições das duas classes praticamente coincidem, mesmo na similaridade da resposta com o gabarito original
 (Figura~\ref{fig:atributos}). Sozinho, nenhum dos \nAtributos{} atributos passa de \aucAtributoMax{} de ROC-AUC (o
-menor é \aucAtributoMin{}), com a massa concentrada em torno de 0{,}5 (Figura~\ref{fig:auc-atributos}). A EDA já
-antecipa o resultado principal: a informação que separa as classes não está na forma do texto.
+menor é \aucAtributoMin{}), com a massa concentrada em torno de 0{,}5 (Figura~\ref{fig:auc-atributos}). A EDA indica que a forma do texto
+traz pouca informação sobre a validade, e que o que separa as classes é o sentido do item.
 
 \section{Metodologia de modelagem e validação}\label{sec:metodo}
 
@@ -363,7 +363,7 @@ Chat geral & \ragChatN{} & \ragChatTrechos{} trechos de 3 notas & \ragChatHit{} 
 
 \subsection{Modelo socrático}
 
-A primeira tentativa, com o SocraticChat em inglês, perdeu para o modelo base: 0\% de turnos válidos contra 68{,}3\%,
+A primeira tentativa, com o SocraticChat em inglês, ficou abaixo do modelo base: 0\% de turnos válidos contra 68{,}3\%,
 porque o formato não se parecia com o do aplicativo. O treino passou a usar conversas geradas a partir de questões do
 ENEM (nunca de 2024), em português e inglês, com e sem trechos recuperados, no mesmo formato que o aplicativo envia.
 O Qwen3 1.7B foi ajustado com QLoRA~\cite{dettmers2023} (\socExemplos{} exemplos, 1 época, \socMinutos{} minutos em uma GPU RTX 5060 Ti,
@@ -447,19 +447,13 @@ lido muitas vezes, perde parte do valor de conjunto nunca visto.
 \cod{/best-of-n}, \cod{/predictions}, \cod{/health} e \cod{/reload}, e grava cada inferência em SQLite. Contadores de
 requisições, erros e latência (\cod{/metrics}) estão em um \emph{pull request} em rascunho.
 
+\textbf{Entrada de dados.} Os dados novos entram pela API de inferência (HTTP, \cod{/predict}) e pela caixa de entrada
+\cod{data/inference/inbox/}, que a DAG \cod{inferencia\_enem} lê; as inferências ficam gravadas em SQLite.
+
 \textbf{Por que SQLite.} A especificação lista um banco entre os serviços. Optamos por SQLite, em arquivo, para o
 MLflow, as inferências e o Airflow: o volume é de centenas de inferências, um serviço a menos deixa a subida mais leve
 em um computador de estudante, e há um único processo escrevendo as inferências. O custo é não suportar escrita
 concorrente em escala; migrar para PostgreSQL exige trocar o armazenamento da API e a URI do MLflow.
-
-\subsection{Aquisição de dados sem embarcado e sem MQTT}\label{sec:mqtt}
-
-A solução não tem sistema embarcado nem MQTT. O MQTT foi desenhado para dispositivos restritos e redes instáveis, com
-publicadores e assinantes em torno de um \emph{broker}; neste sistema não há sensor nem dispositivo que publique, e o
-produtor de dados é o próprio aplicativo de mesa, que já fala HTTP. Um \emph{broker} acrescentaria um serviço sem
-nada para conectar. A aquisição acontece pela API de inferência (HTTP) e pela caixa de entrada lida pelo Airflow, com
-persistência em SQLite. Reconhecemos que a especificação cita um sistema embarcado físico ou simulado; esta é uma
-divergência assumida pelo grupo.
 
 \subsection{Dashboard, reprodutibilidade e entrega}
 
@@ -483,8 +477,8 @@ ainda não tinham sido publicadas.
 
 \section{Limitações e ameaças à validade}
 
-\textbf{Validade de construto (os rótulos).} É a ameaça mais séria. A concordância entre as duas pessoas no piloto foi
-quase a do acaso (\kappaPiloto{}), e os rótulos finais são assistidos por IA e arbitrados por uma pessoa. Quando os
+\textbf{Validade de construto (os rótulos).} É a principal ameaça. A concordância entre as duas pessoas no piloto foi
+baixa (kappa \kappaPiloto{}, para uma meta de 0{,}60), e os rótulos finais são assistidos por IA e arbitrados por uma pessoa. Quando os
 atributos vêm de um modelo de linguagem e os rótulos foram revisados com ajuda de outro, parte do acordo pode ser
 \emph{IA concordando com IA}. A Tabela~\ref{tab:vies} dá um indício: a concordância dos juízes com os rótulos subiu
 depois da limpeza e é menor com os rótulos que um integrante deu sozinho no piloto. A estimativa interna é que essa

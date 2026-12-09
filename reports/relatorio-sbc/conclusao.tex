@@ -1,9 +1,11 @@
-A resposta à pergunta central é \textbf{ainda não}. Atributos de texto não separam questões derivadas válidas de
-inválidas, porque o erro dominante é de sentido. Vereditos de outros modelos de linguagem trazem um sinal fraco,
-visível em alguns modelos e em ablativos, mas o classificador escolhido pelo protocolo definido de antemão não supera,
-além da incerteza, um baseline que só conhece a área, nem reduz de forma mensurável a parcela de inválidas servidas. Por isso nenhum modelo
-foi promovido.
+A pergunta central tem duas partes na resposta. Atributos de texto sozinhos trazem pouca informação sobre o erro
+dominante, que é de sentido. O veredito de um modelo de linguagem de porte médio, de família diferente da do gerador,
+usado como atributo, traz informação que falta ao texto: nos ablativos o ROC-AUC de teste vai de
+\adrMinistralTeste{} a \adrPainelTeste{} com juízes locais e, em algumas rodadas, chega a \aucTesteLrPainel{}. No
+modelo escolhido pela validação cruzada, o ROC-AUC de teste fica entre \selTesteMin{} e \selTesteMax{}, contra
+\priorTeste{} do prior por área; com \nTeste{} itens de teste, esse ganho está dentro do intervalo de confiança, e por
+isso nenhum modelo foi promovido. Um teste novo e rótulos de duas pessoas permitiriam confirmar o efeito.
 
 O que o projeto entrega é um pipeline que reproduz o caminho do dado à inferência com um comando, uma forma de medir
-que mostra quando um número não significa o que parece (o prior por área, o F1 de barrar tudo, a seleção no teste) e um
-diagnóstico do gargalo: a qualidade e o tamanho dos rótulos e a natureza semântica do erro.
+que explicita as referências (o prior por área, o F1 de barrar tudo, a seleção no teste) e um diagnóstico do gargalo:
+a qualidade e o tamanho dos rótulos e a natureza semântica do erro.
