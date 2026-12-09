@@ -13,7 +13,6 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit}
 
-\newcommand{\pendente}[1]{\textbf{[PENDENTE: #1]}}
 \newcommand{\cod}[1]{\texttt{#1}}
 % As linhas das tabelas vêm de tabela-*.tex; o \@@input primitivo não quebra o \bottomrule seguinte.
 \makeatletter
@@ -326,7 +325,8 @@ KNN, Árvore e Random Forest, e, com poucas centenas de exemplos, uma rede neura
 
 Nas \gerN{} gerações da avaliação com geração real (Qwen3 14B, bases de 2024), o formato foi válido em
 \gerFormato{} (meta $\geq 95\%$) e \gerDiversas{} dos trios não tinham questões quase duplicadas (meta $\geq 90\%$). A latência no hardware
-mínimo (meta de 30~s para três questões) ainda não foi medida: \pendente{rodar o \cod{bench} no computador mínimo}.
+mínimo (meta de 30~s para três questões) ainda não foi medida.
+% PENDENTE: rodar o \cod{bench} no computador mínimo.
 
 Antes dos rótulos revisados, uma avaliação pré-registrada mediu o uso \emph{Best-of-N}: gerar cinco candidatas novas
 por questão base de 2024 e servir a de menor probabilidade de ser inválida. A parcela de válidas subiu \realEfeito{}
@@ -344,8 +344,9 @@ Cada consulta foi escrita por um modelo local a partir de um item sorteado, que 
 (Hit@8 0{,}60 e MRR 0{,}20); uma hipótese, ainda não testada, é que os textos de apoio longos e de temas variados
 dominem o vetor do item. O número do
 chat geral não é comparável: o corpus tem só \ragChatTrechos{} trechos de três notas, e os oito resultados já cobrem cerca de 12\%
-dele. Fidelidade, precisão das citações e relevância das respostas~\cite{es2024} dependem de julgamento humano e estão
-\pendente{julgamento das respostas por dois avaliadores}.
+dele. Fidelidade, precisão das citações e relevância das respostas~\cite{es2024} dependem de julgamento humano das respostas, que ainda
+não foi feito.
+% PENDENTE: julgamento das respostas por dois avaliadores.
 
 \begin{table}[ht]
 \centering
@@ -385,7 +386,7 @@ Cenário & Ajustado & Base & McNemar $p$ \\
 \end{table}
 
 Esses números são otimistas: as mesmas regras automáticas filtraram os dados de treino e pontuam o modelo. A nota
-pedagógica cega, dada por duas pessoas, é o critério de promoção e está \pendente{preenchimento da planilha cega}. O
+pedagógica cega, dada por duas pessoas, é o critério de promoção e ainda não foi preenchida. O
 modelo não foi publicado, e o modo socrático do aplicativo continua com a instrução atual.
 
 \section{Arquitetura e MLOps}\label{sec:mlops}
@@ -437,7 +438,8 @@ modelo escolhido. No banco do repositório estão as execuções de 2 de dezembr
 \mlflowModelo{} do modelo e \mlflowVersoes{} versões em \emph{Staging}). Elas demonstram a organização dos
 experimentos, não o resultado. As rodadas com juiz não estão nesse banco: nas executadas fora do contêiner, o passo do
 MLflow falhou por uma versão incompatível do SQLAlchemy no ambiente local.
-\pendente{registrar as rodadas com rótulos revisados no MLflow, pelo contêiner} O \emph{Model Registry} reaproveita a versão quando o modelo não muda (mesmo SHA-256). A ida para
+% PENDENTE: registrar as rodadas com rótulos revisados no MLflow, pelo contêiner.
+O \emph{Model Registry} reaproveita a versão quando o modelo não muda (mesmo SHA-256). A ida para
 \emph{Staging} exige superar os baselines no teste e recall $\geq 0{,}80$; \emph{Production} é decisão de uma pessoa e
 exige que o filtro sirva menos inválidas do que não filtrar. Modelos com atributos que o aplicativo não sabe calcular
 ficam sem estágio. Vale notar que essa regra de promoção consulta o teste a cada versão; ele não escolhe o modelo, mas,
@@ -525,7 +527,8 @@ tutor.
 
 O grupo usou ferramentas de inteligência artificial generativa como apoio ao desenvolvimento, à pré-rotulagem e à
 revisão dos itens (Seção~\ref{sec:rotulos}) e à redação e revisão deste relatório, e assume a responsabilidade pela
-versão final. \pendente{o grupo confirma este texto e, se a disciplina pedir, nomeia as ferramentas}
+versão final.
+% PENDENTE: o grupo confirma este texto e decide se nomeia as ferramentas (a disciplina pode pedir).
 
 \bibliographystyle{sbc}
 \bibliography{referencias}

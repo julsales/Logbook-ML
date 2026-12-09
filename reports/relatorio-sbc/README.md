@@ -49,4 +49,5 @@ ainda não tinham sido publicadas.
 
 ## Pendências marcadas no texto
 
-Procure por `\pendente` em `relatorio.tex` e `resultados.tex`.
+As pendências ficam em comentários do LaTeX (linhas que começam com `% PENDENTE`) em `relatorio.tex` e `resultados.tex`; o
+texto compilado diz só que o item ainda não foi feito.

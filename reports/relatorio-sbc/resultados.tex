@@ -7,7 +7,8 @@ Os resultados são \textbf{provisórios} e têm duas procedências, que mantemos
   área e vereditos de juiz. Delas há relatório e modelo exportado (em \cod{reports/relatorio-sbc/resultados/}), e é
   delas que vêm as tabelas por família, as matrizes de confusão e as curvas;
 \item \textbf{rodadas registradas só em ADRs} (apenas texto, solucionador, flags e ``área + juiz''): temos os valores de
-  ROC-AUC, mas não os artefatos. \pendente{salvar uma rodada só com texto, para ter a tabela por família sem juiz}
+  ROC-AUC, mas não os artefatos, e por isso não há tabela por família sem o juiz.
+% PENDENTE: salvar uma rodada só com texto, para ter a tabela por família sem juiz.
 \end{itemize}
 
 \subsection{O que os atributos de texto informam}
@@ -145,7 +146,8 @@ ROC-AUC, contra \cvMin{} a \cvMax{} na validação cruzada (Figura~\ref{fig:sobr
 LightGBM. Os modelos têm capacidade para ajustar o treino, e a informação disponível limita a generalização; não há indício
 de subajuste. As curvas
 treino $\times$ validação por hiperparâmetro já são geradas pelo código de um \emph{pull request} aberto (\#85), mas as
-rodadas salvas são anteriores a ele. \pendente{incluir as curvas após um treino com o \#85}
+rodadas salvas são anteriores a ele, e por isso as curvas não aparecem aqui.
+% PENDENTE: incluir as curvas após um treino com o \#85.
 
 \textbf{Estabilidade.} O desvio entre \emph{folds} (0{,}05 a 0{,}08 de F1) é maior que a diferença entre
 configurações (Figura~\ref{fig:sobreajuste}b). A CV aninhada fica um pouco abaixo da CV simples, como esperado, e o
