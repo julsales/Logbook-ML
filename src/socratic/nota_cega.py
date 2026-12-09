@@ -24,6 +24,10 @@ Regra (ADR 0030): o modelo atinge a meta quando
 O teste do sinal exato (cenarios em que o modelo ganha contra os em que perde) e
 a concordancia entre as pessoas (kappa quadratico) saem no relatorio; a promocao
 a Production tambem exige sinalP < 0,05 (veja registry.py).
+
+Se a planilha tem a coluna `idioma` (a planilha junta de `juntar_cegas.py`), o
+relatorio tambem traz `porIdioma`, o mesmo resumo para cada idioma; a meta
+continua sendo a do conjunto todo.
 """
 
 import argparse
@@ -132,6 +136,16 @@ def resumir(por_pessoa, media_minima=MEDIA_MINIMA):
     }
 
 
+def por_idioma(por_pessoa, idiomas, media_minima=MEDIA_MINIMA):
+    """O resumo de cada idioma. idiomas: {cenario: idioma}; vazio quando a planilha nao tem a coluna."""
+    saida = {}
+    for idioma in sorted(set(idiomas.values())):
+        parte = {n: {c: v for c, v in notas.items() if idiomas.get(c) == idioma}
+                 for n, notas in por_pessoa.items()}
+        saida[idioma] = resumir(parte, media_minima)
+    return saida
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--rodada", required=True, help="pasta da rodada congelada")
@@ -157,6 +171,10 @@ def main(argv=None):
         if not v:
             sys.exit(f"erro: {n} nao tem nenhum cenario com as duas notas de 1 a 5")
     relatorio = resumir(por_pessoa, a.media_minima)
+    idiomas = {linha["cenario"]: linha["idioma"] for x in a.planilha for linha in ler_csv(x)
+               if linha.get("idioma")}
+    if idiomas:
+        relatorio["porIdioma"] = por_idioma(por_pessoa, idiomas, a.media_minima)
     saida = Path(a.saida) if a.saida else rodada / "socratic-human.json"
     saida.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(relatorio, ensure_ascii=False, indent=2))

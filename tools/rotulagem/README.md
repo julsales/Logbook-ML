@@ -49,6 +49,8 @@ The same app fills the blind sheet of the Socratic model evaluation (`socratic-b
 | `Backspace` | clear the highlighted score |
 | `P` | next unscored scenario |
 
+If the sheet has an `idioma` column (the merged Portuguese and English sheet from `src/socratic/juntar_cegas.py`), the language and format of each scenario show as a badge next to the question, green for Portuguese and blue for English.
+
 Scores are written to the `nota_a` and `nota_b` columns; the other columns are unchanged and there is no `qualidade` column in this mode. Then send the filled file back. `src/socratic/nota_cega.py` unblinds it with the local key file, on the machine that ran the evaluation (see the main README).
 
 ## Browsers

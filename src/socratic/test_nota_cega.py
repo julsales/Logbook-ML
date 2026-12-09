@@ -21,6 +21,16 @@ def planilha(com, sem):
 
 
 class NotaCegaTest(unittest.TestCase):
+    def test_separa_por_idioma(self):
+        ana = nc.notas_da_planilha(planilha([5, 4, 5, 4, 5, 4], [2, 3, 2, 3, 2, 3]), CHAVE)
+        bia = nc.notas_da_planilha(planilha([4, 4, 4, 4, 4, 4], [3, 3, 3, 3, 3, 3]), CHAVE)
+        idiomas = {f"c{i}": "Português" if i < 4 else "Inglês" for i in range(6)}
+        r = nc.por_idioma({"Ana": ana, "Bia": bia}, idiomas)
+        self.assertEqual(sorted(r), ["Inglês", "Português"])
+        self.assertEqual(r["Português"]["cenarios"], 4)
+        self.assertEqual(r["Inglês"]["cenarios"], 2)
+
+
     def test_desembaralha_pela_chave(self):
         notas = nc.notas_da_planilha(planilha([5, 4, 5, 4, 5, 4], [2, 3, 2, 3, 2, 3]), CHAVE)
         self.assertEqual(notas["c0"], (5, 2))

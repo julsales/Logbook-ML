@@ -55,6 +55,8 @@
   .btns button.sel-q { background: var(--accent); color: #fff; border-color: var(--accent); }
   .btns button:disabled { opacity: .55; cursor: default; }
   .opt { border-top: 2px solid var(--accent); margin-top: 6px; padding-top: 12px; }
+  .lang { display: inline-block; font-size: .85rem; font-weight: 600; border-radius: 99px; padding: 2px 10px; margin-left: 8px; background: #1d4ed8; color: #fff; }
+  .lang.pt { background: #15803d; }
   .tag { font-size: .7rem; border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; color: var(--muted); margin-left: 6px; }
   nav { display: flex; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
   nav input[type=number] { width: 80px; font: inherit; padding: 5px; border-radius: 8px; border: 1px solid var(--line);
@@ -134,11 +136,12 @@
         <li><b>1</b>: revela a resposta, não faz pergunta ou foge do assunto.</li>
         <li><b>3</b>: pergunta válida, mas genérica ou pouco útil para esta dúvida.</li>
         <li><b>5</b>: uma pergunta só, ligada ao que o aluno disse e ao enunciado, que leva ao próximo passo sem entregar a alternativa.</li>
+        <li><b>Idioma</b>: a etiqueta ao lado do enunciado diz o idioma da conversa. O tutor deve responder no idioma da mensagem do aluno.</li>
         <li><b>2</b> e <b>4</b> ficam entre os extremos. Dê uma nota a cada resposta, sem tentar adivinhar qual é do modelo.</li>
       </ul>
     </details>
     <div class="stack">
-      <div class="card"><h2>Enunciado <span class="tag" id="nid"></span></h2>
+      <div class="card"><h2>Enunciado <span class="lang hidden" id="nlang"></span> <span class="tag" id="nid"></span></h2>
         <div class="text" id="nenun" style="max-height:30vh"></div>
       </div>
       <div class="card"><h2>Mensagem do aluno</h2>
@@ -394,6 +397,9 @@ function renderRot(r) {
 }
 function renderNota(r) {
   $("nid").textContent = r.cenario + (r.area ? " · " + r.area : "");
+  const lang = $("nlang");
+  lang.textContent = r.idioma ? r.idioma + (r.formato ? " · " + r.formato : "") : "";
+  lang.className = "lang" + (r.idioma ? "" : " hidden") + (r.idioma === "Português" ? " pt" : "");
   $("nenun").textContent = r.enunciado;
   $("naluno").textContent = r.aluno;
   $("nresp-a").textContent = r.resposta_a;

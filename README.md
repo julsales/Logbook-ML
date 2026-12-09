@@ -231,6 +231,17 @@ python3 src/mlflow/registry.py promover socratico <versao> Staging
 
 O `nota_cega.py` precisa da chave local (`socratic-blind-key.csv` na pasta da rodada, ou `--chave <arquivo>`), desembaralha com ela e grava `socratic-human.json` na rodada (média com e sem o modelo, média de cada pessoa, cenários em que o modelo ganha, perde ou empata, teste do sinal exato e kappa quadrático entre as duas). A meta é média do modelo ≥ 3,5 e as duas pessoas darem ao modelo média maior que à resposta sem ele; para Production o Registry exige também sinal p < 0,05 nessas notas e o McNemar da avaliação com e sem. O painel mostra o resultado em "Nota cega de duas pessoas". Quem avalia vê só o enunciado, a mensagem do aluno e as duas respostas, não os trechos que o tutor recebeu.
 
+**Planilha cega em português e inglês.** `src/socratic/juntar_cegas.py` junta as planilhas cegas de várias rodadas numa só, com as colunas `idioma` (Português, Inglês ou "Inglês (questão em português)") e `formato` (Nota ou Busca), e a chave junta. O app de rotulagem mostra o idioma ao lado do enunciado, e o `nota_cega.py` sobre essa pasta grava, além do resultado geral, `porIdioma`. A planilha das cinco rodadas bilíngues de 2026-12-08 (300 linhas, a mesma questão em seguida nas cinco variantes) está em `data/evals/socratic/2026-12-08-bilingue-cega/`:
+
+```bash
+python3 src/socratic/juntar_cegas.py --saida data/evals/socratic/2026-12-08-bilingue-cega \
+    data/evals/socratic/2026-12-08-105327-bilingue-notas-pt data/evals/socratic/2026-12-08-111109-bilingue-busca-pt \
+    data/evals/socratic/2026-12-08-111359-bilingue-notas-en data/evals/socratic/2026-12-08-111945-bilingue-notas-en-nota-pt \
+    data/evals/socratic/2026-12-08-113510-bilingue-busca-en
+python3 src/socratic/nota_cega.py --rodada data/evals/socratic/2026-12-08-bilingue-cega \
+    --planilha nome1.csv nome2.csv --nomes Nome1 Nome2
+```
+
 Testes: `cd src/socratic && python3 -m unittest`.
 
 ## Dashboard
