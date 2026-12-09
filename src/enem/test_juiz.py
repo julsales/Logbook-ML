@@ -183,10 +183,9 @@ class JulgarTest(unittest.TestCase):
 
         def resp(doc):
             chamadas.append(doc)
-            return {"julgamentos": [{"letra": l, "correta": l == "B", "motivo": "m"} for l in "ABCDE"],
-                    "confianca_unica": 0.9, "mesmo_conteudo": True, "independente": True,
-                    "concorda_com_comando": True, "mantem_a_area": True, "qualidade": 3,
-                    "p_invalida": 0.1, "motivo": "sem falhas"}
+            return {"corretas": ["B"], "melhor_letra": "B", "confianca_unica": 0.9,
+                    "mesmo_conteudo": 1, "independente": 1, "concorda_comando": 1,
+                    "mantem_area": 1, "copia_texto": 0, "qualidade": 3, "p_invalida": 0.1}
 
         linhas = juiz.julgar_todos(Falso(resp), "m/x", [item(1, chave="B")], [BASE], 1, trabalhadores=1, cego=True)
         self.assertNotIn("Gabarito marcado pelo modelo", chamadas[0])

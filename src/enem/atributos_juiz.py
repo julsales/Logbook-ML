@@ -21,8 +21,8 @@ CRITERIOS = ("consistente_gabarito", "mesmo_conteudo", "independente", "resposta
 CAMPOS = (*CRITERIOS, "concorda_comando", "mantem_area", "copia_texto", "qualidade", "n_corretas", "chave_correta",
           "sem_veredito")
 # juiz -> modelo no Ollama do usuário. Só estes podem ir para o app.
-JUIZES_LOCAIS = {"qwen3-14b": "qwen3:14b", "gemma-3-12b": "gemma3:12b", "ministral-8b": "ministral-3:8b",
-                 "llama-3.1-8b": "llama3.1:8b"}
+JUIZES_LOCAIS = {"qwen3-14b": "qwen3:14b", "gemma4-e4b": "gemma4:e4b", "gemma-3-12b": "gemma3:12b",
+                 "ministral-8b": "ministral-3:8b", "llama-3.1-8b": "llama3.1:8b"}
 PAINEL = ("qwen3-14b", "gemma-3-12b", "ministral-8b", "llama-3.1-8b")
 
 
@@ -98,15 +98,19 @@ def atributos(veredito, chave):
             len(corretas) / 5, float(chave in corretas), 0.0]
 
 
-def versao_do_prompt():
+def versao_do_prompt(cego=False):
     """SHA-256 (12 primeiros) das instruções do juiz: o app tem de usar exatamente o mesmo texto."""
     import juiz
-    return hashlib.sha256(juiz.INSTRUCOES_JUIZ.encode("utf-8")).hexdigest()[:12]
+    texto = juiz.INSTRUCOES_JUIZ_CEGO if cego else juiz.INSTRUCOES_JUIZ
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:12]
 
 
-def metadados(juizes):
+def metadados(juizes, cego=False):
     """O que vai no validity-model.json para o app saber qual juiz chamar. Só para um juiz local."""
     if len(juizes) != 1 or juizes[0] not in JUIZES_LOCAIS:
         return None
-    return {"nome": juizes[0], "ollama": JUIZES_LOCAIS[juizes[0]], "prompt": versao_do_prompt(),
+    meta = {"nome": juizes[0], "ollama": JUIZES_LOCAIS[juizes[0]], "prompt": versao_do_prompt(cego=cego),
             "campos": list(CAMPOS)}
+    if cego:
+        meta["cego"] = True
+    return meta

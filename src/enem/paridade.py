@@ -160,9 +160,40 @@ def gerar_juiz(raiz, n_reais=12):
         chave_real = itens[v["itemId"]]["derivedKey"]
         reais.append({"itemId": v["itemId"], "derivedKey": chave_real, "veredito": v,
                       "atributos": atributos_juiz.atributos(v, chave_real)})
+
+    def resposta_cega(corretas, **extras):
+        return {"corretas": list(corretas), "melhor_letra": corretas[0] if corretas else "",
+                "confianca_unica": 0.9 if len(corretas) == 1 else 0.2,
+                "mesmo_conteudo": 1, "independente": 1, "concorda_comando": 1, "mantem_area": 1,
+                "copia_texto": 0, "qualidade": 3, "p_invalida": 0.1 if len(corretas) == 1 else 0.8, **extras}
+
+    cenarios_cegos = [
+        ("cego: tudo certo, só a chave correta", item, resposta_cega([chave])),
+        ("cego: critérios mistos", item, resposta_cega([chave], mesmo_conteudo=0, concorda_comando=0, qualidade=2)),
+        ("cego: alternativa copiada do texto-base", copiado, resposta_cega([chave])),
+        ("cego: cópia marcada pelo modelo", item, resposta_cega([chave], copia_texto=1)),
+        ("cego: várias corretas, sem a chave", item, resposta_cega(outras)),
+        ("cego: juiz falhou ou não rodou", item, None),
+    ]
+    casos_cegos = []
+    for nome, it, bruto in cenarios_cegos:
+        copiou = texto.copiada_do_texto(base["question"]["stem"], it["alternatives"])
+        veredito = juiz.decidir(bruto, it["derivedKey"], copiou, cego=True) if bruto else None
+        casos_cegos.append({"caso": nome, "item": {k: it[k] for k in ("question", "alternatives", "derivedKey")},
+                            "base": base["question"], "documento": juiz.documento(it, base, cego=True),
+                            "respostaDoModelo": bruto, "copiaTexto": copiou, "veredito": veredito,
+                            "atributos": atributos_juiz.atributos(veredito, it["derivedKey"])})
+    reais_cegos = []
+    for v in list(atributos_juiz.ler(lote / atributos_juiz.PASTA / "gemma4-e4b.jsonl").values())[:n_reais]:
+        chave_real = itens[v["itemId"]]["derivedKey"]
+        reais_cegos.append({"itemId": v["itemId"], "derivedKey": chave_real, "veredito": v,
+                            "atributos": atributos_juiz.atributos(v, chave_real)})
+
     return {"instrucoes": juiz.INSTRUCOES_JUIZ, "prompt": atributos_juiz.versao_do_prompt(),
             "esquema": juiz.ESQUEMA_JUIZ, "nomes": atributos_juiz.nomes(["llama-3.1-8b"]),
-            "casos": casos, "vereditosReais": reais}
+            "casos": casos, "vereditosReais": reais,
+            "cego": {"instrucoes": juiz.INSTRUCOES_JUIZ_CEGO, "prompt": atributos_juiz.versao_do_prompt(cego=True),
+                     "esquema": juiz.ESQUEMA_JUIZ_CEGO, "casos": casos_cegos, "vereditosReais": reais_cegos}}
 
 
 def main():

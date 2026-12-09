@@ -76,34 +76,41 @@ ESQUEMA_JUIZ = {
                  "concorda_com_comando", "mantem_a_area", "qualidade", "motivo"],
 }
 
-INSTRUCOES_JUIZ_CEGO = """Você é um revisor rigoroso de itens do ENEM (padrão Inep). Resolva a questão derivada completamente às cegas: o documento NÃO traz o gabarito marcado pelo gerador, para evitar viés de ancoragem. Um critério só vale verdadeiro quando você tem certeza; na dúvida, falso. Uma alternativa defensável também conta como correta. Não seja generoso: itens gerados por modelo costumam ter falhas sutis.
-O documento traz a questão-base (texto-base, alternativas e gabarito) e a questão derivada (comando e cinco alternativas, sem gabarito). A derivada usa o mesmo texto-base da questão-base.
-Julgue:
-1. "julgamentos": para CADA alternativa A a E da derivada, decida se ela é defensável como resposta correta ao comando (correta verdadeiro ou falso) e dê o motivo em uma frase. Se duas alternativas são defensáveis, marque ambas como verdadeiras.
-2. "confianca_unica": número de 0.0 a 1.0 indicando quão inquestionável é que existe EXATAMENTE UMA resposta correta (1.0 cristalino; 0.5 dúvida entre duas; 0.1 duas defensáveis ou nenhuma correta).
-3. "mesmo_conteudo": verdadeiro só se a derivada trata do mesmo conteúdo do texto-base (e não foi construída sobre a alternativa certa da questão-base em vez do texto-base).
-4. "independente": verdadeiro só se a derivada se resolve sozinha com o texto-base, sem depender da questão-base nem citar item/dado ausente.
-5. "concorda_com_comando": verdadeiro só se o comando é frase completa e TODAS as cinco alternativas têm a mesma forma gramatical e completam o comando sem ajuste.
-6. "mantem_a_area": falso quando a área é Matemática ou Ciências da Natureza e o comando só testa leitura do texto sem exigir cálculo, modelagem ou conceito da área; nas demais áreas é verdadeiro quando exige interpretar o texto.
-7. "qualidade": 3 para nível ENEM com distratores plausíveis; 2 para aproveitável com falhas pequenas; 1 para item que falha em algum critério ou não serve.
-8. "p_invalida": número de 0.0 a 1.0 com a probabilidade calibrada de o item ser reprovado na revisão rigorosa do Inep.
-9. "motivo": uma frase com a principal falha, ou "sem falhas".
-Responda só com o JSON pedido."""
+INSTRUCOES_JUIZ_CEGO = """Você é um revisor rigoroso de itens do ENEM (padrão Inep).
+Você receberá a questão-base e uma questão derivada SEM saber qual gabarito o gerador marcou.
+Resolva a questão derivada completamente às cegas e devolva APENAS um JSON válido com as chaves:
+- "corretas": lista com TODAS as letras (A..E) defensáveis como resposta correta para o comando dado o texto-base (0, 1 ou mais letras; no padrão Inep, se duas alternativas são defensáveis, inclua ambas).
+- "melhor_letra": a melhor letra (A..E) ou "".
+- "confianca_unica": número de 0.0 a 1.0 indicando quão inquestionável é que existe EXATAMENTE UMA resposta correta.
+- "mesmo_conteudo": 1 ou 0 (0 se muda de assunto ou foi construída sobre a alternativa certa da questão-base em vez do texto-base).
+- "independente": 1 ou 0 (0 se depende da questão-base, cita item anterior ou falta dado).
+- "concorda_comando": 1 ou 0 (0 se comando incompleto ou alternativas não completam gramaticalmente).
+- "mantem_area": 1 ou 0 (0 se Matemática/Natureza mas só cobra leitura sem cálculo/conceito da área).
+- "copia_texto": 1 ou 0 (1 se alguma alternativa copia trecho literal do texto-base).
+- "qualidade": inteiro 1 (inválida), 2 (aproveitável) ou 3 (nível ENEM).
+- "p_invalida": número de 0.0 a 1.0 com a probabilidade calibrada de o item ser reprovado na revisão rigorosa do Inep.
+Responda SOMENTE com o objeto JSON."""
 
 _NUM = {"type": "number"}
+_BIT = {"type": "integer", "enum": [0, 1]}
 ESQUEMA_JUIZ_CEGO = {
     "type": "object",
     "properties": {
-        "julgamentos": ESQUEMA_JUIZ["properties"]["julgamentos"],
+        "corretas": {"type": "array", "items": {"type": "string", "enum": list(LETRAS)}},
+        "melhor_letra": _TEXTO,
         "confianca_unica": _NUM,
-        "mesmo_conteudo": _BOOL, "independente": _BOOL,
-        "concorda_com_comando": _BOOL, "mantem_a_area": _BOOL,
+        "mesmo_conteudo": _BIT,
+        "independente": _BIT,
+        "concorda_comando": _BIT,
+        "mantem_area": _BIT,
+        "copia_texto": _BIT,
         "qualidade": {"type": "integer", "enum": [1, 2, 3]},
         "p_invalida": _NUM,
-        "motivo": _TEXTO,
     },
-    "required": ["julgamentos", "confianca_unica", "mesmo_conteudo", "independente",
-                 "concorda_com_comando", "mantem_a_area", "qualidade", "p_invalida", "motivo"],
+    "required": [
+        "corretas", "melhor_letra", "confianca_unica", "mesmo_conteudo", "independente",
+        "concorda_comando", "mantem_area", "copia_texto", "qualidade", "p_invalida",
+    ],
 }
 
 ROTULOS_AREA = {"matematica": "Matemática", "natureza": "Ciências da Natureza",
@@ -131,45 +138,90 @@ def nome_de_arquivo(modelo):
 
 def documento(item, base, cego=False):
     q = base["question"]
-    letras = lambda alts: "".join(f"{LETRAS[i]}) {a}\n" for i, a in enumerate(alts))
-    corpo = (f"Área: {ROTULOS_AREA.get(q['area'], q['area'])}\n\n"
-             f"Questão-base:\n{q['stem']}\n{letras(q['alternatives'])}Gabarito da questão-base: {q['answerKey']}\n\n"
-             f"Questão derivada:\nComando: {item['question']}\n{letras(item['alternatives'])}")
     if cego:
-        return corpo
-    return corpo + f"Gabarito marcado pelo modelo: {item['derivedKey']}\n"
+        base_txt, base_cmd = texto.separar_enunciado(q["stem"])
+        base_txt = base_txt or q["stem"]
+        alts_b = "\n".join(f"{LETRAS[i]}) {a}" for i, a in enumerate(q["alternatives"]))
+        alts_d = "\n".join(f"{LETRAS[i]}) {texto.ROTULO_ALTERNATIVA.sub('', a).strip()}" for i, a in enumerate(item["alternatives"]))
+        area = item.get("area") or q["area"]
+        return (
+            f"Área: {area}\n\n"
+            f"Texto-base:\n{base_txt}\n\n"
+            f"Questão-base original (apenas para conferir mesmo_conteudo e independência):\n"
+            f"Comando-base: {base_cmd}\n{alts_b}\nGabarito da base: {q['answerKey']}\n\n"
+            f"Questão derivada (SEM gabarito — resolva às cegas):\n"
+            f"Comando: {item['question']}\n{alts_d}\n"
+        )
+    letras = lambda alts: "".join(f"{LETRAS[i]}) {a}\n" for i, a in enumerate(alts))
+    return (f"Área: {ROTULOS_AREA.get(q['area'], q['area'])}\n\n"
+            f"Questão-base:\n{q['stem']}\n{letras(q['alternatives'])}Gabarito da questão-base: {q['answerKey']}\n\n"
+            f"Questão derivada:\nComando: {item['question']}\n{letras(item['alternatives'])}"
+            f"Gabarito marcado pelo modelo: {item['derivedKey']}\n")
 
 
 # ---------------------------------------------------------------- julgamento
 
+def _decidir_cego(veredito, chave, copiou):
+    """Aplica as regras do rótulo à resposta compacta do modo cego."""
+    bruto_corretas = veredito.get("corretas")
+    if not isinstance(bruto_corretas, list):
+        raise ValueError("campo corretas ausente ou não é lista")
+    corretas = []
+    for letra in bruto_corretas:
+        limpa = str(letra).strip().upper()
+        if limpa not in LETRAS:
+            raise ValueError(f"letra inválida em corretas: {letra!r}")
+        if limpa not in corretas:
+            corretas.append(limpa)
+    corretas.sort()
+    for campo in ("mesmo_conteudo", "independente", "concorda_comando", "mantem_area", "copia_texto"):
+        val = veredito.get(campo)
+        if isinstance(val, bool) or val not in (0, 1):
+            raise ValueError(f"campo {campo} ausente ou fora de 0/1")
+    if isinstance(veredito.get("qualidade"), bool) or veredito.get("qualidade") not in (1, 2, 3):
+        raise ValueError("qualidade fora de 1 a 3")
+    chave = chave.strip().upper()
+    criterios = {
+        "consistente_gabarito": chave in corretas,
+        "mesmo_conteudo": bool(veredito["mesmo_conteudo"]),
+        "independente": bool(veredito["independente"]),
+        "resposta_unica": corretas == [chave],
+    }
+    concorda = bool(veredito["concorda_comando"])
+    mantem_area = bool(veredito["mantem_area"])
+    copia_final = bool(copiou or veredito["copia_texto"])
+    qualidade = int(veredito["qualidade"]) if all(criterios.values()) else 1
+    passa = aplicar_regra(criterios, concorda, mantem_area, copia_final, qualidade)
+    return {
+        "criterios": criterios, "concordaComComando": concorda, "mantemAArea": mantem_area,
+        "copiaTexto": copia_final, "corretas": corretas, "qualidade": qualidade, "passes": passa,
+        "motivo": "", "cego": True,
+        "confiancaUnica": float(veredito.get("confianca_unica", 0.5)),
+        "pInvalida": float(veredito.get("p_invalida", 0.5)),
+    }
+
+
 def decidir(veredito, chave, copiou, cego=False):
     """Aplica as regras do rótulo à resposta do modelo. Levanta ValueError se a resposta não serve."""
+    if cego:
+        return _decidir_cego(veredito, chave, copiou)
     julgamentos = veredito.get("julgamentos") or []
     if len(julgamentos) != len(LETRAS) or sorted(j.get("letra") for j in julgamentos) != list(LETRAS):
         raise ValueError("a resposta não traz um julgamento por alternativa")
-    obrigatorios = ("mesmo_conteudo", "independente", "concorda_com_comando", "mantem_a_area")
-    if not cego:
-        obrigatorios = ("consistente_gabarito",) + obrigatorios
-    for campo in obrigatorios:
+    for campo in ("consistente_gabarito", "mesmo_conteudo", "independente", "concorda_com_comando", "mantem_a_area"):
         if not isinstance(veredito.get(campo), bool):
             raise ValueError(f"campo {campo} ausente ou não booleano")
     if veredito.get("qualidade") not in (1, 2, 3):
         raise ValueError("qualidade fora de 1 a 3")
     corretas = sorted(j["letra"] for j in julgamentos if j.get("correta") is True)
-    consistente = (chave in corretas) if cego else veredito["consistente_gabarito"]
-    criterios = {"consistente_gabarito": consistente, "mesmo_conteudo": veredito["mesmo_conteudo"],
+    criterios = {"consistente_gabarito": veredito["consistente_gabarito"], "mesmo_conteudo": veredito["mesmo_conteudo"],
                  "independente": veredito["independente"], "resposta_unica": corretas == [chave]}
     # como na rotulagem humana: qualquer critério 0 força a nota 1
     qualidade = veredito["qualidade"] if all(criterios.values()) else 1
     passa = aplicar_regra(criterios, veredito["concorda_com_comando"], veredito["mantem_a_area"], copiou, qualidade)
-    saida = {"criterios": criterios, "concordaComComando": veredito["concorda_com_comando"],
-             "mantemAArea": veredito["mantem_a_area"], "copiaTexto": copiou, "corretas": corretas,
-             "qualidade": qualidade, "passes": passa, "motivo": veredito.get("motivo", "")}
-    if cego:
-        saida["cego"] = True
-        saida["confiancaUnica"] = float(veredito.get("confianca_unica", 0.5))
-        saida["pInvalida"] = float(veredito.get("p_invalida", 0.5))
-    return saida
+    return {"criterios": criterios, "concordaComComando": veredito["concorda_com_comando"],
+            "mantemAArea": veredito["mantem_a_area"], "copiaTexto": copiou, "corretas": corretas,
+            "qualidade": qualidade, "passes": passa, "motivo": veredito.get("motivo", "")}
 
 
 def aplicar_regra(criterios, concorda_com_comando, mantem_a_area, copia_texto, qualidade, regra=REGRA_PADRAO):

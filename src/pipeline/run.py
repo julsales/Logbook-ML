@@ -333,7 +333,7 @@ def passo_atributos(ctx):
             for linha in saida:
                 linha["features"] = [linha["features"][i] for i in manter]
         chaves = {r["itemId"]: r.get("derivedKey") for _, rotulos, _, _, _, _ in lotes for r in rotulos}
-        raciocinio = {}
+        raciocinio, cego = {}, {}
         for juiz in pedidos:
             vereditos = {}
             for lote, _, _, _, _, _ in lotes:
@@ -342,8 +342,9 @@ def passo_atributos(ctx):
                     raise ErroDePipeline(f"ATRIBUTOS_JUIZ pede o juiz {juiz}, mas o lote {lote.nome} não tem {arquivo}: "
                                          f"rode python3 src/enem/juiz.py rotular e grave o judgements.jsonl ali")
                 vereditos.update(atributos_juiz.ler(arquivo))
-            # O app precisa chamar o juiz do mesmo jeito que os vereditos de treino saíram (com ou sem raciocínio).
+            # O app precisa chamar o juiz do mesmo jeito que os vereditos de treino saíram (com ou sem raciocínio, cego ou não).
             raciocinio[juiz] = all(v.get("pensar", True) for v in vereditos.values())
+            cego[juiz] = bool(vereditos) and all(v.get("cego", False) for v in vereditos.values())
             for linha in saida:
                 linha["features"] = list(linha["features"]) + atributos_juiz.atributos(
                     vereditos.get(linha["itemId"]), chaves.get(linha["itemId"]))
@@ -353,6 +354,7 @@ def passo_atributos(ctx):
     ctx["estado"]["atributos"] = {"itens": len(saida), "colunas": len(nomes), "flagsDeErro": com_flags_de_erro(),
                                   "resolvedor": com_resolvedor(), "juizes": pedidos,
                                   "juizRaciocinio": raciocinio if pedidos else {},
+                                  "juizCego": cego if pedidos else {},
                                   "embeddingCalculados": calculados,
                                   "featuresSha256": sha256(ctx["trabalho"] / "features.jsonl")}
     return ctx["estado"]["atributos"]
@@ -379,7 +381,9 @@ def passo_treino(ctx):
     juiz_do_modelo = None
     if (ctx["estado"].get("atributos") or {}).get("juizes"):
         import atributos_juiz
-        juiz_do_modelo = atributos_juiz.metadados(ctx["estado"]["atributos"]["juizes"])
+        juizes_usados = ctx["estado"]["atributos"]["juizes"]
+        e_cego = len(juizes_usados) == 1 and (ctx["estado"]["atributos"].get("juizCego") or {}).get(juizes_usados[0], False)
+        juiz_do_modelo = atributos_juiz.metadados(juizes_usados, cego=e_cego)
         if juiz_do_modelo:
             juiz_do_modelo["raciocinio"] = (ctx["estado"]["atributos"].get("juizRaciocinio") or {}).get(
                 juiz_do_modelo["nome"], True)
