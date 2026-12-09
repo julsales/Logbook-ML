@@ -1,0 +1,9 @@
+A resposta à pergunta central é \textbf{ainda não}. Atributos de texto não separam questões derivadas válidas de
+inválidas, porque o erro dominante é de sentido. Vereditos de outros modelos de linguagem trazem um sinal fraco,
+visível em alguns modelos e em ablativos, mas o classificador escolhido pelo protocolo definido de antemão não supera,
+além da incerteza, um baseline que só conhece a área, nem reduz de forma mensurável a parcela de inválidas servidas. Por isso nenhum modelo
+foi promovido.
+
+O que o projeto entrega é um pipeline que reproduz o caminho do dado à inferência com um comando, uma forma de medir
+que mostra quando um número não significa o que parece (o prior por área, o F1 de barrar tudo, a seleção no teste) e um
+diagnóstico do gargalo: a qualidade e o tamanho dos rótulos e a natureza semântica do erro.

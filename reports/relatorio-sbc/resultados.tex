@@ -1,0 +1,171 @@
+\section{Resultados}\label{sec:resultados}
+
+Os resultados são \textbf{provisórios} e têm duas procedências, que mantemos separadas:
+
+\begin{itemize}
+\item \textbf{rodadas salvas} do pipeline sobre os rótulos revisados, feitas em 8 de dezembro, com atributos de texto,
+  área e vereditos de juiz. Delas há relatório e modelo exportado (em \cod{reports/relatorio-sbc/resultados/}), e é
+  delas que vêm as tabelas por família, as matrizes de confusão e as curvas;
+\item \textbf{rodadas registradas só em ADRs} (apenas texto, solucionador, flags e ``área + juiz''): temos os valores de
+  ROC-AUC, mas não os artefatos. \pendente{salvar uma rodada só com texto, para ter a tabela por família sem juiz}
+\end{itemize}
+
+\subsection{Atributos de texto não separam as classes}
+
+Com os \nAtributos{} atributos de texto, o ROC-AUC é \adrTextoCv{} na validação cruzada e \adrTextoTeste{} no teste,
+contra \priorTeste{} do prior que só conhece a área (ADR 0027). Em uma rodada salva, o mesmo modelo escolhido, treinado
+só com os 8 atributos de \emph{embedding}, fica em \grupoEmbCv{} (CV) e \grupoEmbTeste{} (teste); só com os léxicos, em
+\grupoLexCv{} e \grupoLexTeste{}. Uma curva de aprendizado com 25\% a 100\% do desenvolvimento, feita com a versão
+anterior dos rótulos, ficou plana entre 0{,}51 e 0{,}54: mais itens com os mesmos atributos não resolveriam.
+
+O solucionador dá o primeiro sinal. Ele discorda da chave, ou não marca exatamente uma alternativa, em \resDisparos{}
+itens, dos quais \resDisparosInvalidos{} são inválidos, mas assim alcança só uma parte dos \resInvalidos{} inválidos
+respondidos. Com o solucionador e as flags, o teste chega a \adrSolFlagsTeste{} \adrSolFlagsIc{}, um intervalo que
+contém o prior. Antes, o solucionador acertou \solverEnem{} de 100 questões oficiais do ENEM, o que indica que ele
+resolve bem a prova, embora não que julgue bem um item defeituoso.
+
+\subsection{O juiz como decisão direta}
+
+A Tabela~\ref{tab:juizes} trata o veredito de cada juiz como classificador, sem treino. Nenhum concorda bem com os
+rótulos: os de 8 bilhões de parâmetros barram muito e erram na maior parte das vezes que barram; os dois mais
+lenientes (Qwen3 e hy4) deixam passar a maioria dos inválidos; o Gemma, que cobre só parte do lote, fica no nível do
+acaso.
+
+\begin{table}[ht]
+\centering
+\caption{Veredito direto de cada juiz contra os rótulos (positivo = inválida)}\label{tab:juizes}
+\footnotesize
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Juiz & $n$ & VP & FP & FN & VN & Precisão & Recall & Kappa & $n$ teste \\
+\midrule
+\linhas{tabela-juizes}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{O veredito do juiz como atributo}
+
+Quando o classificador aprende a pesar os vereditos, o quadro melhora em parte. A Tabela~\ref{tab:familias} compara os
+baselines e as seis famílias na rodada com o painel de quatro juízes, e a Tabela~\ref{tab:configs} resume as quatro
+rodadas salvas. A Figura~\ref{fig:auc-configs} reúne os ROC-AUC de teste de todas as configurações.
+
+\begin{table}[ht]
+\centering
+\caption{Painel de juízes: baselines e famílias ($\star$ = escolhida pela CV; limiar por recall)}\label{tab:familias}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccccccccc}
+\toprule
+ & \multicolumn{4}{c}{Desenvolvimento} & \multicolumn{6}{c}{Teste 2024} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-11}
+Modelo & F1 CV & F1 aninh. & F1 LOGO & AUC CV & Prec. & Recall & F1 & PR-AUC & AUC & Brier \\
+\midrule
+\linhas{tabela-familias-painel}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Modelo escolhido pela CV em cada rodada salva, com IC de 95\% no teste}\label{tab:configs}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrlrllrr}
+\toprule
+Rodada & Atrib. & Escolhido & AUC CV & AUC teste [IC] & AUC $-$ prior [IC] & F1 & Barra \\
+\midrule
+\linhas{tabela-configs}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figuras/res-auc-configs}
+\caption{ROC-AUC no teste: rodadas registradas em ADR (losangos) e rodadas salvas}\label{fig:auc-configs}
+\end{figure}
+
+Três leituras, em ordem de importância.
+
+\textbf{O F1 quase não passa do trivial.} Barrar \emph{todas} as questões dá F1 de \trivialFCv{} no desenvolvimento e
+\trivialFTeste{} no teste. As famílias ficam praticamente nesse patamar: a métrica principal, combinada com a exigência
+de recall $\geq 0{,}80$, empurra o limiar para rejeitar quase tudo. A regra de similaridade (F1 \regraF{}, ROC-AUC
+\regraAuc{}) não é um adversário forte, e superá-la não demonstra sinal.
+
+\textbf{O modelo escolhido não supera o prior além da incerteza.} Nas quatro rodadas o ROC-AUC de teste do escolhido
+vai de \selTesteMin{} a \selTesteMax{}, e o intervalo da diferença para o prior inclui zero em todas.
+
+\textbf{Há modelos com ROC-AUC maior, mas não podemos escolhê-los pelo teste.} A Regressão Logística chega a
+\aucTesteLrLlama{} (Llama), \aucTesteLrQwen{} (Qwen3) e \aucTesteLrPainel{} (painel) no teste. Na validação cruzada,
+porém, ela fica entre \aucCvLrLlama{} e \aucCvLrPainel{} e não foi a escolhida. Anunciar esses valores como resultado
+seria selecionar no teste. Eles, junto com o ablativo ``área + juiz'' do ADR 0029 (\adrMinistralTeste{} a
+\adrPainelTeste{} com juízes locais), indicam \emph{onde} procurar sinal: poucos atributos, um modelo linear e menos
+atributos de texto, que ali só acrescentam ruído. É uma hipótese a confirmar em um teste novo.
+
+A execução com o juiz Llama foi repetida horas depois e reproduziu as mesmas métricas.
+
+\subsection{Matriz de confusão e ponto de operação}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figuras/res-confusao}
+\caption{Matrizes de confusão do modelo escolhido, na CV (fora do \emph{fold}) e no teste}\label{fig:confusao}
+\end{figure}
+
+A Figura~\ref{fig:confusao} mostra o custo prático. Com a regra de recall, o filtro barra de \rejSelQwen{} a
+\rejSelLlama{} das questões de 2024: o aplicativo quase sempre serviria a questão original. Como alternativa, em
+desenvolvimento, o limiar passa a \emph{aceitar} 80\% dos itens do desenvolvimento. No teste ele barra
+\rejSelAceite{}, mas o recall cai para \recSelAceite{} e a precisão continua em \precSelAceite{}, perto da prevalência:
+mudar o limiar não cria discriminação. A Figura~\ref{fig:pr} confirma que a precisão só se afasta da prevalência em
+recall baixo.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.75\textwidth]{figuras/res-pr}
+\caption{Curvas precisão $\times$ recall da classe inválida no teste}\label{fig:pr}
+\end{figure}
+
+O efeito sobre o que o estudante recebe, nessa rodada, é nulo: sem filtro, \filtroSem{} das questões servidas são
+inválidas; com filtro, \filtroCom{} (\filtroServidas{} servidas). A parcela de válidas muda \filtroGanho{}
+\filtroGanhoIc{}, bloqueando \filtroBloqueadas{} das inválidas e mantendo só \filtroValidasMantidas{} das válidas.
+
+\subsection{Sobreajuste, estabilidade e hiperparâmetros}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figuras/res-sobreajuste}
+\caption{(a) ROC-AUC no treino, na validação e no teste; (b) F1 de CV de toda a grade}\label{fig:sobreajuste}
+\end{figure}
+
+\textbf{Sobreajuste.} Aplicado aos próprios dados de treino, o modelo escolhido marca de \devMin{} a \devMax{} de
+ROC-AUC, contra \cvMin{} a \cvMax{} na validação cruzada (Figura~\ref{fig:sobreajuste}a). A distância é maior no
+LightGBM. Há capacidade de sobra para decorar e pouco sinal para generalizar; o problema não é subajuste. As curvas
+treino $\times$ validação por hiperparâmetro já são geradas pelo código de um \emph{pull request} aberto (\#85), mas as
+rodadas salvas são anteriores a ele. \pendente{incluir as curvas após um treino com o \#85}
+
+\textbf{Estabilidade.} O desvio entre \emph{folds} (0{,}05 a 0{,}08 de F1) é maior que a diferença entre
+configurações (Figura~\ref{fig:sobreajuste}b). A CV aninhada fica um pouco abaixo da CV simples, como esperado, e o
+\emph{leave-one-group-out} concorda com o k-fold: a conclusão não depende da partição.
+
+\textbf{Hiperparâmetros.} A Tabela~\ref{tab:grade} resume a busca na rodada do painel. Em todas as famílias a faixa de
+F1 da grade é estreita; a escolha entre configurações, aqui, é praticamente ruído, e uma busca mais ampla ou bayesiana
+não mudaria a conclusão.
+
+\begin{table}[ht]
+\centering
+\caption{Busca em grade (painel de juízes)}\label{tab:grade}
+\footnotesize
+\begin{tabular}{lrcll}
+\toprule
+Família & Config. & F1 CV (mín.--máx.) & Escolhida & Limiar \\
+\midrule
+\linhas{tabela-grade}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Consequência para o registro de modelos.} A regra atual de \emph{Staging} (F1 no teste acima dos baselines e
+recall $\geq 0{,}80$) seria satisfeita pela rodada do juiz Llama, que barra \rejSelLlama{} das questões. A regra deixa
+passar um filtro que quase não filtra. Recomendamos exigir também que ele supere o F1 de barrar tudo e o ROC-AUC do
+prior por área. Nenhum modelo foi levado a \emph{Production}.
