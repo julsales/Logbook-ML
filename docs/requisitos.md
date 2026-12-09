@@ -74,8 +74,8 @@ Estado em 2026-12-08, contando os PRs #74, #77, #79, #81, #85, #88, #90 e #92, q
 | MLOps | API de inferência | Atende | [`api/main.py`](../api/main.py): `/predict`, `/best-of-n`, `/predictions`, `/health` e `/metrics` | Nada |
 | MLOps | Dashboard integrado | Em parte | [`app/app.py`](../app/app.py) na porta 8501: inferências, saúde dos serviços e requisições, erros e latência da API | Parte das [métricas do Projeto 6](#métricas-do-projeto-6) |
 | MLOps | Docker Compose único | Atende | [`docker-compose.yml`](../docker-compose.yml): pipeline, MLflow, dashboard, API e Airflow com um comando; sem serviço de banco, por decisão ([ADR 0028](decisions/0028-sqlite-is-the-database-no-postgres.md)). No Windows há um passo antes ([README](../README.md)) | Conferir em uma máquina com Windows |
-| MLOps | Embarcado e MQTT | Fora | Decisão de 2026-11-11 ([ADR 0005](decisions/0005-course-specification-for-the-ml-project.md)) | Justificativa no relatório |
-| Comunicação | Relatório SBC | Em espera | Template em [`reports/sbc_template.pdf`](../reports/sbc_template.pdf) | Escrever o relatório no template |
+| MLOps | Embarcado e MQTT | Fora | Decisão de 2026-11-11 ([ADR 0005](decisions/0005-course-specification-for-the-ml-project.md)), com a justificativa no [`README.md`](../README.md) | Nada |
+| Comunicação | Relatório SBC | Em revisão | Relatório no template em `reports/relatorio-sbc/` (PR #96), com o PDF compilado; o template está em [`reports/sbc_template.pdf`](../reports/sbc_template.pdf) | Revisão do grupo; julgamento humano das respostas do RAG e nota cega do socrático, que o texto marca como não feitos |
 | Comunicação | Apresentação final | Falta | Nada ainda no repositório | Preparar a demonstração, as decisões e as limitações |
 | Comunicação | README | Atende | [`README.md`](../README.md) com as instruções, o nome da solução, os integrantes e o link do Google Sites | Nada |
 | Comunicação | Estrutura de repositório | Atende | A estrutura sugerida (tabela abaixo) | Nada |
@@ -86,7 +86,7 @@ Leitura adotada: o Projeto 6 é este projeto ("Grupo 5 – Projeto 6" na [propos
 
 | Componente | Métrica | No dashboard | Onde está ou o que falta |
 | --- | --- | --- | --- |
-| RAG | Hit@8 e MRR | Sim | `data/rag-report.json`. ENEM abaixo das metas (0,75 e 0,48) |
+| RAG | Hit@8 e MRR | Sim | `data/rag-report.json`, com consultas geradas a partir de um item conhecido (ADR 0063 do Logbook). ENEM abaixo das metas (0,75 e 0,48). As notas do chat e as consultas estão versionadas no PR #98 |
 | RAG | Fidelidade, precisão das citações, relevância | Não (pendente) | Julgamento humano das respostas |
 | Geração | Taxa de derivadas válidas por modelo | Em parte | A aba Dados mostra a parte inválida dos lotes, por área, não por modelo com rótulos de pessoas |
 | Geração | Formato e diversidade | Sim | `data/derive-report.json` |
