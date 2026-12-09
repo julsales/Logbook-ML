@@ -327,6 +327,11 @@ def passo_atributos(ctx):
     pedidos = juizes()
     if pedidos:
         import atributos_juiz
+        if atributos_juiz.base_enxuta() and not com_flags_de_erro() and not com_resolvedor():
+            manter = [i for i, n in enumerate(nomes) if n in atributos_juiz.ATRIBUTOS_BASE_ENXUTOS]
+            nomes = [nomes[i] for i in manter]
+            for linha in saida:
+                linha["features"] = [linha["features"][i] for i in manter]
         chaves = {r["itemId"]: r.get("derivedKey") for _, rotulos, _, _, _, _ in lotes for r in rotulos}
         raciocinio = {}
         for juiz in pedidos:

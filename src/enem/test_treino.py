@@ -229,7 +229,7 @@ class TreinoTest(unittest.TestCase):
         escolhido = next(r for r in relatorio["results"] if r["family"] == relatorio["selected"])
         self.assertFalse(escolhido["baseline"])
         nao_baselines = [r for r in relatorio["results"] if not r["baseline"]]
-        self.assertEqual(escolhido["cvF1Mean"], max(r["cvF1Mean"] for r in nao_baselines))
+        self.assertEqual(treino._nota_selecao(escolhido), max(treino._nota_selecao(r) for r in nao_baselines))
         self.assertIn("logo", escolhido)
         for r in relatorio["results"]:
             self.assertEqual("logo" in r, not r["baseline"])
@@ -239,6 +239,15 @@ class TreinoTest(unittest.TestCase):
         self.assertEqual(classificador["family"], relatorio["selected"])
         self.assertEqual(classificador["featureNames"], FEATURE_NAMES)
         self.assertGreater(escolhido["test"]["f1"], 0.6)
+
+    def test_sem_cos_answer_correct_omite_similarity_rule(self):
+        nomes = [f"f_{i}" for i in range(len(FEATURE_NAMES))]
+        fams = [f["nome"] for f in treino.familias(nomes=nomes)]
+        self.assertNotIn("similarity_rule", fams)
+        self.assertIn("majority", fams)
+        nomes_deslocados = ["extra"] + list(FEATURE_NAMES)
+        sim = next(f for f in treino.familias(nomes=nomes_deslocados) if f["nome"] == "similarity_rule")
+        self.assertEqual(sim["configs"][0][1]().atributo, 2)
 
     def test_rotulos_silver_ficam_marcados_e_nao_sao_resultado(self):
         relatorio, _ = treino.treinar(exemplos_sinteticos(), label_source="silver")

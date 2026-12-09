@@ -26,6 +26,29 @@ JUIZES_LOCAIS = {"qwen3-14b": "qwen3:14b", "gemma-3-12b": "gemma3:12b", "ministr
 PAINEL = ("qwen3-14b", "gemma-3-12b", "ministral-8b", "llama-3.1-8b")
 
 
+# Atributos base enxutos com sinal real (área + cópia do texto-base), já conhecidos pelo Go (`LexicalNames`):
+# evita diluir os 11 atributos do juiz em 36 atributos ruidosos com N pequeno (ADR 0029).
+ATRIBUTOS_BASE_ENXUTOS = (
+    "resp_apoio_no_texto",
+    "resp_apoio_diferenca",
+    "resp_maior_trecho_do_texto",
+    "area_matematica",
+    "area_natureza",
+    "area_humanas",
+)
+
+
+def base_enxuta():
+    """ATRIBUTOS_BASE=enxuto (padrão quando há juiz) mantém só área + 3 sinais de cópia antes do juiz.
+    ATRIBUTOS_BASE=todos mantém todos os 42 atributos de texto + embedding."""
+    valor = os.environ.get("ATRIBUTOS_BASE", "").strip().lower()
+    if valor in ("todos", "all", "0", "nao", "não", "false", "no"):
+        return False
+    if valor in ("enxuto", "limpo", "clean", "1", "sim", "true", "yes"):
+        return True
+    return bool(juizes_pedidos())
+
+
 def juizes_pedidos():
     """Lista de ATRIBUTOS_JUIZ: '' = nenhum, '1' ou 'painel' = PAINEL, senão nomes separados por vírgula."""
     valor = os.environ.get("ATRIBUTOS_JUIZ", "").strip().lower()

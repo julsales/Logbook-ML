@@ -80,6 +80,9 @@ class RegraSimilaridade:
 
     atributo = 1
 
+    def __init__(self, atributo=1):
+        self.atributo = atributo
+
     def fit(self, x, y):
         valores = np.sort(x[:, self.atributo])
         melhor = -1.0
@@ -109,13 +112,15 @@ class Escalado:
         return self.modelo.predict_proba(self.scaler.transform(x))
 
 
-def familias(semente=SEMENTE):
+def familias(semente=SEMENTE, nomes=None):
     """Os baselines e as grades de hiperparâmetros comparadas no RF04."""
     grade = lambda nome, itens: {"nome": nome, "baseline": False, "configs": itens}
-    return [
-        {"nome": "majority", "baseline": True, "configs": [("prior", Majoritaria)]},
-        {"nome": "similarity_rule", "baseline": True,
-         "configs": [(f"{FEATURE_NAMES[1]} cut", RegraSimilaridade)]},
+    baselines = [{"nome": "majority", "baseline": True, "configs": [("prior", Majoritaria)]}]
+    if nomes is None or FEATURE_NAMES[1] in nomes:
+        col_sim = 1 if nomes is None else list(nomes).index(FEATURE_NAMES[1])
+        baselines.append({"nome": "similarity_rule", "baseline": True,
+                          "configs": [(f"{FEATURE_NAMES[1]} cut", lambda c=col_sim: RegraSimilaridade(c))]})
+    return baselines + [
         grade("logistic_regression", [
             (f"C={c:g}", lambda c=c: Escalado(LogisticRegression(C=c, max_iter=5000)))
             for c in (0.01, 0.1, 1, 10)]),
@@ -364,6 +369,18 @@ def curvas_de_validacao(params, grade):
     return curvas
 
 
+def _nota_selecao(r):
+    """Critério de seleção pela CV agrupada: menor Brier fora do fold (regra própria que mede discriminação e
+    calibração juntas, evitando kNN/árvore/boosting descalibrados com N pequeno), com desempate por ROC-AUC e PR-AUC."""
+    cv = r.get("cv") or {}
+    auc = r.get("cvRocAucMean")
+    if auc is None:
+        auc = cv.get("rocAuc")
+    if auc is None:
+        auc = r.get("cvF1Mean", 0.0)
+    return (-float(cv.get("brier", 1.0)), float(auc), float(cv.get("prAuc", 0.0)), float(r.get("cvF1Mean", 0.0)))
+
+
 def cv_aninhada(configs, x, y, grupos, n_externo=5, n_interno=3, semente=SEMENTE, ajustar_limiar=True):
     """Estimativa de generalização de uma família sem usar a mesma validação para escolher e medir.
 
@@ -380,7 +397,7 @@ def cv_aninhada(configs, x, y, grupos, n_externo=5, n_interno=3, semente=SEMENTE
         melhor = None
         for _, fabrica in configs:
             r = validar(fabrica, xt, yt, internos, ajustar_limiar)
-            if melhor is None or r["cvF1Mean"] > melhor[0]["cvF1Mean"]:
+            if melhor is None or _nota_selecao(r) > _nota_selecao(melhor[0]):
                 melhor = (r, fabrica)
         r, fabrica = melhor
         if len(set(yt)) < 2:
@@ -439,16 +456,20 @@ def _auc(y, proba):
 
 
 def colunas_dos_grupos(nomes):
-    """{chave do grupo: índices das colunas}. Sem atributos lexicais (só os 8 do app) não há o que comparar.
-    Os vereditos do juiz (colunas juiz_*) formam um grupo à parte quando a rodada os pede."""
+    """{chave do grupo: índices das colunas}. Compara os grupos presentes (embeddings, lexicais, juiz e todos)."""
     embedding = [i for i, n in enumerate(nomes) if n in FEATURE_NAMES]
     juiz = [i for i, n in enumerate(nomes) if n.startswith("juiz_")]
     lexicais = [i for i, n in enumerate(nomes) if n not in FEATURE_NAMES and not n.startswith("juiz_")]
-    if not embedding or not lexicais:
-        return {}
-    grupos = {"embeddings": embedding, "lexicais": lexicais, "todos": list(range(len(nomes)))}
+    grupos = {}
+    if embedding:
+        grupos["embeddings"] = embedding
+    if lexicais:
+        grupos["lexicais"] = lexicais
     if juiz:
         grupos["juiz"] = juiz
+    if len(grupos) < 2:
+        return {}
+    grupos["todos"] = list(range(len(nomes)))
     return grupos
 
 
@@ -528,14 +549,14 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
     logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
 
     resultados, modelos, probas_teste = [], {}, {}
-    for familia in familias_ or familias(semente):
+    for familia in familias_ or familias(semente, nomes):
         melhor, grade = None, []
         for params, fabrica in familia["configs"]:
             r = validar(fabrica, x_dev, y_dev, folds, not familia["baseline"])
             grade.append({"params": params, "cvF1Mean": r["cvF1Mean"], "cvF1Std": r["cvF1Std"],
                           "threshold": r["threshold"], "cvRocAucMean": r["cvRocAucMean"],
                           "trainF1Mean": r["trainF1Mean"], "trainRocAucMean": r["trainRocAucMean"]})
-            if melhor is None or r["cvF1Mean"] > melhor[1]["cvF1Mean"]:
+            if melhor is None or _nota_selecao(r) > _nota_selecao(melhor[1]):
                 melhor = (params, r, fabrica)
         params, r, fabrica = melhor
         modelo = fabrica().fit(x_dev, y_dev)
@@ -557,15 +578,16 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
         probas_teste[familia["nome"]] = proba_teste
 
     melhor_baseline = max((r["test"]["f1"] for r in resultados if r["baseline"]), default=0.0)
-    selecionado, melhor_cv = None, -1.0
+    selecionado, melhor_cv = None, None
     for r in resultados:
         if r["baseline"]:
             continue
         r["beatsBaselines"] = r["test"]["f1"] > melhor_baseline
         r["meetsRecall"] = r["test"]["recall"] >= RECALL_ALVO
         # A escolha usa só a validação cruzada, nunca a edição de teste.
-        if r["cvF1Mean"] > melhor_cv:
-            selecionado, melhor_cv = r, r["cvF1Mean"]
+        nota = _nota_selecao(r)
+        if melhor_cv is None or nota > melhor_cv:
+            selecionado, melhor_cv = r, nota
 
     relatorio = {"devExamples": len(dev), "testExamples": len(teste), "folds": n_folds, "seed": semente,
                  "results": resultados, "selected": selecionado["family"],

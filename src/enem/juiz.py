@@ -76,6 +76,36 @@ ESQUEMA_JUIZ = {
                  "concorda_com_comando", "mantem_a_area", "qualidade", "motivo"],
 }
 
+INSTRUCOES_JUIZ_CEGO = """Você é um revisor rigoroso de itens do ENEM (padrão Inep). Resolva a questão derivada completamente às cegas: o documento NÃO traz o gabarito marcado pelo gerador, para evitar viés de ancoragem. Um critério só vale verdadeiro quando você tem certeza; na dúvida, falso. Uma alternativa defensável também conta como correta. Não seja generoso: itens gerados por modelo costumam ter falhas sutis.
+O documento traz a questão-base (texto-base, alternativas e gabarito) e a questão derivada (comando e cinco alternativas, sem gabarito). A derivada usa o mesmo texto-base da questão-base.
+Julgue:
+1. "julgamentos": para CADA alternativa A a E da derivada, decida se ela é defensável como resposta correta ao comando (correta verdadeiro ou falso) e dê o motivo em uma frase. Se duas alternativas são defensáveis, marque ambas como verdadeiras.
+2. "confianca_unica": número de 0.0 a 1.0 indicando quão inquestionável é que existe EXATAMENTE UMA resposta correta (1.0 cristalino; 0.5 dúvida entre duas; 0.1 duas defensáveis ou nenhuma correta).
+3. "mesmo_conteudo": verdadeiro só se a derivada trata do mesmo conteúdo do texto-base (e não foi construída sobre a alternativa certa da questão-base em vez do texto-base).
+4. "independente": verdadeiro só se a derivada se resolve sozinha com o texto-base, sem depender da questão-base nem citar item/dado ausente.
+5. "concorda_com_comando": verdadeiro só se o comando é frase completa e TODAS as cinco alternativas têm a mesma forma gramatical e completam o comando sem ajuste.
+6. "mantem_a_area": falso quando a área é Matemática ou Ciências da Natureza e o comando só testa leitura do texto sem exigir cálculo, modelagem ou conceito da área; nas demais áreas é verdadeiro quando exige interpretar o texto.
+7. "qualidade": 3 para nível ENEM com distratores plausíveis; 2 para aproveitável com falhas pequenas; 1 para item que falha em algum critério ou não serve.
+8. "p_invalida": número de 0.0 a 1.0 com a probabilidade calibrada de o item ser reprovado na revisão rigorosa do Inep.
+9. "motivo": uma frase com a principal falha, ou "sem falhas".
+Responda só com o JSON pedido."""
+
+_NUM = {"type": "number"}
+ESQUEMA_JUIZ_CEGO = {
+    "type": "object",
+    "properties": {
+        "julgamentos": ESQUEMA_JUIZ["properties"]["julgamentos"],
+        "confianca_unica": _NUM,
+        "mesmo_conteudo": _BOOL, "independente": _BOOL,
+        "concorda_com_comando": _BOOL, "mantem_a_area": _BOOL,
+        "qualidade": {"type": "integer", "enum": [1, 2, 3]},
+        "p_invalida": _NUM,
+        "motivo": _TEXTO,
+    },
+    "required": ["julgamentos", "confianca_unica", "mesmo_conteudo", "independente",
+                 "concorda_com_comando", "mantem_a_area", "qualidade", "p_invalida", "motivo"],
+}
+
 ROTULOS_AREA = {"matematica": "Matemática", "natureza": "Ciências da Natureza",
                 "humanas": "Ciências Humanas", "linguagens": "Linguagens"}
 
@@ -99,36 +129,47 @@ def nome_de_arquivo(modelo):
     return modelo.replace("/", "_").replace(":", "_")
 
 
-def documento(item, base):
+def documento(item, base, cego=False):
     q = base["question"]
     letras = lambda alts: "".join(f"{LETRAS[i]}) {a}\n" for i, a in enumerate(alts))
-    return (f"Área: {ROTULOS_AREA.get(q['area'], q['area'])}\n\n"
-            f"Questão-base:\n{q['stem']}\n{letras(q['alternatives'])}Gabarito da questão-base: {q['answerKey']}\n\n"
-            f"Questão derivada:\nComando: {item['question']}\n{letras(item['alternatives'])}"
-            f"Gabarito marcado pelo modelo: {item['derivedKey']}\n")
+    corpo = (f"Área: {ROTULOS_AREA.get(q['area'], q['area'])}\n\n"
+             f"Questão-base:\n{q['stem']}\n{letras(q['alternatives'])}Gabarito da questão-base: {q['answerKey']}\n\n"
+             f"Questão derivada:\nComando: {item['question']}\n{letras(item['alternatives'])}")
+    if cego:
+        return corpo
+    return corpo + f"Gabarito marcado pelo modelo: {item['derivedKey']}\n"
 
 
 # ---------------------------------------------------------------- julgamento
 
-def decidir(veredito, chave, copiou):
+def decidir(veredito, chave, copiou, cego=False):
     """Aplica as regras do rótulo à resposta do modelo. Levanta ValueError se a resposta não serve."""
     julgamentos = veredito.get("julgamentos") or []
     if len(julgamentos) != len(LETRAS) or sorted(j.get("letra") for j in julgamentos) != list(LETRAS):
         raise ValueError("a resposta não traz um julgamento por alternativa")
-    for campo in ("consistente_gabarito", "mesmo_conteudo", "independente", "concorda_com_comando", "mantem_a_area"):
+    obrigatorios = ("mesmo_conteudo", "independente", "concorda_com_comando", "mantem_a_area")
+    if not cego:
+        obrigatorios = ("consistente_gabarito",) + obrigatorios
+    for campo in obrigatorios:
         if not isinstance(veredito.get(campo), bool):
             raise ValueError(f"campo {campo} ausente ou não booleano")
     if veredito.get("qualidade") not in (1, 2, 3):
         raise ValueError("qualidade fora de 1 a 3")
     corretas = sorted(j["letra"] for j in julgamentos if j.get("correta") is True)
-    criterios = {c: veredito[c] for c in CRITERIOS[:3]}
-    criterios["resposta_unica"] = corretas == [chave]  # exatamente uma correta e é a marcada
+    consistente = (chave in corretas) if cego else veredito["consistente_gabarito"]
+    criterios = {"consistente_gabarito": consistente, "mesmo_conteudo": veredito["mesmo_conteudo"],
+                 "independente": veredito["independente"], "resposta_unica": corretas == [chave]}
     # como na rotulagem humana: qualquer critério 0 força a nota 1
     qualidade = veredito["qualidade"] if all(criterios.values()) else 1
     passa = aplicar_regra(criterios, veredito["concorda_com_comando"], veredito["mantem_a_area"], copiou, qualidade)
-    return {"criterios": criterios, "concordaComComando": veredito["concorda_com_comando"],
-            "mantemAArea": veredito["mantem_a_area"], "copiaTexto": copiou, "corretas": corretas,
-            "qualidade": qualidade, "passes": passa, "motivo": veredito.get("motivo", "")}
+    saida = {"criterios": criterios, "concordaComComando": veredito["concorda_com_comando"],
+             "mantemAArea": veredito["mantem_a_area"], "copiaTexto": copiou, "corretas": corretas,
+             "qualidade": qualidade, "passes": passa, "motivo": veredito.get("motivo", "")}
+    if cego:
+        saida["cego"] = True
+        saida["confiancaUnica"] = float(veredito.get("confianca_unica", 0.5))
+        saida["pInvalida"] = float(veredito.get("p_invalida", 0.5))
+    return saida
 
 
 def aplicar_regra(criterios, concorda_com_comando, mantem_a_area, copia_texto, qualidade, regra=REGRA_PADRAO):
@@ -171,21 +212,25 @@ def veredito_do_rotulo(rotulo, regra=REGRA_PADRAO):
                          rotulo["judgeCopiedText"], rotulo["judgeQuality"], regra)
 
 
-def julgar_item(completador, item, base, pensar=True):
-    """Veredito de um item. pensar=False é como o app chama o juiz local (ADR 0029): os vereditos de treino precisam
-    sair do mesmo jeito, senão o classificador não vale para o app."""
+def julgar_item(completador, item, base, pensar=True, cego=False):
+    """Veredito de um item. pensar=False desliga o raciocínio; cego=True omite o gabarito marcado para evitar
+    viés de ancoragem."""
     copiou = texto.copiada_do_texto(base["question"]["stem"], item["alternatives"])
-    bruto = completador.completar_json(INSTRUCOES_JUIZ, documento(item, base), ESQUEMA_JUIZ, pensar)
-    return decidir(json.loads(bruto), item["derivedKey"], copiou)
+    instrucoes = INSTRUCOES_JUIZ_CEGO if cego else INSTRUCOES_JUIZ
+    esquema = ESQUEMA_JUIZ_CEGO if cego else ESQUEMA_JUIZ
+    bruto = completador.completar_json(instrucoes, documento(item, base, cego=cego), esquema, pensar)
+    veredito = decidir(json.loads(bruto), item["derivedKey"], copiou, cego=cego)
+    veredito["pensar"] = bool(pensar)
+    return veredito
 
 
-def julgar_todos(completador, modelo, itens, bases, repeticao, trabalhadores=8, pensar=True):
+def julgar_todos(completador, modelo, itens, bases, repeticao, trabalhadores=8, pensar=True, cego=False):
     base_por_id = {b["question"]["id"]: b for b in bases}
 
     def um(item):
         linha = {"itemId": item["itemId"], "baseId": item["baseId"], "judge": modelo, "run": repeticao}
         try:
-            linha.update(julgar_item(completador, item, base_por_id[item["baseId"]], pensar))
+            linha.update(julgar_item(completador, item, base_por_id[item["baseId"]], pensar, cego=cego))
         except Exception as e:  # falha deste item não derruba o lote: vira linha com erro
             linha.update(erro=f"{type(e).__name__}: {e}"[:200], passes=None)
         return linha
@@ -223,13 +268,9 @@ def trocar_rotulos(atributos, rotulados):
 # ---------------------------------------------------------------- CLI
 
 def _completador(modelo, env, provedor="openrouter"):
-    if provedor == "ollama":  # juiz local, como o app chama (ADR 0029); sem chave, sem raciocínio
+    if provedor == "ollama":  # juiz local (ADR 0029): sem chave; respeita --sem-raciocinio (pensar)
         url = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/") + "/v1/chat/completions"
-        completador = openrouter.OpenRouter(modelo, None, url=url, temperatura=0.0, max_tokens=8000, timeout=600)
-        completar = completador.completar_json
-        completador.completar_json = lambda instrucoes, documento, esquema, pensar=True: completar(
-            instrucoes, documento, esquema, False)
-        return completador
+        return openrouter.OpenRouter(modelo, None, url=url, temperatura=0.0, max_tokens=8000, timeout=600)
     if provedor == "opencode":  # plano OpenCode Go: mesma API, outra URL e chave (OPENCODE_KEY)
         return openrouter.OpenRouter(modelo, openrouter.ler_chave(env, openrouter.NOMES_OPENCODE), url=openrouter.URL_OPENCODE,
                                      temperatura=0.0, max_tokens=8000,
@@ -240,7 +281,8 @@ def _completador(modelo, env, provedor="openrouter"):
 def _cmd_rotular(args):
     itens, bases = ler_jsonl(args.itens), ler_jsonl(args.base)
     completador = _completador(args.modelo, args.env, args.provedor)
-    linhas = julgar_todos(completador, args.modelo, itens, bases, 1, args.trabalhadores, not args.sem_raciocinio)
+    linhas = julgar_todos(completador, args.modelo, itens, bases, 1, args.trabalhadores, not args.sem_raciocinio,
+                          cego=args.cego)
     saida = Path(args.saida)
     gravar_jsonl(saida / "judgements.jsonl", linhas)
     novos = rotular(itens, linhas, args.modelo, args.regra)
@@ -285,7 +327,8 @@ def main(argv=None):
     p.add_argument("--trabalhadores", type=int, default=8)
     p.add_argument("--provedor", choices=("openrouter", "opencode", "ollama"), default="openrouter")
     p.add_argument("--regra", choices=REGRAS, default=REGRA_PADRAO)
-    p.add_argument("--sem-raciocinio", action="store_true", help="juiz sem raciocínio, como o app chama o juiz local")
+    p.add_argument("--sem-raciocinio", action="store_true", help="juiz sem raciocínio (desliga thinking)")
+    p.add_argument("--cego", action="store_true", help="omite o gabarito marcado para evitar viés de ancoragem e pede sinais contínuos")
     r = sub.add_parser("reaplicar", help="reescreve questaoValida e judgeRule(s) de um lote a partir do judgements.jsonl, sem API")
     r.add_argument("lote", type=Path, help="pasta com labelled-silver.jsonl e judgements.jsonl")
     r.add_argument("--regra", choices=REGRAS, default=REGRA_PADRAO)

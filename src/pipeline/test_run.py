@@ -123,7 +123,7 @@ class PipelineTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.dados = Path(self.tmp.name) / "data"
         self.entrada = self.dados / "input"
-        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR", "ATRIBUTOS_ERROS", "ATRIBUTOS_RESOLVEDOR", "ATRIBUTOS_JUIZ")}
+        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR", "ATRIBUTOS_ERROS", "ATRIBUTOS_RESOLVEDOR", "ATRIBUTOS_JUIZ", "ATRIBUTOS_BASE")}
         os.environ["DATA_DIR"], os.environ["INPUT_DIR"] = str(self.dados), str(self.entrada)
         self.addCleanup(self.restaurar)
 
@@ -216,14 +216,21 @@ class PipelineTest(unittest.TestCase):
                      "corretas": [primeiro["derivedKey"]]}])
         estado = run.executar(["dados", "atributos"], "t2", embutir=FalsoOllama())
         nomes = (self.trab("t2") / "feature-names.txt").read_text(encoding="utf-8").split()
-        self.assertEqual(nomes[42:], atributos_juiz.nomes(["qwen3-14b", "llama-3.1-8b"]))
-        self.assertEqual(nomes[42], "juiz_qwen3_14b_consistente_gabarito")
-        linhas = {l["itemId"]: l["features"][42:] for l in ler(self.trab("t2") / "features.jsonl")}
+        base_n = len(atributos_juiz.ATRIBUTOS_BASE_ENXUTOS)
+        self.assertEqual(nomes[:base_n], [n for n in nomes[:base_n] if n in atributos_juiz.ATRIBUTOS_BASE_ENXUTOS])
+        self.assertEqual(nomes[base_n:], atributos_juiz.nomes(["qwen3-14b", "llama-3.1-8b"]))
+        self.assertEqual(nomes[base_n], "juiz_qwen3_14b_consistente_gabarito")
+        linhas = {l["itemId"]: l["features"][base_n:] for l in ler(self.trab("t2") / "features.jsonl")}
         n = len(atributos_juiz.CAMPOS)
         self.assertEqual(linhas[primeiro["itemId"]][:n], [1.0] * 6 + [0.0, 1.0, 0.2, 1.0, 0.0])
         self.assertAlmostEqual(linhas[primeiro["itemId"]][n + 7], 1 / 3)
         self.assertEqual(linhas[rotulos[1]["itemId"]][n - 1], 1.0)  # sem veredito guardado
         self.assertEqual(estado["atributos"]["juizes"], ["qwen3-14b", "llama-3.1-8b"])
+        # Com ATRIBUTOS_BASE=todos, mantém todos os 42 atributos de texto + embedding antes do juiz.
+        os.environ["ATRIBUTOS_BASE"] = "todos"
+        run.executar(["dados", "atributos"], "t3", embutir=FalsoOllama())
+        nomes_todos = (self.trab("t3") / "feature-names.txt").read_text(encoding="utf-8").split()
+        self.assertEqual(nomes_todos[42:], atributos_juiz.nomes(["qwen3-14b", "llama-3.1-8b"]))
 
     def test_juiz_de_api_e_so_de_estudo(self):
         import atributos_juiz

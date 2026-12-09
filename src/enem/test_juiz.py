@@ -178,6 +178,24 @@ class JulgarTest(unittest.TestCase):
         self.assertIn("Questão-base", chamadas[0])
 
 
+    def test_modo_cego_omite_gabarito_marcado_e_guarda_sinais_continuos(self):
+        chamadas = []
+
+        def resp(doc):
+            chamadas.append(doc)
+            return {"julgamentos": [{"letra": l, "correta": l == "B", "motivo": "m"} for l in "ABCDE"],
+                    "confianca_unica": 0.9, "mesmo_conteudo": True, "independente": True,
+                    "concorda_com_comando": True, "mantem_a_area": True, "qualidade": 3,
+                    "p_invalida": 0.1, "motivo": "sem falhas"}
+
+        linhas = juiz.julgar_todos(Falso(resp), "m/x", [item(1, chave="B")], [BASE], 1, trabalhadores=1, cego=True)
+        self.assertNotIn("Gabarito marcado pelo modelo", chamadas[0])
+        self.assertTrue(linhas[0]["passes"])
+        self.assertTrue(linhas[0]["cego"])
+        self.assertAlmostEqual(linhas[0]["confiancaUnica"], 0.9)
+        self.assertAlmostEqual(linhas[0]["pInvalida"], 0.1)
+
+
 class AtributosTest(unittest.TestCase):
     def test_troca_so_o_rotulo_e_tira_quem_ficou_sem_veredito(self):
         atributos = [{"itemId": f"i{k}", "features": [k], "invalid": False} for k in range(3)]
