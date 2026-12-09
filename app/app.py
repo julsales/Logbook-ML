@@ -401,6 +401,103 @@ def tab_juizes() -> None:
         "Aceita (teste)": f"{x['aceitaTeste']}%"} for n, x in zip(nomes, linhas)]), hide_index=True, use_container_width=True)
 
 
+def grafico_confusao(rep: dict) -> None:
+    """Mapa de calor da matriz de confusão do modelo escolhido, na CV agrupada e no teste 2024."""
+    mc = metrics.matrizes_de_confusao(rep)
+    if not mc:
+        empty("a matriz de confusão não aparece neste relatório (relatórios anteriores a ela não a gravaram; rode o treino de novo)")
+        return
+    st.caption(f"Acertos e erros do modelo escolhido ({mc['familia']}, {mc['params']}) no limiar dele. Cada linha soma as "
+               "questões daquela classe; a cor mostra a fração da linha e o número dentro é a contagem.")
+    colunas = st.columns(2)
+    for coluna, chave, titulo in zip(colunas, ("cv", "teste"), ("CV agrupada (5 dobras)", "Teste 2024")):
+        m = mc[chave]
+        if m is None:
+            with coluna:
+                empty(f"a matriz de {titulo.lower()} não aparece neste relatório")
+            continue
+        linhas = [[m["tn"], m["fp"]], [m["fn"], m["tp"]]]
+        frac = [[v / (sum(l) or 1) for v in l] for l in linhas]
+        fig = go.Figure(go.Heatmap(
+            z=frac, x=["liberada", "barrada"], y=["válida", "inválida"], zmin=0, zmax=1, showscale=False,
+            colorscale=[[0, CARD], [1, PRIMARY]], xgap=3, ygap=3,
+            text=[[f"{v}<br>{f:.0%}" for v, f in zip(l, fr)] for l, fr in zip(linhas, frac)], texttemplate="%{text}",
+            textfont={"size": 15}, hovertemplate="real: %{y}<br>modelo: %{x}<br>%{text}<extra></extra>"))
+        fig = fig_base(fig, f"Matriz de confusão: {titulo}", height=320)
+        fig.update_xaxes(title="o que o modelo fez", side="bottom")
+        fig.update_yaxes(title="o que a questão é", autorange="reversed", rangemode="normal")
+        with coluna:
+            show(fig)
+    st.caption("Inválida barrada = acerto (verdadeiro positivo). Inválida liberada = a questão ruim chega ao aluno. "
+               "Válida barrada = uma boa questão descartada à toa.")
+    explicar("matriz_de_confusao", "recall", "precisao")
+
+
+def grafico_pr(rep: dict) -> None:
+    """Curva precisão × recall do modelo escolhido no teste, com os baselines como pontos."""
+    pr = metrics.curva_pr(rep)
+    if not pr:
+        empty("a curva precisão × recall não aparece neste relatório (relatórios anteriores a ela não a gravaram; rode o treino de novo)")
+        return
+    fig = go.Figure()
+    fig.add_scatter(x=pr["recall"], y=pr["precisao"], mode="lines", name=f"{pr['familia']} (todos os limiares)",
+                    line={"color": CAT[0], "width": 2.5, "shape": "hv"},
+                    hovertemplate="recall %{x:.2f}<br>precisão %{y:.2f}<extra></extra>")
+    modelo = pr["modelo"]
+    if modelo["recall"] is not None and modelo["precisao"] is not None:
+        fig.add_scatter(x=[modelo["recall"]], y=[modelo["precisao"]], mode="markers", name="limiar escolhido",
+                        marker={"size": 13, "color": CAT[0], "symbol": "diamond", "line": {"color": CARD, "width": 1.5}},
+                        hovertemplate="limiar escolhido<br>recall %{x:.2f}<br>precisão %{y:.2f}<extra></extra>")
+    for i, b in enumerate(pr["baselines"]):
+        if b["recall"] is None or b["precisao"] is None:
+            continue
+        fig.add_scatter(x=[b["recall"]], y=[b["precisao"]], mode="markers", name=f"baseline: {b['familia']}",
+                        marker={"size": 11, "color": [WITHOUT, CAT[1], CAT[3]][i % 3], "line": {"color": CARD, "width": 1.5}},
+                        hovertemplate=b["familia"] + "<br>recall %{x:.2f}<br>precisão %{y:.2f}<extra></extra>")
+    if pr["prevalencia"] is not None:
+        fig.add_scatter(x=[0, 1], y=[pr["prevalencia"]] * 2, mode="lines", name=f"chute ({pr['prevalencia']:.0%} inválidas)",
+                        line={"dash": "dash", "color": INK2, "width": 1.5}, hoverinfo="skip")
+    fig = fig_base(fig, "Precisão × recall no teste 2024", height=360)
+    fig.update_xaxes(title="recall (das inválidas, quantas o modelo pegou)", range=[0, 1.02])
+    fig.update_yaxes(title="precisão (das barradas, quantas eram inválidas)", range=[0, 1.05])
+    show(fig)
+    st.caption("A curva mostra o que se ganha e se perde ao mexer no limiar. Um baseline só decide sim ou não, então é um "
+               "ponto. O modelo vale quando a curva passa acima desses pontos e da linha do chute.")
+    explicar("curva_pr", "pr_auc", "limiar")
+
+
+def grafico_treino_x_validacao(rep: dict) -> None:
+    """F1 no treino × F1 fora do fold ao variar k, a profundidade, o número de árvores ou C da família escolhida."""
+    tv = metrics.treino_x_validacao(rep)
+    if not tv:
+        empty("a comparação treino × validação não aparece neste relatório (relatórios anteriores a ela não a gravaram; rode o treino de novo)")
+        return
+    st.markdown(f"**Treino × validação: {tv['familia']}**")
+    if tv["curvas"]:
+        colunas = st.columns(min(2, len(tv["curvas"])))
+        for i, c in enumerate(tv["curvas"]):
+            fig = go.Figure()
+            for chave, rotulo, cor in (("treinoF1", "treino (questões que o modelo viu)", CAT[1]),
+                                       ("validacaoF1", "validação (fora do fold)", CAT[0])):
+                fig.add_scatter(x=c["valores"], y=c[chave], mode="lines+markers", name=rotulo,
+                                line={"color": cor, "width": 2.5}, marker={"size": 8, "color": cor},
+                                hovertemplate=c["rotulo"] + " %{x:g}<br>F1 %{y:.2f}<extra>" + rotulo + "</extra>")
+            if c["selecionado"] in c["valores"]:
+                at = c["valores"].index(c["selecionado"])
+                fig.add_scatter(x=[c["selecionado"]], y=[c["validacaoF1"][at]], mode="markers", name="escolhida",
+                                marker={"size": 15, "color": CAT[0], "symbol": "diamond", "line": {"color": CARD, "width": 1.5}},
+                                hoverinfo="skip")
+            fig = fig_base(fig, f"F1 de treino e de validação por {c['rotulo']}", height=320)
+            fig.update_xaxes(title=c["rotulo"], type="log" if c["param"] == "C" else "linear",
+                             tickmode="array", tickvals=c["valores"])
+            fig.update_yaxes(title="F1 da classe inválida", range=[0, 1.05])
+            with colunas[i % len(colunas)]:
+                show(fig)
+    for frase in metrics.leitura_do_ajuste(tv):
+        st.markdown(f"- {frase}")
+    explicar("treino_x_validacao", "hiperparametro", "f1")
+
+
 def tab_treino() -> None:
     pergunta("Como o modelo foi escolhido?", "aba_treino")
     rep, run = R["validity"], R["pipeline"]
@@ -470,6 +567,8 @@ def tab_treino() -> None:
             hide_index=True, use_container_width=True)
         explicar("familias", "regressao_logistica", "knn", "arvore", "floresta", "lightgbm", "xgboost",
                  "desvio", "cv_aninhada", "configuracoes")
+        grafico_confusao(rep)
+        grafico_pr(rep)
 
         st.markdown("#### 3. Quais atributos fazem diferença?")
         comparacao = metrics.grupos_de_atributos(rep)
@@ -519,6 +618,7 @@ def tab_treino() -> None:
             show(fig)
             explicar("hiperparametro", "hp_c", "hp_k", "hp_profundidade", "hp_min_folha", "hp_n_arvores",
                      "hp_taxa_aprendizado")
+            grafico_treino_x_validacao(rep)
         else:
             empty("a busca de hiperparâmetros não aparece neste relatório")
 

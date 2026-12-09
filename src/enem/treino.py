@@ -151,7 +151,7 @@ def metricas(y, proba, limiar):
     y = np.asarray(y, dtype=bool)
     proba = np.asarray(proba, dtype=float)
     pred = proba >= limiar
-    tp = int(np.sum(pred & y)); fp = int(np.sum(pred & ~y)); fn = int(np.sum(~pred & y))
+    tp = int(np.sum(pred & y)); fp = int(np.sum(pred & ~y)); fn = int(np.sum(~pred & y)); tn = int(np.sum(~pred & ~y))
     precisao = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precisao * recall / (precisao + recall) if precisao + recall else 0.0
@@ -159,7 +159,33 @@ def metricas(y, proba, limiar):
     brier = float(np.mean((proba - y) ** 2)) if len(y) else 0.0
     roc_auc = float(roc_auc_score(y, proba)) if y.any() and not y.all() else None
     return {"n": int(len(y)), "f1": f1, "precision": precisao, "recall": recall, "prAuc": pr_auc, "brier": brier,
-            "rocAuc": roc_auc, "rejectionRate": float(np.mean(pred)) if len(y) else 0.0}
+            "rocAuc": roc_auc, "rejectionRate": float(np.mean(pred)) if len(y) else 0.0,
+            "confusion": {"tp": tp, "fp": fp, "fn": fn, "tn": tn}}
+
+
+def curva_pr(y, proba, max_pontos=50):
+    """Curva precisão × recall da classe inválida, com no máximo max_pontos pontos (cabe no relatório).
+
+    Um ponto por limiar distinto, do mais alto ao mais baixo, começando em recall 0 e precisão 1 como o
+    scikit-learn. Devolve {"n", "prevalence", "recall": [...], "precision": [...]}; sem inválidas, as listas vêm vazias."""
+    y = np.asarray(y, dtype=bool)
+    proba = np.asarray(proba, dtype=float)
+    saida = {"n": int(len(y)), "prevalence": float(np.mean(y)) if len(y) else 0.0, "recall": [], "precision": []}
+    if not y.any():
+        return saida
+    ordem = np.argsort(-proba, kind="stable")
+    p, yy = proba[ordem], y[ordem]
+    ultimo = np.append(p[1:] != p[:-1], True)  # o último exemplo de cada limiar distinto
+    tp = np.cumsum(yy)[ultimo]
+    fp = np.cumsum(~yy)[ultimo]
+    recall = np.concatenate([[0.0], tp / y.sum()])
+    precisao = np.concatenate([[1.0], tp / (tp + fp)])
+    if len(recall) > max_pontos:
+        escolhidos = np.unique(np.linspace(0, len(recall) - 1, max_pontos).round().astype(int))
+        recall, precisao = recall[escolhidos], precisao[escolhidos]
+    saida["recall"] = [round(float(v), 4) for v in recall]
+    saida["precision"] = [round(float(v), 4) for v in precisao]
+    return saida
 
 
 def diagnosticar(selecionado, prior=None):
@@ -260,26 +286,82 @@ def folds_agrupados(grupos, k, semente=SEMENTE, y=None):
     return np.array([fold_de[g] for g in grupos])
 
 
-def fora_do_fold(fabrica, x, y, folds):
-    """P(inválida) de cada exemplo, prevista por um modelo que não o viu."""
+def fora_do_fold(fabrica, x, y, folds, com_treino=False):
+    """P(inválida) de cada exemplo, prevista por um modelo que não o viu.
+
+    Com com_treino, devolve também {fold: P(inválida) dos exemplos de treino daquele fold, pelo mesmo modelo}, para
+    comparar a nota no treino com a nota fora dele (sobreajuste). Folds sem as duas classes no treino não entram."""
     oof = np.zeros(len(y))
+    no_treino = {}
     for f in sorted(set(folds)):
         treino, teste = folds != f, folds == f
         if not treino.any() or not teste.any() or len(set(y[treino])) < 2:
             oof[teste] = float(np.mean(y[treino])) if treino.any() else 0.0
             continue
-        oof[teste] = fabrica().fit(x[treino], y[treino]).predict_proba(x[teste])[:, 1]
-    return oof
+        modelo = fabrica().fit(x[treino], y[treino])
+        oof[teste] = modelo.predict_proba(x[teste])[:, 1]
+        if com_treino:
+            no_treino[f] = modelo.predict_proba(x[treino])[:, 1]
+    return (oof, no_treino) if com_treino else oof
+
+
+def _media(valores):
+    """Média ignorando os None (ROC-AUC de fold com uma classe só); None quando não sobra nada."""
+    validos = [v for v in valores if v is not None]
+    return float(np.mean(validos)) if validos else None
 
 
 def validar(fabrica, x, y, folds, ajustar_limiar):
-    oof = fora_do_fold(fabrica, x, y, folds)
+    """Nota de uma configuração na CV agrupada: F1 fora do fold (`cvF1Mean`) e, ao lado, a nota dos mesmos modelos
+    nos folds em que treinaram (`trainF1Mean`, `trainRocAucMean`), para ver o sobreajuste. `cvRocAucMean` é o ROC-AUC
+    fora do fold médio, comparável ao `trainRocAucMean`."""
+    oof, no_treino = fora_do_fold(fabrica, x, y, folds, com_treino=True)
     # Baselines mantêm o limiar 0,5: com o ajuste virariam "tudo inválido" (recall) ou um corte arbitrário (aceite).
     limiar = escolher_limiar(y, oof) if ajustar_limiar else 0.5
-    f1s = [metricas(y[folds == f], oof[folds == f], limiar)["f1"] for f in sorted(set(folds))]
+    ids = sorted(set(folds))
+    fora = [metricas(y[folds == f], oof[folds == f], limiar) for f in ids]
+    dentro = [metricas(y[folds != f], no_treino[f], limiar) for f in ids if f in no_treino]
+    f1s = [m["f1"] for m in fora]
     return {"threshold": limiar, "cvF1Mean": float(np.mean(f1s)),
             "cvF1Std": float(np.std(f1s, ddof=1)) if len(f1s) > 1 else 0.0,
+            "cvRocAucMean": _media([m["rocAuc"] for m in fora]),
+            "trainF1Mean": _media([m["f1"] for m in dentro]),
+            "trainRocAucMean": _media([m["rocAuc"] for m in dentro]),
             "cv": metricas(y, oof, limiar)}
+
+
+def _parametros(texto):
+    """"max_depth=3,min_leaf=5" → {"max_depth": 3.0, "min_leaf": 5.0}; o que não é número fica de fora."""
+    saida = {}
+    for parte in str(texto).split(","):
+        nome, _, valor = parte.partition("=")
+        try:
+            saida[nome.strip()] = float(valor)
+        except ValueError:
+            pass
+    return saida
+
+
+def curvas_de_validacao(params, grade):
+    """Nota no treino × nota fora do fold ao variar um hiperparâmetro por vez em torno da configuração escolhida.
+
+    Uma curva por hiperparâmetro que varia na grade (k, max_depth, n_estimators, C), com os outros fixos nos valores
+    escolhidos. Formato em colunas ({"param", "selected", "values", "trainF1", "valF1", "trainRocAuc", "valRocAuc"}),
+    para o relatório ficar curto. Sem as notas de treino na grade (relatório antigo), devolve []."""
+    escolhido = _parametros(params)
+    linhas = [(_parametros(g["params"]), g) for g in grade if g.get("trainF1Mean") is not None]
+    curvas = []
+    for nome, valor in escolhido.items():
+        pontos = sorted(((p[nome], g) for p, g in linhas
+                         if set(p) == set(escolhido) and all(p[o] == escolhido[o] for o in escolhido if o != nome)),
+                        key=lambda t: t[0])
+        if len(pontos) < 2:
+            continue
+        curvas.append({"param": nome, "selected": valor, "values": [v for v, _ in pontos],
+                       "trainF1": [g["trainF1Mean"] for _, g in pontos], "valF1": [g["cvF1Mean"] for _, g in pontos],
+                       "trainRocAuc": [g.get("trainRocAucMean") for _, g in pontos],
+                       "valRocAuc": [g.get("cvRocAucMean") for _, g in pontos]})
+    return curvas
 
 
 def cv_aninhada(configs, x, y, grupos, n_externo=5, n_interno=3, semente=SEMENTE, ajustar_limiar=True):
@@ -445,13 +527,14 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
     # Leave-one-group-out: cada questão-base fica de fora uma vez.
     logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
 
-    resultados, modelos = [], {}
+    resultados, modelos, probas_teste = [], {}, {}
     for familia in familias_ or familias(semente):
         melhor, grade = None, []
         for params, fabrica in familia["configs"]:
             r = validar(fabrica, x_dev, y_dev, folds, not familia["baseline"])
             grade.append({"params": params, "cvF1Mean": r["cvF1Mean"], "cvF1Std": r["cvF1Std"],
-                          "threshold": r["threshold"]})
+                          "threshold": r["threshold"], "cvRocAucMean": r["cvRocAucMean"],
+                          "trainF1Mean": r["trainF1Mean"], "trainRocAucMean": r["trainRocAucMean"]})
             if melhor is None or r["cvF1Mean"] > melhor[1]["cvF1Mean"]:
                 melhor = (params, r, fabrica)
         params, r, fabrica = melhor
@@ -471,6 +554,7 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
             resultado["logo"] = metricas(y_dev, oof, r["threshold"])
         resultados.append(resultado)
         modelos[familia["nome"]] = (modelo, fabrica)
+        probas_teste[familia["nome"]] = proba_teste
 
     melhor_baseline = max((r["test"]["f1"] for r in resultados if r["baseline"]), default=0.0)
     selecionado, melhor_cv = None, -1.0
@@ -489,6 +573,10 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
                  "thresholdRule": REGRA_LIMIAR, "acceptRateTarget": ACEITE_ALVO if REGRA_LIMIAR == "aceite" else None,
                  "labelSource": label_source, "finalResult": label_source == "human",
                  "priorBaseline": prior, "diagnostics": diagnosticar(selecionado, prior),
+                 "prCurve": {"family": selecionado["family"], "params": selecionado["params"],
+                             **curva_pr(y_teste, probas_teste[selecionado["family"]])},
+                 "validationCurves": {"family": selecionado["family"], "params": selecionado["params"],
+                                      "curves": curvas_de_validacao(selecionado["params"], selecionado["grid"])},
                  "featureGroups": comparar_grupos_de_atributos(modelos[selecionado["family"]][1], nomes, dev, teste, folds,
                                                                selecionado["family"], selecionado["params"])}
     classificador = exportar(modelos[selecionado["family"]][0], selecionado["family"],
