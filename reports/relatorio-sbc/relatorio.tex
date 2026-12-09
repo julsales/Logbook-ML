@@ -527,11 +527,11 @@ e o mesmo modelo quantizado no computador do estudante pode responder diferente.
 \input{conclusao}
 
 Os próximos passos, em ordem de valor, são: (1) rótulos de duas pessoas, com uma rodada de calibração da rubrica até
-kappa $\geq 0{,}60$, e um teste maior; (2) explicitar no prompt cego do juiz local os critérios concretos do guia do
-Inep (distratores plausíveis sem dupla interpretação, paralelismo sintático e fidelidade à habilidade da matriz), com
-exemplos \emph{few-shot} de falhas sutis para reduzir a leniência de modelos pequenos como o Gemma 4 E4B; (3) usar a
-habilidade da matriz de cada questão base como informação para o juiz; (4) confirmar o ganho da base enxuta e do modelo
-linear em um conjunto de teste novo e independente; (5) concluir o julgamento humano do RAG e a nota cega do tutor.
+kappa $\geq 0{,}60$, e um teste maior; (2) acrescentar exemplos \emph{few-shot} de falhas sutis ao prompt cego do juiz
+local (que já explicita os critérios do Guia e da Matriz do Inep e levou o Gemma 4 E4B à melhor CV local,
+\aucCvSelGemmaQuatro{}); (3) usar a habilidade da matriz de cada questão base como informação para o juiz; (4)
+confirmar o ganho da base enxuta e do modelo linear em um conjunto de teste novo e independente; (5) concluir o
+julgamento humano do RAG e a nota cega do tutor.
 
 \section*{Uso de inteligência artificial}
 
