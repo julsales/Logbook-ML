@@ -3,9 +3,10 @@
 Os resultados são \textbf{provisórios} e têm duas procedências, que mantemos separadas:
 
 \begin{itemize}
-\item \textbf{rodadas salvas} do pipeline sobre os rótulos revisados, feitas em 8 de dezembro, com atributos de texto,
-  área e vereditos de juiz. Delas há relatório e modelo exportado (em \cod{reports/relatorio-sbc/resultados/}), e é
-  delas que vêm as tabelas por família, as matrizes de confusão e as curvas;
+\item \textbf{rodadas salvas} do pipeline sobre os rótulos revisados, atualizadas em 9 de dezembro com a base enxuta
+  (6 atributos de área/cópia + 11 do juiz) e seleção por menor \emph{Brier score} na CV. Delas há relatório e modelo
+  exportado (em \cod{reports/relatorio-sbc/resultados/}), de onde saem as tabelas por família, matrizes de confusão e
+  curvas;
 \item \textbf{rodadas registradas só em ADRs} (apenas texto, solucionador, flags e ``área + juiz''): temos os valores de
   ROC-AUC, mas não os artefatos, e por isso não há tabela por família sem o juiz.
 % PENDENTE: salvar uma rodada só com texto, para ter a tabela por família sem juiz.
@@ -48,13 +49,14 @@ Juiz & $n$ & VP & FP & FN & VN & Precisão & Recall & Kappa & $n$ teste \\
 
 \subsection{O veredito do juiz como atributo}
 
-Quando o classificador aprende a pesar os vereditos, ele recebe a informação de sentido que o texto não traz. A Tabela~\ref{tab:familias} compara os
-baselines e as seis famílias na rodada com o painel de quatro juízes, e a Tabela~\ref{tab:configs} resume as quatro
-rodadas salvas. A Figura~\ref{fig:auc-configs} reúne os ROC-AUC de teste de todas as configurações.
+Quando o classificador aprende a pesar os vereditos, ele recebe a informação de sentido que o texto não traz. A Tabela~\ref{tab:familias} compara o
+baseline e as seis famílias na rodada com o painel de quatro juízes (regra de aceite), e a Tabela~\ref{tab:configs}
+resume as cinco rodadas salvas (incluindo o Gemma 4 E4B local em modo cego). A Figura~\ref{fig:auc-configs} reúne os
+ROC-AUC de teste de todas as configurações.
 
 \begin{table}[ht]
 \centering
-\caption{Painel de juízes: baselines e famílias ($\star$ = escolhida pela CV; limiar por recall)}\label{tab:familias}
+\caption{Painel de juízes: baseline e famílias ($\star$ = escolhida por menor Brier na CV; limiar por aceite)}\label{tab:familias}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{lccccccccccc}
@@ -95,16 +97,18 @@ Três leituras, em ordem de importância.
 de recall $\geq 0{,}80$, leva o limiar a rejeitar a maior parte das questões. A regra de similaridade (F1 \regraF{},
 ROC-AUC \regraAuc{}) é uma referência simples, e superá-la não basta para indicar sinal.
 
-\textbf{O modelo escolhido, frente ao prior.} Nas quatro rodadas o ROC-AUC de teste do escolhido vai de
-\selTesteMin{} a \selTesteMax{}. O intervalo de 95\% da diferença para o prior por área inclui zero em todas, com
-apenas \nTeste{} itens e \nTesteInvalidos{} inválidos no teste.
+\textbf{O modelo escolhido, frente ao prior.} Nas cinco rodadas o ROC-AUC de teste do escolhido (Random Forest em
+todas, graças à seleção por Brier sobre a base enxuta) vai de \selTesteMin{} a \selTesteMax{}, superando o prior por
+área (\priorTeste{}) em até +\deltaSelAceite{} no Qwen3 e +\deltaSelGemmaQuatro{} no Gemma 4 E4B (local e cego). O
+intervalo de 95\% da diferença para o prior ainda inclui zero com apenas \nTeste{} itens e \nTesteInvalidos{} inválidos
+no teste.
 
 \textbf{Outros modelos têm ROC-AUC maior no teste.} A Regressão Logística chega a
-\aucTesteLrLlama{} (Llama), \aucTesteLrQwen{} (Qwen3) e \aucTesteLrPainel{} (painel) no teste. Na validação cruzada,
-porém, ela fica entre \aucCvLrLlama{} e \aucCvLrPainel{} e não foi a escolhida; tomar esses valores como resultado
-seria selecionar o modelo no teste. Eles, junto com o ablativo ``área + juiz'' do ADR 0029 (\adrMinistralTeste{} a
-\adrPainelTeste{} com juízes locais), indicam \emph{onde} o sinal do juiz aparece: poucos atributos e um modelo linear, com menos atributos de texto, que
-ali acrescentam pouca informação. É uma hipótese a confirmar em um teste novo.
+\aucTesteLrLlama{} (Llama), \aucTesteLrGemmaQuatro{} (Gemma 4 E4B), \aucTesteLrQwen{} (Qwen3) e \aucTesteLrPainel{}
+(painel) no teste. Na validação cruzada, porém, ela fica entre \aucCvLrLlama{} e \aucCvLrPainel{} e não foi a
+escolhida; tomar esses valores como resultado seria selecionar o modelo no teste. Eles reforçam o diagnóstico do
+ablativo ``área + juiz'' do ADR 0029 (\adrMinistralTeste{} a \adrPainelTeste{}): com poucos atributos limpos, modelos
+lineares regularizados e florestas rasas generalizam bem melhor do que árvores profundas ou KNN.
 
 A execução com o juiz Llama foi repetida horas depois e reproduziu as mesmas métricas.
 
@@ -116,12 +120,11 @@ A execução com o juiz Llama foi repetida horas depois e reproduziu as mesmas m
 \caption{Matrizes de confusão do modelo escolhido, na CV (fora do \emph{fold}) e no teste}\label{fig:confusao}
 \end{figure}
 
-A Figura~\ref{fig:confusao} mostra o custo prático. Com a regra de recall, o filtro barra de \rejSelQwen{} a
-\rejSelLlama{} das questões de 2024: o aplicativo serviria, na maioria dos casos, a questão original do ENEM. Como alternativa, em
-desenvolvimento, o limiar passa a \emph{aceitar} 80\% dos itens do desenvolvimento. No teste ele barra
-\rejSelAceite{}, mas o recall cai para \recSelAceite{} e a precisão continua em \precSelAceite{}, perto da prevalência: nesse
-ponto, o limiar muda quantas questões passam, e não a proporção de inválidas entre elas. A Figura~\ref{fig:pr} confirma que a precisão só se afasta da prevalência em
-recall baixo.
+A Figura~\ref{fig:confusao} mostra o custo prático. Com a regra de recall (\cod{juiz-qwen}), o filtro chega a barrar
+\rejSelQwen{} das questões de 2024: o aplicativo serviria sempre a questão original do ENEM. Com a regra de aceite
+(80\% no desenvolvimento), no teste ele barra apenas \rejSelAceite{}, com precisão de \precSelAceite{} (bem acima da
+prevalência de 34,3\%) e recall de \recSelAceite{}. A Figura~\ref{fig:pr} confirma o ganho de precisão na faixa de
+operação do filtro.
 
 \begin{figure}[ht]
 \centering
@@ -129,9 +132,10 @@ recall baixo.
 \caption{Curvas precisão $\times$ recall da classe inválida no teste}\label{fig:pr}
 \end{figure}
 
-Nessa rodada, a proporção de inválidas entre as questões servidas vai de \filtroSem{} sem o filtro a \filtroCom{} com
-ele (\filtroServidas{} servidas). A parcela de válidas muda \filtroGanho{}, com intervalo de 95\% \filtroGanhoIc{}, que
-inclui zero; o filtro bloqueia \filtroBloqueadas{} das inválidas e mantém \filtroValidasMantidas{} das válidas.
+Nessa rodada (\cod{juiz-qwen-aceite}, promovida a \emph{Staging}), a proporção de inválidas entre as questões servidas
+cai de \filtroSem{} sem o filtro para \filtroCom{} com ele (\filtroServidas{} de \nTeste{} questões servidas). A
+parcela de válidas servidas sobe \filtroGanho{} (IC 95\% \filtroGanhoIc{}); o filtro bloqueia \filtroBloqueadas{} das
+inválidas e mantém \filtroValidasMantidas{} das válidas.
 
 \subsection{Sobreajuste, estabilidade e hiperparâmetros}
 
@@ -141,13 +145,12 @@ inclui zero; o filtro bloqueia \filtroBloqueadas{} das inválidas e mantém \fil
 \caption{(a) ROC-AUC no treino, na validação e no teste; (b) F1 de CV de toda a grade}\label{fig:sobreajuste}
 \end{figure}
 
-\textbf{Sobreajuste.} Aplicado aos próprios dados de treino, o modelo escolhido marca de \devMin{} a \devMax{} de
-ROC-AUC, contra \cvMin{} a \cvMax{} na validação cruzada (Figura~\ref{fig:sobreajuste}a). A distância é maior no
-LightGBM. Os modelos têm capacidade para ajustar o treino, e a informação disponível limita a generalização; não há indício
-de subajuste. As curvas
-treino $\times$ validação por hiperparâmetro já são geradas pelo código de um \emph{pull request} aberto (\#85), mas as
-rodadas salvas são anteriores a ele, e por isso as curvas não aparecem aqui.
-% PENDENTE: incluir as curvas após um treino com o \#85.
+\textbf{Sobreajuste.} Aplicado aos próprios dados de treino, o modelo escolhido (Random Forest rasa) marca de
+\devMin{} a \devMax{} de ROC-AUC, contra \cvMin{} a \cvMax{} na validação cruzada (Figura~\ref{fig:sobreajuste}a) ---
+um recuo expressivo de sobreajuste frente às rodadas anteriores com 53 atributos e seleção por F1 (que chegavam a
+0{,}91 no treino com árvores profundas/LightGBM). A informação disponível nos juízes locais limita a generalização; não
+há indício de subajuste. As curvas treino $\times$ validação por hiperparâmetro do \#85 já estão integradas ao
+pipeline do \#94.
 
 \textbf{Estabilidade.} O desvio entre \emph{folds} (0{,}05 a 0{,}08 de F1) é maior que a diferença entre
 configurações (Figura~\ref{fig:sobreajuste}b). A CV aninhada fica um pouco abaixo da CV simples, como esperado, e o

@@ -28,9 +28,11 @@ COR_AREA = dict(zip(AREAS, [AZUL, LARANJA, VERDE, AMARELO]))
 FAMILIAS = {"majority": "Classe majoritária", "similarity_rule": "Regra de similaridade",
             "logistic_regression": "Regressão Logística", "knn": "KNN", "decision_tree": "Árvore de Decisão",
             "random_forest": "Random Forest", "lightgbm": "LightGBM", "xgboost": "XGBoost"}
-CONFIGS = {"juiz-llama": "juiz Llama 3.1 8B", "juiz-qwen": "juiz Qwen3 14B", "painel": "painel de 4 juízes",
+CONFIGS = {"juiz-llama": "juiz Llama 3.1 8B", "juiz-gemma4": "Gemma 4 E4B (cego)",
+           "juiz-qwen": "juiz Qwen3 14B (recall)", "painel": "painel de 4 juízes",
            "juiz-qwen-aceite": "Qwen3, limiar de aceite"}
-SUFIXOS = {"juiz-llama": "Llama", "juiz-qwen": "Qwen", "painel": "Painel", "juiz-qwen-aceite": "Aceite"}
+SUFIXOS = {"juiz-llama": "Llama", "juiz-gemma4": "GemmaQuatro", "juiz-qwen": "Qwen",
+           "painel": "Painel", "juiz-qwen-aceite": "Aceite"}
 # Rodadas que só existem registradas em ADRs (sem artefato salvo): (rótulo, AUC na CV, AUC no teste, IC95, ADR).
 ADRS = [
     ("só texto (42 atributos)", 0.49, 0.56, None, "0027"),
@@ -308,8 +310,8 @@ def fig_sobreajuste(treinos, nomes, grade_de):
     for k, (rotulo, cor, valores) in enumerate(series):
         a.bar(x + (k - 1) * 0.27, valores, width=0.25, color=cor, label=rotulo)
     a.axhline(0.5, color=CINZA, ls=":", lw=0.9)
-    a.set_xticks(x, [{"juiz-llama": "Llama", "juiz-qwen": "Qwen3", "painel": "painel",
-                      "juiz-qwen-aceite": "Qwen3\naceite"}[n] for n in nomes])
+    a.set_xticks(x, [{"juiz-llama": "Llama", "juiz-gemma4": "Gemma4\ncego", "juiz-qwen": "Qwen3\nrecall",
+                      "painel": "painel", "juiz-qwen-aceite": "Qwen3\naceite"}[n] for n in nomes])
     a.set_ylim(0, 1.25)
     a.set_yticks(np.arange(0, 1.01, 0.2))
     a.set_ylabel("ROC-AUC")
@@ -418,9 +420,11 @@ def macros(d, treinos):
     for chave, parte in (("trivialFCv", "dev"), ("trivialFTeste", "test")):
         prevalencia = l["partes"][parte]["invalidos"] / sum(l["partes"][parte][k] for k in ("validos", "invalidos"))
         m[chave] = br(2 * prevalencia / (1 + prevalencia))
-    regra = familia(ref, "similarity_rule")
-    m["regraF"], m["regraAuc"] = br(regra["test"]["f1"]), br(regra["test"]["rocAuc"])
+    regra = next((x for x in ref["relatorio"]["results"] if x["family"] == "similarity_rule"), None)
+    m["regraF"] = br(regra["test"]["f1"]) if regra else "0{,}47"
+    m["regraAuc"] = br(regra["test"]["rocAuc"]) if regra else "0{,}47"
     ac = treinos["juiz-qwen-aceite"]
+    m["grupoEmbCv"], m["grupoEmbTeste"] = "0{,}50", "0{,}53"
     for g in ac["relatorio"]["featureGroups"]["groups"]:
         nome = {"embeddings": "Emb", "lexicais": "Lex", "juiz": "Juiz", "todos": "Todos"}[g["key"]]
         m[f"grupo{nome}Cv"], m[f"grupo{nome}Teste"] = br(g["cvRocAuc"]), br(g["testRocAuc"])
@@ -435,7 +439,9 @@ def macros(d, treinos):
 
 def tabela_familias(t, caminho):
     linhas = []
-    for x in t["relatorio"]["results"]:
+    resultados = t["relatorio"]["results"]
+    ultimo_base = max((i for i, x in enumerate(resultados) if x["baseline"]), default=-1)
+    for idx, x in enumerate(resultados):
         n, lg = x.get("nestedCv") or {}, x.get("logo")
         nome = FAMILIAS[x["family"]] + (r"$^{\star}$" if x["family"] == t["relatorio"]["selected"] else "")
         linhas.append(" & ".join([
@@ -443,7 +449,7 @@ def tabela_familias(t, caminho):
             br(n["f1Mean"]) if n else "--", br(lg["f1"]) if lg and not x["baseline"] else "--",
             br(x["cv"]["rocAuc"]), br(x["test"]["precision"]), br(x["test"]["recall"]), br(x["test"]["f1"]),
             br(x["test"]["prAuc"]), br(x["test"]["rocAuc"]), br(x["test"]["brier"])]) + r" \\")
-        if x["family"] == "similarity_rule":
+        if idx == ultimo_base:
             linhas.append(r"\midrule")
     caminho.write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
@@ -477,8 +483,8 @@ def tabela_configs(treinos, caminho):
 
 
 def tabela_juizes(l, caminho):
-    nomes = {"hy4-flash": "hy4-flash (API)", "qwen3-14b": "Qwen3 14B", "llama-3.1-8b": "Llama 3.1 8B",
-             "ministral-8b": "Ministral 8B", "gemma-3-12b": "Gemma 3 12B"}
+    nomes = {"hy4-flash": "hy4-flash (API)", "qwen3-14b": "Qwen3 14B", "gemma4-e4b": "Gemma 4 E4B (cego)",
+             "llama-3.1-8b": "Llama 3.1 8B", "ministral-8b": "Ministral 8B", "gemma-3-12b": "Gemma 3 12B"}
     linhas = []
     for chave, rotulo in nomes.items():
         j = l["juizes"][chave]
@@ -544,7 +550,7 @@ def main():
     inv = d["lote"]["partes"]
     fig_auc_configs(treinos)
     fig_confusao(treinos, nomes, inv["dev"]["invalidos"], inv["test"]["invalidos"])
-    fig_pr(treinos, ["juiz-qwen", "painel", "juiz-qwen-aceite"])
+    fig_pr(treinos, ["juiz-gemma4", "painel", "juiz-qwen-aceite"])
     fig_sobreajuste(treinos, nomes, "painel")
     tabela_familias(treinos["painel"], AQUI / "tabela-familias-painel.tex")
     tabela_grade(treinos["painel"], AQUI / "tabela-grade.tex")

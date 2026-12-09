@@ -279,8 +279,11 @@ resposta no texto e área). Três grupos opcionais foram estudados:
 \item \textbf{solucionador} (5): um modelo de linguagem (MiniMax M4) resolve o item sem ver o gabarito, e os atributos
   dizem se ele concorda com a chave e quantas alternativas considera corretas;
 \item \textbf{juízes} (11 por juiz): vereditos guardados de um modelo que aplica a rubrica ao item (critérios, nota,
-  alternativas corretas). Foram usados Qwen3 14B, Llama 3.1 8B, Ministral 8B e Gemma 3 12B; o ``painel'' concatena os
-  quatro. Os vereditos foram produzidos por API (OpenRouter); no aplicativo, o juiz rodaria localmente.
+  alternativas corretas). Foram usados Qwen3 14B, Llama 3.1 8B, Ministral 8B e Gemma 3 12B (por API OpenRouter; o
+  ``painel'' concatena os quatro) e o Gemma 4 E4B (6,6~GB, rodando localmente via Ollama com raciocínio ligado em modo
+  cego, sem receber o gabarito marcado pelo gerador). Quando o juiz está ativo, o pipeline reduz os \nAtributos{}
+  atributos base para os 6 com sinal real já compatíveis com o aplicativo em Go (área e três medidas de cópia do
+  texto-base), totalizando 17 atributos por juiz para evitar diluir o sinal em 36 colunas ruidosas.
 \end{itemize}
 
 \subsection{Modelos e baselines}
@@ -309,9 +312,10 @@ KNN, Árvore e Random Forest, e, com poucas centenas de exemplos, uma rede neura
   $k \in \{3, 5, 9, 15\}$; Árvore com profundidade $\{2,3,4,6\}$ e folha mínima 5; Random Forest com $\{50, 200\}$
   árvores e profundidade $\{3,6\}$; LightGBM e XGBoost com $\{100,300\}$ árvores, profundidade $\{2,3\}$ e taxa 0{,}05.
   As grades são pequenas de propósito: com poucos dados, uma busca maior só escolheria ruído.
-\item \textbf{Seleção e limiar:} vence a configuração com maior F1 médio na CV; o limiar é o de melhor F1 fora do
-  \emph{fold} entre os que mantêm recall $\geq 0{,}80$. Como o limiar é escolhido nas mesmas previsões que a CV resume,
-  o F1 de CV é ligeiramente otimista.
+\item \textbf{Seleção e limiar:} vence a configuração com menor \emph{Brier score} fora do \emph{fold} na CV
+  (regra própria que combina discriminação e calibração, evitando escolher árvores ou KNN mal calibrados com poucos
+  exemplos), com desempate por ROC-AUC e PR-AUC. O limiar padrão aceita 80\% dos itens do desenvolvimento fora do
+  \emph{fold} (regra \cod{aceite}); mantemos uma rodada comparativa com a regra anterior de recall $\geq 0{,}80$.
 \item \textbf{Incerteza:} \emph{bootstrap}~\cite{efron1993} sobre as questões base do teste. O pipeline dá o intervalo
   de F1, precisão, recall e PR-AUC; o do ROC-AUC do modelo escolhido e o da diferença pareada para o prior foram
   calculados para este relatório a partir do modelo salvo. As sementes são fixas.
@@ -470,12 +474,13 @@ de paridade.
 
 \subsection{Estado dos \emph{pull requests}}\label{sec:estado}
 
-Na data deste relatório (8 de dezembro de 2026), estão abertos os \emph{pull requests} dos rótulos revisados (\#76 e
-\#77), do juiz como atributo (\#94), dos diagnósticos de treino (\#85), da recuperação no dashboard (\#88), do
-Compose no Windows (\#81), da EDA e documentação (\#83), do piloto do segundo avaliador (\#74), em rascunho os de
-métricas da API (\#90) e da proposta (\#92) e o do modelo socrático (\#37). As rodadas salvas usadas na
-Seção~\ref{sec:resultados} foram feitas com o código do \#94; a de limiar de aceite inclui alterações que, na data,
-ainda não tinham sido publicadas.
+Na data deste relatório (9 de dezembro de 2026), estão abertos os \emph{pull requests} dos rótulos revisados (\#76 e
+\#77), do juiz como atributo (\#94, já com base enxuta de 17 atributos, seleção por Brier e vereditos locais do
+Gemma 4 E4B), dos diagnósticos de treino (\#85), da recuperação no dashboard (\#88), do Compose no Windows (\#81), da
+EDA e documentação (\#83), do piloto do segundo avaliador (\#74), em rascunho os de métricas da API (\#90) e da
+proposta (\#92) e o do modelo socrático (\#37). No repositório do aplicativo, o PR \#226 integra os juízes locais
+(incluindo \cod{gemma4:e4b} em modo cego, com descarregamento sequencial de memória entre gerador e juiz). As rodadas
+salvas da Seção~\ref{sec:resultados} foram produzidas com o código atual do \#94.
 
 \section{Limitações e ameaças à validade}
 
@@ -517,11 +522,11 @@ e o mesmo modelo quantizado no computador do estudante pode responder diferente.
 \input{conclusao}
 
 Os próximos passos, em ordem de valor, são: (1) rótulos de duas pessoas, com uma rodada de calibração da rubrica até
-kappa $\geq 0{,}60$, e um teste maior; (2) testar o modelo linear com poucos atributos (área e juiz) em um teste
-novo, e medir juízes de 3 a 4 bilhões de parâmetros, rodando localmente, pareados
-com um gerador de outra família; (3) usar a habilidade da matriz de cada questão base como informação para o juiz;
-(4) corrigir a regra de promoção; (5) concluir o julgamento humano do RAG e a nota cega do
-tutor.
+kappa $\geq 0{,}60$, e um teste maior; (2) explicitar no prompt cego do juiz local os critérios concretos do guia do
+Inep (distratores plausíveis sem dupla interpretação, paralelismo sintático e fidelidade à habilidade da matriz), com
+exemplos \emph{few-shot} de falhas sutis para reduzir a leniência de modelos pequenos como o Gemma 4 E4B; (3) usar a
+habilidade da matriz de cada questão base como informação para o juiz; (4) confirmar o ganho da base enxuta e do modelo
+linear em um conjunto de teste novo e independente; (5) concluir o julgamento humano do RAG e a nota cega do tutor.
 
 \section*{Uso de inteligência artificial}
 
