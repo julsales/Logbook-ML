@@ -564,21 +564,34 @@ class PipelineTest(unittest.TestCase):
 
 
 class RegistroTest(unittest.TestCase):
-    def registrar(self, registro, sha="abc", regra=(True, "passou"), atributos=None):
+    def registrar(self, registro, sha="abc", regra=(True, "passou"), regra_prod=(False, "silver"), atributos=None):
         ctx = {"estado": {"mlflow": {"runId": "r" * 32}, "treino": {"modeloSha256": sha},
                           "atributos": atributos or {}}}
         with mock.patch.object(run, "abrir_registro", return_value=(registro, registro)), \
                 mock.patch.object(run, "regra_de_staging", return_value=regra), \
+                mock.patch.object(run, "regra_de_production", return_value=regra_prod), \
                 contextlib.redirect_stdout(io.StringIO()):
             return run.passo_registro(ctx), ctx
 
     def test_modelo_novo_vira_versao_nova_marcada_com_o_sha(self):
         registro = FalsoRegistro([FalsaVersao(1, tags={"modelo_sha256": "outro"}, current_stage="Production")])
-        resultado, ctx = self.registrar(registro)
+        resultado, ctx = self.registrar(registro, regra_prod=(True, "ok"))
         self.assertEqual(len(registro.versoes), 2)
         self.assertEqual(registro.versoes[1].tags["modelo_sha256"], "abc")
         self.assertEqual((resultado["versao"], resultado["estagio"], resultado["reutilizada"]), ("2", "Staging", False))
         self.assertEqual(ctx["estado"]["registro"], resultado)
+
+    def test_sem_production_ainda_primeira_versao_valida_vai_para_production(self):
+        registro = FalsoRegistro()
+        resultado, _ = self.registrar(registro, regra=(True, "ok"), regra_prod=(True, "ok"))
+        self.assertEqual((resultado["versao"], resultado["estagio"], resultado["reutilizada"]),
+                         ("1", "Production", False))
+
+    def test_sem_production_mas_falha_regra_de_production_fica_em_staging(self):
+        registro = FalsoRegistro()
+        resultado, _ = self.registrar(registro, regra=(True, "ok"), regra_prod=(False, "silver"))
+        self.assertEqual((resultado["versao"], resultado["estagio"], resultado["reutilizada"]),
+                         ("1", "Staging", False))
 
     def test_o_mesmo_modelo_reusa_a_versao_e_mantem_o_estagio(self):
         registro = FalsoRegistro([FalsaVersao(1, tags={"modelo_sha256": "abc"}, current_stage="Production"),

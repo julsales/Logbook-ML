@@ -494,6 +494,21 @@ def regra_de_staging(client, run_id):
     return registry.rule("enem", "Staging", registry.run_metrics(client, "enem", run_id))
 
 
+def regra_de_production(client, run_id):
+    """(passa, motivo) da regra de Production do ENEM (só rótulos humanos; ADR 0015)."""
+    import registry
+
+    tags = client.get_run(run_id).data.tags
+    if registry.silver_bloqueia(tags, "Production"):
+        return False, "rótulos silver não entram em Production (ADR 0015)"
+    return registry.rule("enem", "Production", registry.run_metrics(client, "enem", run_id))
+
+
+def tem_production(client, nome):
+    """True se já existe alguma versão em Production no Model Registry."""
+    return any(v.current_stage == "Production" for v in client.search_model_versions(f"name='{nome}'"))
+
+
 def versao_com_o_modelo(client, nome, sha):
     """A versão do Registry que já guarda este mesmo validity-model.json, ou None."""
     for v in client.search_model_versions(f"name='{nome}'"):
@@ -534,12 +549,26 @@ def passo_registro(ctx):
         ok, motivo = regra_de_staging(client, run_id)
     estagio = "None"
     if ok:
-        client.transition_model_version_stage(ENEM_MODEL, versao.version, "Staging")
-        client.set_model_version_tag(ENEM_MODEL, versao.version, "regra_de_promocao", motivo)
-        estagio = "Staging"
+        if not tem_production(client, ENEM_MODEL):
+            ok_prod, motivo_prod = regra_de_production(client, run_id)
+            if ok_prod:
+                client.transition_model_version_stage(ENEM_MODEL, versao.version, "Production")
+                client.set_model_version_tag(ENEM_MODEL, versao.version, "regra_de_promocao", motivo_prod)
+                estagio, motivo = "Production", motivo_prod
+            else:
+                client.transition_model_version_stage(ENEM_MODEL, versao.version, "Staging")
+                client.set_model_version_tag(ENEM_MODEL, versao.version, "regra_de_promocao", motivo)
+                estagio = "Staging"
+        else:
+            client.transition_model_version_stage(ENEM_MODEL, versao.version, "Staging")
+            client.set_model_version_tag(ENEM_MODEL, versao.version, "regra_de_promocao", motivo)
+            estagio = "Staging"
     print(f"  {ENEM_MODEL} versão {versao.version}: {estagio if ok else 'sem estágio (' + motivo + ')'}")
-    print("  Production é decisão de uma pessoa: python3 src/mlflow/registry.py promover enem "
-          f"{versao.version} Production")
+    if estagio == "Production":
+        print("  nenhuma versão estava em Production: primeira versão válida promovida automaticamente")
+    else:
+        print("  Production é decisão de uma pessoa: python3 src/mlflow/registry.py promover enem "
+              f"{versao.version} Production")
     ctx["estado"]["registro"] = {"versao": versao.version, "estagio": estagio, "regra": motivo, "reutilizada": False}
     return ctx["estado"]["registro"]
 
