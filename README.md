@@ -56,7 +56,15 @@ docker compose up --build            # o padrão: treina e sobe tudo
 docker compose up --build no-training     # sobe dashboard, MLflow, API e Airflow SEM treinar, com a última execução
 ```
 
-São só comandos do Docker Compose, então valem igual no Windows (PowerShell), no macOS e no Linux. O `no-training` não puxa o pipeline. A variável também funciona: `TREINAR=0 docker compose up --build` sobe tudo e o pipeline só avisa que pulou o treino (ou ponha `TREINAR=0` no `.env`). O padrão continua sendo treinar (`TREINAR=1`). Com `TREINAR=0` nada em `data/` é trocado. Se ainda não houve nenhuma execução completa, os serviços sobem vazios. A DAG do Airflow e `python3 src/pipeline/run.py --passo X` não leem essa variável.
+São só comandos do Docker Compose, no macOS, no Linux e no Windows. No Windows há um passo antes, uma vez só (veja abaixo). O `no-training` não puxa o pipeline. A variável também funciona: `TREINAR=0 docker compose up --build` sobe tudo e o pipeline só avisa que pulou o treino (ou ponha `TREINAR=0` no `.env`). O padrão continua sendo treinar (`TREINAR=1`). Com `TREINAR=0` nada em `data/` é trocado. Se ainda não houve nenhuma execução completa, os serviços sobem vazios. A DAG do Airflow e `python3 src/pipeline/run.py --passo X` não leem essa variável.
+
+**Windows (PowerShell ou cmd).** O repositório é montado nos contêineres no mesmo caminho que tem na sua máquina, e um caminho `C:\...` não existe dentro de um contêiner Linux. Antes do primeiro `docker compose`, crie o arquivo `.env` na raiz do repositório com um caminho fixo:
+
+```powershell
+Add-Content .env "LOGBOOK_ML_CONTAINER_DIR=/work"
+```
+
+No Linux, no macOS e no WSL não defina essa variável. Um `mlruns/` criado com um caminho não serve com o outro, porque o MLflow grava o caminho dos artefatos no banco.
 
 **Trocar os dados.** Troque o que está em [`data/input/`](data/input/README.md) (uma pasta por lote, com `labelled.jsonl` e `base-questions.jsonl`) ou aponte outra pasta com `INPUT_DIR=data/meus-lotes docker compose up --build`, e rode o mesmo comando. Os atributos de embedding são calculados uma vez, quando o lote é criado, e ficam no `features.jsonl` do lote; o treino só os lê, então um lote que já os tem nunca chama o Ollama. Só itens sem eles precisam dele (veja abaixo). O pipeline para com uma mensagem se os rótulos misturarem silver e humanos.
 
