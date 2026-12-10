@@ -755,6 +755,27 @@ else:  # streamlit antigo: sem atualização automática, só o botão "Recarreg
     render_status = render_status_body
 
 
+def render_monitoramento() -> None:
+    st.markdown("#### Funcionamento da API")
+    if not servicos.api_url():
+        empty("API_URL não configurada (docker compose up --build configura sozinho)")
+        return
+    dados, erro = servicos.buscar_json(servicos.api_url() + "/metrics")
+    if erro:
+        empty(f"a API não respondeu ({erro})")
+        return
+    r = servicos.resumo_monitoramento(dados)
+    minutos = r["noArSegundos"] // 60
+    st.markdown(stat_html([
+        ("Requisições de inferência", str(r["requisicoes"]), f"/predict e /best-of-n, em {minutos} min no ar"),
+        ("Erros", "—" if r["taxaErro"] is None else f"{r['taxaErro']:.0%}", f"{r['erros']} com status 400 ou maior"),
+        ("Latência p95", "—" if r["p95"] is None else f"{r['p95']:g} ms", "da rota de inferência mais lenta"),
+    ]), unsafe_allow_html=True)
+    if r["rotas"]:
+        st.dataframe(pd.DataFrame(r["rotas"]), hide_index=True, use_container_width=True)
+    explicar("monitoramento_api")
+
+
 def tab_producao() -> None:
     pergunta("O que está rodando agora?", "aba_producao")
     render_status()
@@ -790,6 +811,7 @@ def tab_producao() -> None:
         col.markdown(stat_html([(nome, "● no ar" if ok else "○ fora do ar", detalhe if not ok else url)]),
                      unsafe_allow_html=True)
     explicar("api", "mlflow")
+    render_monitoramento()
     st.markdown("#### Inferências da API")
     nota = metrics.inference_note(R["pipeline"])
     if nota:
@@ -874,18 +896,19 @@ def tab_rag() -> None:
     pergunta("A busca nas anotações do aluno acha o trecho certo?", "aba_rag")
     rep = R["rag"]
     if not rep:
-        empty("rag-report.json (rag-score)")
+        empty("rag-report.json (src/rag/relatorio.py)")
         metric_table("RAG")
         return
     parts = [("ENEM (40)", rep.get("enem") or {}), ("chat (20)", rep.get("general_chat") or {})]
     c1, c2, c3 = st.columns(3)
     for col, key, title, goal, pct in ((c1, "hit_at_8", "Hit@8", 0.8, True), (c2, "mrr", "MRR", 0.5, False)):
         with col:
+            labels = [("pendente" if key not in p else f"{p[key]:.0%}" if pct else f"{p[key]:.2f}")
+                      for _, p in parts]
             fig = go.Figure(go.Bar(x=[n for n, _ in parts], y=[p.get(key, 0) for _, p in parts],
-                                   marker_color=[CAT[0], CAT[1]],
-                                   text=[f"{p.get(key, 0):.0%}" if pct else f"{p.get(key, 0):.2f}" for _, p in parts],
+                                   marker_color=[CAT[0], CAT[1]], text=labels,
                                    textposition="outside", textfont_color=INK,
-                                   hovertemplate="%{x}: %{y:.2f}<extra></extra>"))
+                                   hovertemplate="%{x}: %{text}<extra></extra>"))
             target(fig, goal, f"meta {goal:.0%}" if pct else f"meta {goal:.2f}".replace(".", ","))
             fig = fig_base(fig, title, pct=pct)
             fig.update_yaxes(range=[0, 1.1])
@@ -903,7 +926,11 @@ def tab_rag() -> None:
             fig.update_yaxes(range=[0, 1.1])
             show(fig)
         else:
-            empty("planilhas humanas do RAG")
+            st.markdown("<div class='lb-empty'>○ Julgamento humano das respostas pendente: fidelidade, precisão das "
+                        "citações e relevância, por duas pessoas.</div>", unsafe_allow_html=True)
+    origem = metrics.ORIGEM_RAG.get(rep.get("relevance_basis"))
+    if origem:
+        st.caption(f"Busca medida com {origem}: o item certo é aquele de onde a consulta saiu.")
     explicar("hit_at_8", "mrr", "julgamento_rag")
     metric_table("RAG")
 

@@ -35,9 +35,9 @@ The app ships no ML dataset and never downloads one. Each front reaches the app 
 
 | Component | Metric | Criterion |
 | --- | --- | --- |
-| RAG | Hit@8 and MRR over 40 submodel queries and 20 chat questions | Hit@8 ≥ 0.80, MRR ≥ 0.50 |
+| RAG | Hit@8 and MRR over 40 submodel queries and 20 chat questions, each generated from the item that answers it (automatic) | Hit@8 ≥ 0.80, MRR ≥ 0.50 |
 | RAG | Faithfulness of chat answers to retrieved chunks (human judged) | ≥ 0.80 of 20 answers |
-| RAG | Citation precision | ≥ 0.80 |
+| RAG | Citation precision (human judged) | ≥ 0.80 |
 | RAG | Answer relevance 1–5, two raters | mean ≥ 4 |
 | Generation | Valid derived-question rate per model | compared between models |
 | Generation | Valid format (command, five alternatives A–E, one key) | ≥ 95% of generations |
@@ -55,7 +55,9 @@ The app ships no ML dataset and never downloads one. Each front reaches the app 
 | Socratic | Plausibility: SocraticChat questions that work as tutor questions, 100 sampled | ≥ 60% |
 | Local execution | Time to generate three derived questions / tutor reply on minimum hardware | ≤ 30 s / ≤ 10 s (initial targets) |
 
-LLM-as-judge is not used for RAG metrics; human judgement replaces it.
+LLM-as-judge is not used for RAG metrics. Faithfulness, citation precision and answer relevance are judged by two humans and stay pending until their sheets are filled in.
+
+Hit@8 and MRR need no judge: a local model writes each query from one corpus item (10 ENEM questions per area, 20 note chunks), and that item is the relevant one ([ADR 0063 in the Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0063-rag-retrieval-is-measured-with-queries-derived-from-their-source.md)). The queries are synthetic and the result is a proxy for how students ask: wording close to the source can raise it, and counting only the source as relevant can lower it. While there is no notes corpus for the chat, the ENEM retriever is measured alone and the chat stays pending.
 
 ## Functional requirements
 
@@ -68,7 +70,7 @@ LLM-as-judge is not used for RAG metrics; human judgement replaces it.
 | RF05 | Feed the quiz with multiple-choice derived questions, decoupled from flashcards | MUST | quiz works with ENEM questions |
 | RF06 | Serve the best of N candidates and fall back to the original ENEM question when none passes | MUST (cut) | Best-of-N before quiz and flashcards; never serve a rejected candidate |
 | RF07 | Turn approved questions into FSRS-reviewed flashcards | MUST | review history per area |
-| RF08 | Evaluate RAG with the metrics above | MUST | retrieval, faithfulness, citation, relevance report |
+| RF08 | Evaluate RAG with the metrics above | MUST | retrieval report (automatic); faithfulness, citation and relevance report (two humans) |
 | RF09 | Prepare SocraticChat and fine-tune the Socratic model | MUST | plausibility passed; model in Ollama |
 | RF10 | Evaluate the Socratic model against the current instruction | MUST | report over 60 scenarios |
 | RF11 | Use the fine-tuned model in Socratic mode | MUST (cut) | Socratic mode uses the downloaded model when installed and falls back to the current instruction without it |

@@ -635,6 +635,15 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                    "o modelo exportado. Cada resposta fica gravada.",
         "como_ler": "\"no ar\" quer dizer que ela respondeu à checagem de saúde agora.",
     },
+    "monitoramento_api": {
+        "titulo": "Funcionamento da API",
+        "o_que_e": "Quantas chamadas a API de inferência recebeu, quantas deram erro e quanto tempo levaram, "
+                   "contadas desde que ela subiu (GET /metrics). Os cartões olham só as rotas de inferência; a "
+                   "tabela mostra todas. Reiniciar a API zera os números.",
+        "como_ler": "Erro é resposta com status 400 ou maior: 422 é pedido com atributos errados, 503 é API sem "
+                    "modelo, 500 é falha do código. p50 é o tempo típico e p95 é o tempo que só 5% das chamadas "
+                    "passam. Um p95 muito acima do p50 indica chamadas lentas de vez em quando.",
+    },
     "inferencia": {
         "titulo": "Inferência",
         "o_que_e": "Usar o modelo já treinado para dar o veredito de uma questão nova. Cada inferência aqui é uma "
@@ -687,7 +696,9 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     "hit_at_8": {
         "titulo": "Hit@8",
-        "o_que_e": "A parte das buscas em que o trecho certo das anotações aparece entre os 8 primeiros resultados.",
+        "o_que_e": "A parte das buscas em que o item certo (a questão do ENEM ou o trecho das anotações) aparece "
+                   "entre os 8 primeiros resultados. Nas consultas geradas a partir da fonte, o certo é o item de "
+                   "onde a consulta saiu.",
         "como_ler": "Maior é melhor; a meta é 80%.",
     },
     "mrr": {

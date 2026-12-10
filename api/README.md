@@ -8,6 +8,7 @@ Serve o classificador `questao_valida` (modelo ENEM) do Model Registry, estágio
 | `POST /best-of-n` | Recebe `{"baseId": "...", "candidates": [{"itemId": "...", "features": [...]}, ...]}` (as N candidatas da mesma questão-base) e devolve a pontuação de cada uma, `chosenIndex` (a de menor `pInvalid`, se passa do limiar) e `fallbackToOriginal` (verdadeiro quando nenhuma passa: o app serve a questão original do ENEM, [ADR 0016](../docs/decisions/0016-the-app-serves-the-best-of-n-candidates-with-a-fallback-to-the-original-question.md)). |
 | `GET /predictions?limit=50&offset=0` | Lista as inferências gravadas, as mais recentes primeiro. |
 | `GET /health` | Estado do modelo e quantas inferências há. |
+| `GET /metrics` | Requisições, erros (status 400 ou maior) e latência p50, p95 e máxima por rota desde que a API subiu. Fica em memória, então zera quando ela reinicia, e não conta `/health` nem o próprio `/metrics`. É JSON, não o formato do Prometheus. |
 
 Os oito atributos (`FEATURE_NAMES` em `src/mlflow/models.py`) saem do `classify-features` do Logbook, que usa embeddings do Ollama; esta API só aplica o classificador. Um modelo treinado com rótulos *silver* devolve `labelSource: "silver"` (veja o ADR 0014): serve para testar, não é resultado.
 

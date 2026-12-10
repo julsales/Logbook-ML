@@ -4,6 +4,7 @@
   POST /best-of-n     N candidatas de uma questão-base -> a de menor P(inválida), ou a questão original (ADR 0016)
   GET  /predictions   as inferências gravadas (mais recentes primeiro)
   GET  /health        modelo carregado (origem, versão, atributos que ele lê) e quantas inferências há
+  GET  /metrics       requisições, erros e latência por rota desde que a API subiu
   POST /reload        lê de novo o modelo do Registry (depois de um treino) e diz qual é e que atributos ele lê
 
 Os oito atributos de embedding (FEATURE_NAMES) vêm do `classify-features` do Logbook (embeddings
@@ -15,12 +16,16 @@ API calcula os lexicais. A conta do classificador é a mesma do app em Go.
 """
 
 import os
+import time
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from service import FEATURE_NAMES, REPO, Predictor, Store
+from service import FEATURE_NAMES, REPO, Monitor, Predictor, Store
+
+# Fora das contagens: o healthcheck do Compose e quem lê o próprio monitoramento.
+NAO_CONTAR = {"/health", "/metrics", "/docs", "/openapi.json", "/favicon.ico"}
 
 
 class PredictIn(BaseModel):
@@ -58,6 +63,22 @@ class BestOfNOut(BaseModel):
 def create_app(predictor=None, store=None):
     app = FastAPI(title="Logbook-ML: inferência do modelo ENEM", version="1.0")
     state = {"predictor": predictor, "store": store}
+    monitor = Monitor()
+
+    @app.middleware("http")
+    async def medir(request: Request, call_next):
+        if request.url.path in NAO_CONTAR:
+            return await call_next(request)
+        inicio = time.perf_counter()
+        status = 500  # se a rota estourar, a exceção sobe e a chamada conta como 500
+        try:
+            resposta = await call_next(request)
+            status = resposta.status_code
+            return resposta
+        finally:
+            # o molde da rota, não o caminho pedido: endereços inventados caem todos numa linha só
+            rota = getattr(request.scope.get("route"), "path", "(rota desconhecida)")
+            monitor.record(rota, status, (time.perf_counter() - inicio) * 1000)
 
     def get_predictor():
         if state["predictor"] is None:
@@ -79,6 +100,10 @@ def create_app(predictor=None, store=None):
                 "modelSource": p.source if p else None, "modelVersion": p.version if p else None,
                 "featureNames": p.feature_names if p else None,
                 "predictions": get_store().count()}
+
+    @app.get("/metrics")
+    def metrics():
+        return monitor.snapshot()
 
     @app.post("/reload")
     def reload():

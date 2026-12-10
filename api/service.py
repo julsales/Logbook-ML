@@ -4,14 +4,18 @@ Predictor: o classificador `questao_valida` do Model Registry (estágio Producti
 ou, sem registry, um validity-model.json local. A conta é a de src/mlflow/models.py,
 a mesma que o app faz em Go.
 Store: as inferências gravadas num SQLite (GET /predictions).
+Monitor: requisições, erros e latência desde que a API subiu (GET /metrics).
 """
 
 import contextlib
 import json
+import math
 import os
 import sqlite3
 import sys
 import threading
+import time
+from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -168,3 +172,36 @@ class Store:
         return [{"id": i, "createdAt": t, "itemId": item, "features": json.loads(f), "pInvalid": p,
                  "invalid": bool(inv), "modelSource": src, "modelVersion": ver, "labelSource": ls}
                 for i, t, item, f, p, inv, src, ver, ls in linhas]
+
+
+class Monitor:
+    """Contagens por rota, em memória: zeram quando a API reinicia. A latência usa as últimas `janela` chamadas."""
+
+    def __init__(self, janela=1000):
+        self.janela = janela
+        self.lock = threading.Lock()
+        self.inicio = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        self._relogio = time.monotonic()
+        self._rotas = {}
+
+    def record(self, rota, status, ms):
+        with self.lock:
+            r = self._rotas.setdefault(rota, {"status": {}, "ms": deque(maxlen=self.janela)})
+            r["status"][str(status)] = r["status"].get(str(status), 0) + 1
+            r["ms"].append(float(ms))
+
+    def snapshot(self):
+        with self.lock:
+            rotas = [(rota, dict(r["status"]), sorted(r["ms"])) for rota, r in sorted(self._rotas.items())]
+        linhas = [{"route": rota, "requests": sum(status.values()),
+                   "errors": sum(n for codigo, n in status.items() if int(codigo) >= 400), "byStatus": status,
+                   "latencyMs": {"p50": _percentil(ms, 50), "p95": _percentil(ms, 95), "max": round(ms[-1], 1)}}
+                  for rota, status, ms in rotas]
+        return {"startedAt": self.inicio, "uptimeSeconds": int(time.monotonic() - self._relogio),
+                "requests": sum(x["requests"] for x in linhas), "errors": sum(x["errors"] for x in linhas),
+                "routes": linhas}
+
+
+def _percentil(ordenados, p):
+    """Percentil pelo posto mais próximo, sobre uma lista já ordenada e não vazia."""
+    return round(ordenados[max(math.ceil(p / 100 * len(ordenados)), 1) - 1], 1)
