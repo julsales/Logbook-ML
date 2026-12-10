@@ -61,6 +61,9 @@ O pipeline trabalha em `data/.work/` e só `publicar` troca os resultados de `da
 | API de inferência | <http://127.0.0.1:8000/docs> | `/predict`, `/best-of-n`, `/predictions`, `/health`, `/metrics`; detalhes em [`api/README.md`](api/README.md) |
 | Airflow | <http://127.0.0.1:8080> | DAGs `treino_enem` e `inferencia_enem`; detalhes em [`dags/README.md`](dags/README.md) |
 
+> [!WARNING]
+> **Uso de CPU/RAM:** `docker compose up --build` é pesado — reconstrói 4 imagens Docker, sobe Airflow, MLflow, API e Dashboard juntos e roda o treino completo com busca em grade (padrão: `data/input-humano` + juiz cego `gemma4-e4b`). Para apenas abrir o dashboard com a última rodada salva sem retreinar, use `docker compose up no-training`.
+
 **Atalhos úteis do Compose:**
 
 ```bash
@@ -75,7 +78,7 @@ docker compose run --rm testes          # testes Python e execução dos noteboo
 Add-Content .env "LOGBOOK_ML_CONTAINER_DIR=/work"
 ```
 
-**Trocar os dados e embeddings:** o padrão lê [`data/input/`](data/input/README.md) (rótulos *silver* para teste do pipeline). Para os rótulos revisados humanos e juiz pareado, use `INPUT_DIR=data/input-humano` e `ATRIBUTOS_JUIZ=qwen3-14b` (veja [`data/input-humano/README.md`](data/input-humano/README.md)). Os lotes versionados já trazem os 8 atributos de embedding em `features.jsonl`, então o Ollama **não sobe por padrão**; para um lote novo sem cache de embeddings:
+**Trocar os dados e embeddings:** no Compose, o padrão lê [`data/input-humano/`](data/input-humano/README.md) com o juiz cego local `ATRIBUTOS_JUIZ=gemma4-e4b` (vereditos pré-computados no lote). Para testar nos lotes *silver* sem juiz, passe `INPUT_DIR=data/input ATRIBUTOS_JUIZ=""`. Os lotes versionados já trazem os 8 atributos de embedding em `features.jsonl`, então o Ollama **não sobe por padrão**; para um lote novo sem cache de embeddings:
 
 ```bash
 docker compose --profile embeddings run --rm ollama-modelo
@@ -105,7 +108,7 @@ Para os passos que rodam no Logbook (`enem-import`, `rag-eval`, `bench`), deixe 
 Compara baselines (classe majoritária, regra de similaridade e prior por área/lote) contra 6 famílias (**Regressão Logística, KNN, Árvore de Decisão, Random Forest, LightGBM e XGBoost**), com busca em grade em k-fold agrupado (5 folds por questão-base), leave-one-group-out no escolhido e teste único em 2024. Exporta `data/validity-model.json`, `data/validity-report.json` e `data/enem-eval.json` (paridade Go ↔ Python conferida por `src/enem/paridade.py`).
 
 ```bash
-INPUT_DIR=data/input-humano ATRIBUTOS_JUIZ=qwen3-14b python3 src/pipeline/run.py
+INPUT_DIR=data/input-humano ATRIBUTOS_JUIZ=gemma4-e4b python3 src/pipeline/run.py
 python3 src/enem/compara_juizes.py data/input-humano/lote-py --saida data/juizes-report.json
 src/enem/avaliar_filtro.sh data    # avaliação com e sem o modelo congelada em data/evals/enem-filtro/
 ```

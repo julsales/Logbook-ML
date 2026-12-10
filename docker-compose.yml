@@ -2,13 +2,16 @@
 #
 #   docker compose up --build
 #
-# Os serviços sobem juntos com o pipeline (dados de data/input/ -> atributos -> treino e busca -> avaliação ->
-# MLflow -> Registry -> publicação):
+# Os serviços sobem juntos com o pipeline (dados de data/input-humano/ + juiz cego gemma4-e4b por padrão ->
+# atributos -> treino e busca -> avaliação -> MLflow -> Registry -> publicação):
 #   Dashboard http://127.0.0.1:8501     MLflow  http://127.0.0.1:5000
 #   API       http://127.0.0.1:8000/docs   Airflow http://127.0.0.1:8080
+# AVISO: `docker compose up --build` é pesado (builda 4 imagens, sobe Airflow + MLflow + API + Dashboard
+# e roda a busca em grade do classificador). Para abrir o dashboard com a última rodada sem retreinar,
+# use `docker compose up no-training` (ou `TREINAR=0 docker compose up`).
 # O dashboard mostra o treino andando (passo atual e log) e continua com os resultados da última execução
-# completa; só troca por os novos quando o pipeline termina com sucesso. Se falhar, nada muda.
-# Dados novos: troque o que está em data/input/ (ou INPUT_DIR=outra/pasta) e rode o mesmo comando.
+# completa; só troca pelos novos quando o pipeline termina com sucesso. Se falhar, nada muda.
+# Dados novos: troque o que está em data/input-humano/ (ou INPUT_DIR=outra/pasta) e rode o mesmo comando.
 # O Ollama não sobe junto: os lotes de data/input/ já trazem os atributos de embedding. Só um lote sem eles precisa
 # do perfil opcional `embeddings` (veja o serviço ollama abaixo).
 #
@@ -79,13 +82,16 @@ services:
       USER: logbook-ml
       GIT_PYTHON_REFRESH: quiet
       OLLAMA_HOST: http://ollama:11434
-      INPUT_DIR: ${INPUT_DIR:-}
-      # ATRIBUTOS_JUIZ=llama-3.1-8b treina com o veredito guardado do juiz local (ADR 0029).
-      ATRIBUTOS_JUIZ: ${ATRIBUTOS_JUIZ:-}
+      INPUT_DIR: ${INPUT_DIR:-data/input-humano}
+      # Juiz local pareado padrão: gemma4-e4b (vereditos pré-computados no lote; ADR 0029). Passe vazio para desligar.
+      ATRIBUTOS_JUIZ: ${ATRIBUTOS_JUIZ-gemma4-e4b}
       # TREINAR=0 (no .env ou na frente do comando) sobe tudo sem treinar, com a última execução.
       TREINAR: ${TREINAR:-1}
       LOGBOOK_API_URL: http://api:8000
-    command: sh -c "python3 src/pipeline/run.py"
+    command:
+      - sh
+      - -c
+      - 'echo "[AVISO] Pipeline pesado: rodando treino + busca em grade + MLflow (INPUT_DIR=$$INPUT_DIR, ATRIBUTOS_JUIZ=$$ATRIBUTOS_JUIZ). Para subir sem retreinar, use: docker compose up no-training" && python3 src/pipeline/run.py'
     depends_on:
       api:
         condition: service_healthy
@@ -150,6 +156,8 @@ services:
       AIRFLOW__CORE__DAGS_FOLDER: ${LOGBOOK_ML_CONTAINER_DIR:-${PWD}}/dags
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       LOGBOOK_ML_REPO: ${LOGBOOK_ML_CONTAINER_DIR:-${PWD}}
+      INPUT_DIR: ${INPUT_DIR:-data/input-humano}
+      ATRIBUTOS_JUIZ: ${ATRIBUTOS_JUIZ-gemma4-e4b}
       LOGBOOK_API_URL: http://api:8000
       OLLAMA_HOST: http://ollama:11434
     # A imagem do Airflow tem entrypoint `airflow`; o shell precisa ser o comando para o mkdir funcionar.

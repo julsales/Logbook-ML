@@ -1,0 +1,205 @@
+{
+  "lote": "lote-py",
+  "devItems": 293,
+  "testItems": 70,
+  "prompt": "80bc54e98576",
+  "baseline": {
+    "cvRocAuc": 0.45450363196125904,
+    "testRocAuc": 0.5679347826086956,
+    "testRocAucIc": [
+      0.43440316061489526,
+      0.7114608163698584
+    ]
+  },
+  "juizes": [
+    {
+      "juiz": "gemma-3-12b",
+      "local": true,
+      "ollama": "gemma3:12b",
+      "comRaciocinio": true,
+      "vereditos": 198,
+      "cvRocAuc": 0.45014527845036323,
+      "testRocAuc": 0.5724637681159419,
+      "testRocAucIc": [
+        0.4361503111883051,
+        0.7218359903137928
+      ],
+      "dev": {
+        "itens": 293,
+        "aceita": 0.40273037542662116,
+        "invalidasSemFiltro": 0.40273037542662116,
+        "invalidasServidas": 0.4067796610169492,
+        "invalidasEntreRejeitadas": 0.4
+      },
+      "teste": {
+        "itens": 70,
+        "aceita": 0.11428571428571428,
+        "invalidasSemFiltro": 0.34285714285714286,
+        "invalidasServidas": 0.375,
+        "invalidasEntreRejeitadas": 0.3387096774193548
+      }
+    },
+    {
+      "juiz": "gemma4-e4b",
+      "local": true,
+      "ollama": "gemma4:e4b",
+      "comRaciocinio": true,
+      "vereditos": 363,
+      "cvRocAuc": 0.5917191283292977,
+      "testRocAuc": 0.6304347826086958,
+      "testRocAucIc": [
+        0.49255443548387096,
+        0.76878125
+      ],
+      "dev": {
+        "itens": 293,
+        "aceita": 0.726962457337884,
+        "invalidasSemFiltro": 0.40273037542662116,
+        "invalidasServidas": 0.3333333333333333,
+        "invalidasEntreRejeitadas": 0.5875
+      },
+      "teste": {
+        "itens": 70,
+        "aceita": 0.8285714285714286,
+        "invalidasSemFiltro": 0.34285714285714286,
+        "invalidasServidas": 0.29310344827586204,
+        "invalidasEntreRejeitadas": 0.5833333333333334
+      }
+    },
+    {
+      "juiz": "hy4-flash",
+      "local": false,
+      "ollama": null,
+      "comRaciocinio": true,
+      "vereditos": 363,
+      "cvRocAuc": 0.7089588377723971,
+      "testRocAuc": 0.7232789855072463,
+      "testRocAucIc": [
+        0.6017782998251748,
+        0.8398211768851302
+      ],
+      "dev": {
+        "itens": 293,
+        "aceita": 0.7610921501706485,
+        "invalidasSemFiltro": 0.40273037542662116,
+        "invalidasServidas": 0.3094170403587444,
+        "invalidasEntreRejeitadas": 0.7
+      },
+      "teste": {
+        "itens": 70,
+        "aceita": 0.7571428571428571,
+        "invalidasSemFiltro": 0.34285714285714286,
+        "invalidasServidas": 0.2641509433962264,
+        "invalidasEntreRejeitadas": 0.5882352941176471
+      }
+    },
+    {
+      "juiz": "llama-3.1-8b",
+      "local": true,
+      "ollama": "llama3.1:8b",
+      "comRaciocinio": true,
+      "vereditos": 361,
+      "cvRocAuc": 0.4827118644067796,
+      "testRocAuc": 0.6961050724637682,
+      "testRocAucIc": [
+        0.5582477542298971,
+        0.8231704233249229
+      ],
+      "dev": {
+        "itens": 293,
+        "aceita": 0.3720136518771331,
+        "invalidasSemFiltro": 0.40273037542662116,
+        "invalidasServidas": 0.3669724770642202,
+        "invalidasEntreRejeitadas": 0.42391304347826086
+      },
+      "teste": {
+        "itens": 70,
+        "aceita": 0.3142857142857143,
+        "invalidasSemFiltro": 0.34285714285714286,
+        "invalidasServidas": 0.2727272727272727,
+        "invalidasEntreRejeitadas": 0.375
+      }
+    },
+    {
+      "juiz": "ministral-8b",
+      "local": true,
+      "ollama": "ministral-3:8b",
+      "comRaciocinio": true,
+      "vereditos": 352,
+      "cvRocAuc": 0.5627845036319612,
+      "testRocAuc": 0.6367753623188405,
+      "testRocAucIc": [
+        0.4914412467061923,
+        0.7714284829721362
+      ],
+      "dev": {
+        "itens": 293,
+        "aceita": 0.3924914675767918,
+        "invalidasSemFiltro": 0.40273037542662116,
+        "invalidasServidas": 0.3739130434782609,
+        "invalidasEntreRejeitadas": 0.42134831460674155
+      },
+      "teste": {
+        "itens": 70,
+        "aceita": 0.32857142857142857,
+        "invalidasSemFiltro": 0.34285714285714286,
+        "invalidasServidas": 0.34782608695652173,
+        "invalidasEntreRejeitadas": 0.3404255319148936
+      }
+    },
+    {
+      "juiz": "qwen3-14b",
+      "local": true,
+      "ollama": "qwen3:14b",
+      "comRaciocinio": true,
+      "vereditos": 363,
+      "cvRocAuc": 0.5656416464891041,
+      "testRocAuc": 0.6838768115942029,
+      "testRocAucIc": [
+        0.5548886363636365,
+        0.8045115197129451
+      ],
+      "dev": {
+        "itens": 293,
+        "aceita": 0.7952218430034129,
+        "invalidasSemFiltro": 0.40273037542662116,
+        "invalidasServidas": 0.351931330472103,
+        "invalidasEntreRejeitadas": 0.6
+      },
+      "teste": {
+        "itens": 70,
+        "aceita": 0.8857142857142857,
+        "invalidasSemFiltro": 0.34285714285714286,
+        "invalidasServidas": 0.2903225806451613,
+        "invalidasEntreRejeitadas": 0.75
+      }
+    },
+    {
+      "juiz": "qwen3-14b-sem-raciocinio",
+      "local": false,
+      "ollama": null,
+      "comRaciocinio": false,
+      "vereditos": 363,
+      "cvRocAuc": 0.49673123486682813,
+      "testRocAuc": 0.478713768115942,
+      "testRocAucIc": [
+        0.3439193181818182,
+        0.6184382428940568
+      ],
+      "dev": {
+        "itens": 293,
+        "aceita": 0.8771331058020477,
+        "invalidasSemFiltro": 0.40273037542662116,
+        "invalidasServidas": 0.3852140077821012,
+        "invalidasEntreRejeitadas": 0.5277777777777778
+      },
+      "teste": {
+        "itens": 70,
+        "aceita": 0.8285714285714286,
+        "invalidasSemFiltro": 0.34285714285714286,
+        "invalidasServidas": 0.3275862068965517,
+        "invalidasEntreRejeitadas": 0.4166666666666667
+      }
+    }
+  ]
+}
