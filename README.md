@@ -26,10 +26,6 @@ Os dois modelos publicados no Hugging Face (o app baixa direto de lá; pesos nã
 | Thiago Costa Queiroz | [@tempzz7](https://github.com/tempzz7) |
 | Vinícius Ventura | [@vinivent](https://github.com/vinivent) |
 
-**Métricas do Projeto 6:** as do Quadro 2 da [proposta revisada](docs/Logbook_Revisao_SR1.pdf) (Grupo 5, Projeto 6). O dashboard mostra, na aba de cada componente, as que já têm resultado; o levantamento completo está em [`docs/requisitos.md`](docs/requisitos.md#métricas-do-projeto-6).
-
-**Banco de dados:** SQLite (sem serviço separado de Postgres no Docker Compose). **Sem sistema embarcado e sem MQTT:** dados novos entram pela API (`POST /predict`) e pela pasta `data/inference/inbox/` lida pela DAG `inferencia_enem`.
-
 ## O que fica em cada repositório
 
 O Logbook se divide em dois repositórios:
@@ -140,8 +136,7 @@ Regras de promoção do Model Registry (`src/mlflow/registry.py`):
 
 **Publicar novas versões no Hugging Face (`v2+`):**
 
-- **ENEM via GitHub Actions (recomendado):** configure os secrets `HF_TOKEN` (Write em `julsales/logbook-enem-model`) e `GH_PAT` (Read em `julsales/Logbook`, ou Contents/PR Write se usar `open_logbook_pr=true`) e dispare **Actions → Publish ENEM Model (Hugging Face)** (ou dê push numa tag `enem-v2`). O workflow treina, empacota com `enem-model-pack`, publica com a tag e calcula o `SHA-256`.
-- **ENEM manual:** `python3 src/mlflow/registry.py release enem`, empacote no Logbook com `go run ./cmd/logbook-ml enem-model-pack ...`, suba via `hf upload` + `hf repos tag create` e atualize `HFRevision` e `SHA256` em `internal/ml/enemmodel/enemmodel.go` no Logbook.
+- **ENEM:** `python3 src/mlflow/registry.py release enem`, empacote no Logbook com `go run ./cmd/logbook-ml enem-model-pack ...`, suba via `hf upload` + `hf repos tag create` e atualize `HFRevision` e `SHA256` em `internal/ml/enemmodel/enemmodel.go` no Logbook.
 - **Socrático (GPU local):** `./src/socratic/reproduzir.sh --publish --tag v2` (mantendo `socratic.Published = true` em `internal/ml/socratic/socratic.go`).
 
 ## Estrutura e documentação
