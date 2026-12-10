@@ -69,10 +69,12 @@ recuperação por similaridade (RAG)}, com \emph{embeddings} locais (\cod{nomic-
 questões do ENEM aderentes ao conteúdo estudado (RF01) quanto para recuperar trechos das anotações no chat geral
 (RF08); (2) o \textbf{filtro do modelo ENEM} (Frente~A), um classificador binário que decide se uma questão derivada de
 uma questão do ENEM pode ser servida; e (3) o \textbf{modelo socrático} (Frente~B), um modelo de linguagem pequeno
-ajustado para conduzir o estudo por perguntas. O treino, os dados, o MLflow, o dashboard e a integração exigida pela
-disciplina vivem no repositório \url{https://github.com/Logbook-Team/Logbook-ML}; o aplicativo, que executa os modelos,
-fica em um repositório separado. Site do projeto:
-\url{https://sites.google.com/cesar.school/p6-logbook/home}.
+ajustado para conduzir o estudo por perguntas. A solução é dividida em dois repositórios complementares (ADR~0026): o \textbf{Logbook-ML}
+(\url{https://github.com/julsales/Logbook-ML}), em Python, concentra dados, geração de lotes, rotulagem, treino,
+avaliação, MLflow, Airflow, API de inferência e dashboard; já o \textbf{Logbook}
+(\url{https://github.com/julsales/Logbook}), em Go e TypeScript, é o aplicativo desktop que não importa código Python
+nem embarca \emph{datasets} --- ele baixa os modelos publicados no Hugging Face e executa toda a inferência localmente
+(em Go e pelo Ollama). Site do projeto: \url{https://sites.google.com/cesar.school/p6-logbook/home}.
 
 A pergunta central deste relatório é: \emph{que informação um classificador leve, treinado em questões derivadas de
 edições anteriores, precisa receber para separar as inválidas de uma edição não vista?} As contribuições são: (i) um pipeline
@@ -473,9 +475,16 @@ mostra o treino em andamento, a última execução completa, a saúde dos servi�
 como exemplo qualquer dado fictício. As métricas de uso real do estudante (retenção do FSRS e acerto no quiz) são
 calculadas dentro do aplicativo e não chegam a este repositório. Versões de bibliotecas são fixadas, sementes são
 registradas e \cod{docker compose run -{}-rm testes} roda os testes e os notebooks. A integração contínua no GitHub
-Actions está configurada, mas ficou sem minutos no período final, e os testes foram rodados localmente. Para o
-aplicativo, o classificador é exportado como JSON e a inferência em Go é conferida contra o scikit-learn por arquivos
-de paridade.
+Actions está configurada, mas ficou sem minutos no período final, e os testes foram rodados localmente. Para entrega ao aplicativo desktop, os dois modelos preditivos já tiveram suas versões \cod{v1} publicadas em
+repositórios públicos no Hugging Face, de onde o \textbf{Logbook} os baixa e serve localmente sem autenticação: o
+\textbf{modelo ENEM} em \url{https://huggingface.co/julsales/logbook-enem-model} (pacote \cod{enem-model.json.gz},
+716~KB, com as \nTexto{} questões só de texto e os classificadores calibrados de \cod{gemma4:e4b} e \cod{qwen3:14b},
+fixado pela tag \cod{v1} e verificado por SHA-256, com inferência em Go conferida contra o scikit-learn por arquivos de
+paridade); e o \textbf{modelo socrático} em \url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b} (GGUF
+\cod{Q4\_K\_M}, 1,1~GB, baixado pelo Ollama via \cod{hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4\_K\_M}). Novas
+versões do modelo ENEM podem ser empacotadas e publicadas automaticamente por GitHub Actions
+(\cod{publish-enem-model.yml}), enquanto o ajuste QLoRA do socrático dispõe de comando único reprodutível em GPU local
+(\cod{src/socratic/reproduzir.sh}).
 
 \subsection{Estado dos \emph{pull requests}}\label{sec:estado}
 
@@ -484,8 +493,10 @@ Na data deste relatório (9 de dezembro de 2026), estão abertos os \emph{pull r
 Gemma 4 E4B), dos diagnósticos de treino (\#85), da recuperação no dashboard (\#88), do Compose no Windows (\#81), da
 EDA e documentação (\#83), do piloto do segundo avaliador (\#74), em rascunho os de métricas da API (\#90) e da
 proposta (\#92) e o do modelo socrático (\#37). No repositório do aplicativo, o PR \#226 integra os juízes locais
-(incluindo \cod{gemma4:e4b} em modo cego, com descarregamento sequencial de memória entre gerador e juiz). As rodadas
-salvas da Seção~\ref{sec:resultados} foram produzidas com o código atual do \#94.
+(incluindo \cod{gemma4:e4b} em modo cego, com descarregamento sequencial de memória entre gerador e juiz) e já fixa as
+versões \cod{v1} publicadas no Hugging Face para ambos os modelos (\cod{enemmodel.Published} com SHA-256 e
+\cod{socratic.Published = true}). As rodadas salvas da Seção~\ref{sec:resultados} foram produzidas com o código atual
+do \#94 (que também promove automaticamente a primeira versão humana válida para \emph{Production} no MLflow).
 
 \section{Limitações e ameaças à validade}
 
