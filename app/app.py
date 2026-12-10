@@ -587,6 +587,27 @@ else:  # streamlit antigo: sem atualização automática, só o botão "Recarreg
     render_status = render_status_body
 
 
+def render_monitoramento() -> None:
+    st.markdown("#### Funcionamento da API")
+    if not servicos.api_url():
+        empty("API_URL não configurada (docker compose up --build configura sozinho)")
+        return
+    dados, erro = servicos.buscar_json(servicos.api_url() + "/metrics")
+    if erro:
+        empty(f"a API não respondeu ({erro})")
+        return
+    r = servicos.resumo_monitoramento(dados)
+    minutos = r["noArSegundos"] // 60
+    st.markdown(stat_html([
+        ("Requisições de inferência", str(r["requisicoes"]), f"/predict e /best-of-n, em {minutos} min no ar"),
+        ("Erros", "—" if r["taxaErro"] is None else f"{r['taxaErro']:.0%}", f"{r['erros']} com status 400 ou maior"),
+        ("Latência p95", "—" if r["p95"] is None else f"{r['p95']:g} ms", "da rota de inferência mais lenta"),
+    ]), unsafe_allow_html=True)
+    if r["rotas"]:
+        st.dataframe(pd.DataFrame(r["rotas"]), hide_index=True, use_container_width=True)
+    explicar("monitoramento_api")
+
+
 def tab_producao() -> None:
     pergunta("O que está rodando agora?", "aba_producao")
     render_status()
@@ -622,6 +643,7 @@ def tab_producao() -> None:
         col.markdown(stat_html([(nome, "● no ar" if ok else "○ fora do ar", detalhe if not ok else url)]),
                      unsafe_allow_html=True)
     explicar("api", "mlflow")
+    render_monitoramento()
     st.markdown("#### Inferências da API")
     nota = metrics.inference_note(R["pipeline"])
     if nota:
