@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">Logbook ML</h1>
 
-Treino dos modelos de Machine Learning do [Logbook](https://github.com/Logbook-Team/Logbook): dados, treino dos dois modelos preditivos que o app baixa, avaliação dos modelos, MLflow, Airflow, API de inferência e dashboard das métricas. Este repositório não depende do código do app; tudo o que o app executa fica em Go no Logbook (inferência, download, empacotamento e avaliações do RAG/chat/desempenho local, que escrevem os resultados em `data/` daqui).
+Treino dos modelos de Machine Learning do [Logbook](https://github.com/julsales/Logbook): dados, treino dos dois modelos preditivos que o app baixa, avaliação dos modelos, MLflow, Airflow, API de inferência e dashboard das métricas. Este repositório não depende do código do app; tudo o que o app executa fica em Go no Logbook (inferência, download, empacotamento e avaliações do RAG/chat/desempenho local, que escrevem os resultados em `data/` daqui).
 
 Os dois modelos publicados no Hugging Face (o app baixa direto de lá; pesos não entram no git):
 
@@ -28,24 +28,24 @@ Os dois modelos publicados no Hugging Face (o app baixa direto de lá; pesos nã
 
 **Métricas do Projeto 6:** as do Quadro 2 da [proposta revisada](docs/Logbook_Revisao_SR1.pdf) (Grupo 5, Projeto 6). O dashboard mostra, na aba de cada componente, as que já têm resultado; o levantamento completo está em [`docs/requisitos.md`](docs/requisitos.md#métricas-do-projeto-6).
 
-**Banco de dados:** SQLite (sem serviço separado de Postgres no Docker Compose; [ADR 0028](docs/decisions/0028-sqlite-is-the-database-no-postgres.md)). **Sem sistema embarcado e sem MQTT** ([ADR 0005](docs/decisions/0005-course-specification-for-the-ml-project.md)): dados novos entram pela API (`POST /predict`) e pela pasta `data/inference/inbox/` lida pela DAG `inferencia_enem`.
+**Banco de dados:** SQLite (sem serviço separado de Postgres no Docker Compose). **Sem sistema embarcado e sem MQTT:** dados novos entram pela API (`POST /predict`) e pela pasta `data/inference/inbox/` lida pela DAG `inferencia_enem`.
 
 ## O que fica em cada repositório
 
-O Logbook se divide em dois repositórios ([ADR 0026 do Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0026-ml-training-lives-in-logbook-ml-the-app-runs-the-models.md)):
+O Logbook se divide em dois repositórios:
 
-| | **Logbook-ML** (este repositório) | **[Logbook](https://github.com/Logbook-Team/Logbook)** |
+| | **Logbook-ML** (este repositório) | **[Logbook](https://github.com/julsales/Logbook)** |
 | --- | --- | --- |
 | Papel | Dados, treino e avaliação dos modelos, MLOps, notebooks e relatório | O app desktop e o que precisa do código do app |
 | Linguagem | Python | Go e TypeScript |
 | Conteúdo | `src/pipeline/` (pipeline único), `src/enem/` (classificador + juízes), `src/geracao/` (dataset, prompts, rotulagem e plano B), `src/socratic/` (QLoRA e avaliação RF10), `src/rag/` (relatório e correção das planilhas RF08), `src/mlflow/`, `api/`, `app/`, `dags/`, `notebooks/`, `reports/`, `tools/rotulagem/` | App desktop, inferência (`internal/ml/validity`), juiz pareado (`internal/ml/judge`), estudo ENEM, modo socrático, telas (`frontend/src/ml/`) e `cmd/logbook-ml` (`enem-import`, `classify-features`, `enem-model-pack`, `rag-index`, `rag-queries`, `rag-eval`, `bench`) |
 
-Os dois repositórios se encontram só por arquivos em `data/` (`LOGBOOK_ML_DATA`, padrão `../Logbook-ML/data`). Mapa completo com exemplos: [`docs/ml.md` no Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/ml.md).
+Os dois repositórios se encontram só por arquivos em `data/` (`LOGBOOK_ML_DATA`, padrão `../Logbook-ML/data`). Mapa completo com exemplos: [`docs/ml.md` no Logbook](https://github.com/julsales/Logbook/blob/main/docs/ml.md).
 
 ## Rodar com Docker (um comando)
 
 ```bash
-git clone https://github.com/Logbook-Team/Logbook-ML.git
+git clone https://github.com/julsales/Logbook-ML.git
 cd Logbook-ML
 docker compose up --build
 ```
@@ -79,7 +79,7 @@ docker compose run --rm testes          # testes Python e execução dos noteboo
 Add-Content .env "LOGBOOK_ML_CONTAINER_DIR=/work"
 ```
 
-**Trocar os dados e embeddings:** o padrão lê [`data/input/`](data/input/README.md) (rótulos *silver* para teste do pipeline, ADR 0015). Para os rótulos revisados humanos e juiz pareado (ADR 0029), use `INPUT_DIR=data/input-humano` e `ATRIBUTOS_JUIZ=qwen3-14b` (veja [`data/input-humano/README.md`](data/input-humano/README.md)). Os lotes versionados já trazem os 8 atributos de embedding em `features.jsonl`, então o Ollama **não sobe por padrão** (ADR 0021); para um lote novo sem cache de embeddings:
+**Trocar os dados e embeddings:** o padrão lê [`data/input/`](data/input/README.md) (rótulos *silver* para teste do pipeline). Para os rótulos revisados humanos e juiz pareado, use `INPUT_DIR=data/input-humano` e `ATRIBUTOS_JUIZ=qwen3-14b` (veja [`data/input-humano/README.md`](data/input-humano/README.md)). Os lotes versionados já trazem os 8 atributos de embedding em `features.jsonl`, então o Ollama **não sobe por padrão**; para um lote novo sem cache de embeddings:
 
 ```bash
 docker compose --profile embeddings run --rm ollama-modelo
@@ -122,7 +122,7 @@ src/enem/avaliar_filtro.sh data    # avaliação com e sem o modelo congelada em
 ```bash
 ./src/socratic/reproduzir.sh           # gera diálogos se faltarem -> QLoRA -> GGUF Q4_K_M -> Ollama (--docker usa GPU via Compose)
 src/socratic/avaliar.sh                # avaliação com e sem em 60 cenários de 2024 (aceita --busca, --idioma en, --nota outro)
-python3 src/socratic/nota_cega.py --rodada <pasta> --planilha a.csv b.csv --nomes A B   # desembaralha a nota cega (ADR 0030)
+python3 src/socratic/nota_cega.py --rodada <pasta> --planilha a.csv b.csv --nomes A B   # desembaralha a nota cega
 ```
 
 O passo a passo detalhado (receita para GPU de 6 GB no Windows, tradução ENEM para inglês, geração de diálogos e rotulagem cega com `tools/rotulagem/index.html`) está em [`docs/README.md`](docs/README.md#rf09--rf10--rf11--the-socratic-model-training-evaluation-and-blind-rating). As rodadas congeladas ficam em `data/evals/socratic/` e a síntese em `reports/relatorio-sbc/`.
@@ -135,8 +135,8 @@ Regras de promoção do Model Registry (`src/mlflow/registry.py`):
 
 | Modelo | Staging | Production |
 | --- | --- | --- |
-| ENEM | supera baselines no teste 2024 e atende à regra de limiar/recall (rótulos *silver* são bloqueados, ADR 0015) | além disso, reduz inválidas no quiz com o modelo vs. sem (promoção sempre manual, ADR 0022) |
-| Socrático | nota cega de duas pessoas: média ≥ 3,5 e ambas preferem o modelo (ADR 0030) | além disso, teste do sinal p < 0,05 e McNemar p < 0,05 |
+| ENEM | supera baselines no teste 2024 e atende à regra de limiar/recall (rótulos *silver* são bloqueados) | além disso, reduz inválidas no quiz com o modelo vs. sem (promoção sempre manual) |
+| Socrático | nota cega de duas pessoas: média ≥ 3,5 e ambas preferem o modelo | além disso, teste do sinal p < 0,05 e McNemar p < 0,05 |
 
 **Publicar novas versões no Hugging Face (`v2+`):**
 
