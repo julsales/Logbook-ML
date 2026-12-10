@@ -33,6 +33,13 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                     "quais atributos fazem diferença, 4 mostra os ajustes testados e 5 mostra o modelo que venceu e onde "
                     "ele foi registrado.",
     },
+    "aba_juizes": {
+        "titulo": "Juízes",
+        "o_que_e": "Esta aba compara os juízes de IA que dão o veredito de cada questão gerada. O filtro do app usa o "
+                   "veredito de um juiz local, de outra família que o gerador, como atributo do modelo (ADR 0029).",
+        "como_ler": "Compare cada juiz com a linha de \"só a área\": um juiz só serve se passar dela no teste 2024 e "
+                    "também na validação cruzada. Juízes de API e o juiz sem raciocínio aparecem só para estudo.",
+    },
     "aba_ganho": {
         "titulo": "Ganho",
         "o_que_e": "Esta aba responde se o modelo ajuda o aluno: compara as questões que chegariam a ele com o "
@@ -431,9 +438,9 @@ GLOSSARIO: dict[str, dict[str, str]] = {
         "o_que_e": "Conta os acertos e os erros do modelo escolhido, no limiar dele: das questões inválidas, quantas "
                    "ele barrou (verdadeiros positivos) e quantas deixou passar (falsos negativos); das válidas, "
                    "quantas liberou (verdadeiros negativos) e quantas barrou à toa (falsos positivos).",
-        "como_ler": "A linha de cima é o que de fato é inválido: quanto mais forte o quadrado de barradas, maior o "
-                    "recall. Quadrados de erro grandes mostram onde o modelo falha: falso negativo é questão ruim "
-                    "chegando ao aluno; falso positivo é questão boa descartada.",
+        "como_ler": "A linha de cima é o que é válido (liberadas = verdadeiros negativos; barradas = falsos "
+                    "positivos) e a linha de baixo é o que é inválido (barradas = verdadeiros positivos, onde "
+                    "quanto mais forte, maior o recall; liberadas = falsos negativos, questão ruim chegando ao aluno).",
     },
     "curva_pr": {
         "titulo": "Curva precisão × recall",

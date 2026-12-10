@@ -29,6 +29,7 @@ import argparse
 import warnings
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -51,7 +52,11 @@ AUC_MINIMA = 0.55  # abaixo disso o ROC-AUC fora do fold nao se distingue do aca
 REJEICAO_MAXIMA = 0.90  # filtro que rejeita mais que isso so esta descartando tudo
 MARGEM_SOBRE_PRIOR = 0.03  # o modelo precisa passar do baseline area x lote por pelo menos isso (ROC-AUC de CV)
 PRIOR_ALISAMENTO = 5.0  # pseudo-contagens da taxa global nas chaves com poucos itens
-RECALL_ALVO = 0.80  # recall mínimo da classe inválida que o filtro do app precisa
+RECALL_ALVO = 0.80  # regra "recall": recall mínimo da classe inválida
+# Regra do limiar (ADR 0029). "aceite" (padrão): o limiar deixa passar ACEITE_ALVO das questões do dev, fora do fold;
+# com sinal fraco, a regra "recall" rejeitava ~90% e o app quase sempre servia a original do ENEM.
+REGRA_LIMIAR = os.environ.get("REGRA_LIMIAR", "aceite").strip().lower() or "aceite"
+ACEITE_ALVO = float(os.environ.get("ACEITE_ALVO") or 0.80)
 SEMENTE = 20261020
 
 
@@ -74,6 +79,9 @@ class RegraSimilaridade:
     (cos_answer_correct ≤ corte); o corte é o valor do treino com melhor F1."""
 
     atributo = 1
+
+    def __init__(self, atributo=1):
+        self.atributo = atributo
 
     def fit(self, x, y):
         valores = np.sort(x[:, self.atributo])
@@ -104,13 +112,15 @@ class Escalado:
         return self.modelo.predict_proba(self.scaler.transform(x))
 
 
-def familias(semente=SEMENTE):
+def familias(semente=SEMENTE, nomes=None):
     """Os baselines e as grades de hiperparâmetros comparadas no RF04."""
     grade = lambda nome, itens: {"nome": nome, "baseline": False, "configs": itens}
-    return [
-        {"nome": "majority", "baseline": True, "configs": [("prior", Majoritaria)]},
-        {"nome": "similarity_rule", "baseline": True,
-         "configs": [(f"{FEATURE_NAMES[1]} cut", RegraSimilaridade)]},
+    baselines = [{"nome": "majority", "baseline": True, "configs": [("prior", Majoritaria)]}]
+    if nomes is None or FEATURE_NAMES[1] in nomes:
+        col_sim = 1 if nomes is None else list(nomes).index(FEATURE_NAMES[1])
+        baselines.append({"nome": "similarity_rule", "baseline": True,
+                          "configs": [(f"{FEATURE_NAMES[1]} cut", lambda c=col_sim: RegraSimilaridade(c))]})
+    return baselines + [
         grade("logistic_regression", [
             (f"C={c:g}", lambda c=c: Escalado(LogisticRegression(C=c, max_iter=5000)))
             for c in (0.01, 0.1, 1, 10)]),
@@ -228,8 +238,29 @@ def prior_por_grupo(dev, y_dev, teste, y_teste, folds, chaves=("area", "lote")):
             "testRocAuc": auc(y_teste, np.array([p(e) for e in teste]))}
 
 
-def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO):
-    """Melhor F1 entre os limiares que mantêm o recall mínimo; sem nenhum, o melhor F1."""
+def limiar_por_aceite(proba, aceite=None):
+    """Limiar que aceita (P(inválida) < limiar) a fração `aceite` das questões."""
+    alvo = ACEITE_ALVO if aceite is None else aceite
+    proba = np.asarray(proba, dtype=float)
+    if len(proba) == 0:
+        return 0.5
+    # Com empates (kNN e árvores dão poucas probabilidades distintas), o quantil sozinho pode aceitar bem menos que o
+    # alvo: entre ele, o ponto médio e o próximo valor acima (sempre <= 1.0), fica o limiar mais perto do alvo.
+    q = float(np.quantile(proba, min(max(alvo, 0.0), 1.0)))
+    acima = proba[proba > q]
+    if len(acima):
+        prox = float(acima.min())
+        candidatos = [q, (q + prox) / 2.0, prox]
+    else:
+        candidatos = [q, min(1.0, float(np.nextafter(q, np.inf)))]
+    return min(candidatos, key=lambda t: abs(float(np.mean(proba < t)) - alvo))
+
+
+def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO, regra=None):
+    """Regra "aceite": o limiar que aceita ACEITE_ALVO das questões. Regra "recall": melhor F1 entre os limiares
+    que mantêm o recall mínimo; sem nenhum, o melhor F1."""
+    if (regra or REGRA_LIMIAR) == "aceite":
+        return limiar_por_aceite(proba)
     melhor, melhor_f1, restrito, restrito_f1 = 0.5, -1.0, None, -1.0
     for t in sorted({0.5, *map(float, proba)}):
         m = metricas(y, proba, t)
@@ -295,7 +326,7 @@ def validar(fabrica, x, y, folds, ajustar_limiar):
     nos folds em que treinaram (`trainF1Mean`, `trainRocAucMean`), para ver o sobreajuste. `cvRocAucMean` é o ROC-AUC
     fora do fold médio, comparável ao `trainRocAucMean`."""
     oof, no_treino = fora_do_fold(fabrica, x, y, folds, com_treino=True)
-    # Baselines mantêm o limiar 0,5: com o ajuste por recall virariam "tudo inválido".
+    # Baselines mantêm o limiar 0,5: com o ajuste virariam "tudo inválido" (recall) ou um corte arbitrário (aceite).
     limiar = escolher_limiar(y, oof) if ajustar_limiar else 0.5
     ids = sorted(set(folds))
     fora = [metricas(y[folds == f], oof[folds == f], limiar) for f in ids]
@@ -343,6 +374,18 @@ def curvas_de_validacao(params, grade):
     return curvas
 
 
+def _nota_selecao(r):
+    """Critério de seleção pela CV agrupada: menor Brier fora do fold (regra própria que mede discriminação e
+    calibração juntas, evitando kNN/árvore/boosting descalibrados com N pequeno), com desempate por ROC-AUC e PR-AUC."""
+    cv = r.get("cv") or {}
+    auc = r.get("cvRocAucMean")
+    if auc is None:
+        auc = cv.get("rocAuc")
+    if auc is None:
+        auc = r.get("cvF1Mean", 0.0)
+    return (-float(cv.get("brier", 1.0)), float(auc), float(cv.get("prAuc", 0.0)), float(r.get("cvF1Mean", 0.0)))
+
+
 def cv_aninhada(configs, x, y, grupos, n_externo=5, n_interno=3, semente=SEMENTE, ajustar_limiar=True):
     """Estimativa de generalização de uma família sem usar a mesma validação para escolher e medir.
 
@@ -359,7 +402,7 @@ def cv_aninhada(configs, x, y, grupos, n_externo=5, n_interno=3, semente=SEMENTE
         melhor = None
         for _, fabrica in configs:
             r = validar(fabrica, xt, yt, internos, ajustar_limiar)
-            if melhor is None or r["cvF1Mean"] > melhor[0]["cvF1Mean"]:
+            if melhor is None or _nota_selecao(r) > _nota_selecao(melhor[0]):
                 melhor = (r, fabrica)
         r, fabrica = melhor
         if len(set(yt)) < 2:
@@ -404,6 +447,7 @@ def ic_bootstrap(y, proba, grupos, limiar, n=1000, semente=SEMENTE, nivel=0.95):
 GRUPOS_DE_ATRIBUTOS = (
     ("embeddings", "só os 8 de embedding (parecença do texto com a questão original)"),
     ("lexicais", "só os lexicais (tamanho, números, formato do texto)"),
+    ("juiz", "só os vereditos do juiz local (ADR 0029)"),
     ("todos", "todos os atributos juntos"),
 )
 
@@ -417,12 +461,21 @@ def _auc(y, proba):
 
 
 def colunas_dos_grupos(nomes):
-    """{chave do grupo: índices das colunas}. Sem atributos lexicais (só os 8 do app) não há o que comparar."""
+    """{chave do grupo: índices das colunas}. Compara os grupos presentes (embeddings, lexicais, juiz e todos)."""
     embedding = [i for i, n in enumerate(nomes) if n in FEATURE_NAMES]
-    lexicais = [i for i, n in enumerate(nomes) if n not in FEATURE_NAMES]
-    if not embedding or not lexicais:
+    juiz = [i for i, n in enumerate(nomes) if n.startswith("juiz_")]
+    lexicais = [i for i, n in enumerate(nomes) if n not in FEATURE_NAMES and not n.startswith("juiz_")]
+    grupos = {}
+    if embedding:
+        grupos["embeddings"] = embedding
+    if lexicais:
+        grupos["lexicais"] = lexicais
+    if juiz:
+        grupos["juiz"] = juiz
+    if len(grupos) < 2:
         return {}
-    return {"embeddings": embedding, "lexicais": lexicais, "todos": list(range(len(nomes)))}
+    grupos["todos"] = list(range(len(nomes)))
+    return grupos
 
 
 def comparar_grupos_de_atributos(fabrica, nomes, dev, teste, folds, familia="", params=""):
@@ -445,6 +498,8 @@ def comparar_grupos_de_atributos(fabrica, nomes, dev, teste, folds, familia="", 
     lotes = sorted({str(l) for l in (*lotes_dev, *lotes_teste) if l})
     saida = []
     for chave, rotulo in GRUPOS_DE_ATRIBUTOS:
+        if chave not in grupos:
+            continue
         cols = grupos[chave]
         oof = fora_do_fold(fabrica, x_dev[:, cols], y_dev, folds)
         proba_teste = fabrica().fit(x_dev[:, cols], y_dev).predict_proba(x_teste[:, cols])[:, 1]
@@ -499,14 +554,14 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
     logo_folds = np.array([sorted(set(grupos)).index(g) for g in grupos])
 
     resultados, modelos, probas_teste = [], {}, {}
-    for familia in familias_ or familias(semente):
+    for familia in familias_ or familias(semente, nomes):
         melhor, grade = None, []
         for params, fabrica in familia["configs"]:
             r = validar(fabrica, x_dev, y_dev, folds, not familia["baseline"])
             grade.append({"params": params, "cvF1Mean": r["cvF1Mean"], "cvF1Std": r["cvF1Std"],
                           "threshold": r["threshold"], "cvRocAucMean": r["cvRocAucMean"],
                           "trainF1Mean": r["trainF1Mean"], "trainRocAucMean": r["trainRocAucMean"]})
-            if melhor is None or r["cvF1Mean"] > melhor[1]["cvF1Mean"]:
+            if melhor is None or _nota_selecao(r) > _nota_selecao(melhor[1]):
                 melhor = (params, r, fabrica)
         params, r, fabrica = melhor
         modelo = fabrica().fit(x_dev, y_dev)
@@ -528,19 +583,21 @@ def treinar(exemplos, n_folds=5, semente=SEMENTE, familias_=None, label_source="
         probas_teste[familia["nome"]] = proba_teste
 
     melhor_baseline = max((r["test"]["f1"] for r in resultados if r["baseline"]), default=0.0)
-    selecionado, melhor_cv = None, -1.0
+    selecionado, melhor_cv = None, None
     for r in resultados:
         if r["baseline"]:
             continue
         r["beatsBaselines"] = r["test"]["f1"] > melhor_baseline
         r["meetsRecall"] = r["test"]["recall"] >= RECALL_ALVO
         # A escolha usa só a validação cruzada, nunca a edição de teste.
-        if r["cvF1Mean"] > melhor_cv:
-            selecionado, melhor_cv = r, r["cvF1Mean"]
+        nota = _nota_selecao(r)
+        if melhor_cv is None or nota > melhor_cv:
+            selecionado, melhor_cv = r, nota
 
     relatorio = {"devExamples": len(dev), "testExamples": len(teste), "folds": n_folds, "seed": semente,
                  "results": resultados, "selected": selecionado["family"],
                  "synthetic": any(e.get("synthetic", True) for e in exemplos), "trainer": "scikit-learn",
+                 "thresholdRule": REGRA_LIMIAR, "acceptRateTarget": ACEITE_ALVO if REGRA_LIMIAR == "aceite" else None,
                  "labelSource": label_source, "finalResult": label_source == "human",
                  "priorBaseline": prior, "diagnostics": diagnosticar(selecionado, prior),
                  "prCurve": {"family": selecionado["family"], "params": selecionado["params"],

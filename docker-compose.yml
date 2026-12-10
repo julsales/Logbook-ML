@@ -80,6 +80,8 @@ services:
       GIT_PYTHON_REFRESH: quiet
       OLLAMA_HOST: http://ollama:11434
       INPUT_DIR: ${INPUT_DIR:-}
+      # ATRIBUTOS_JUIZ=llama-3.1-8b treina com o veredito guardado do juiz local (ADR 0029).
+      ATRIBUTOS_JUIZ: ${ATRIBUTOS_JUIZ:-}
       # TREINAR=0 (no .env ou na frente do comando) sobe tudo sem treinar, com a última execução.
       TREINAR: ${TREINAR:-1}
       LOGBOOK_API_URL: http://api:8000
@@ -204,10 +206,14 @@ services:
       context: .
       dockerfile: src/socratic/Dockerfile
     profiles: [gpu]
+    user: "${UID:-1000}:${GID:-1000}"
     working_dir: ${LOGBOOK_ML_CONTAINER_DIR:-${PWD}}
     volumes:
       - .:${LOGBOOK_ML_CONTAINER_DIR:-${PWD}}
     environment:
+      HOME: /tmp
+      USER: logbook-ml
+      GIT_PYTHON_REFRESH: quiet
       HF_HOME: ${LOGBOOK_ML_CONTAINER_DIR:-${PWD}}/data/model/huggingface
     deploy:
       resources:

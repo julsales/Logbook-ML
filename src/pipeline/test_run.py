@@ -123,7 +123,7 @@ class PipelineTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.dados = Path(self.tmp.name) / "data"
         self.entrada = self.dados / "input"
-        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR")}
+        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR", "ATRIBUTOS_ERROS", "ATRIBUTOS_RESOLVEDOR", "ATRIBUTOS_JUIZ", "ATRIBUTOS_BASE")}
         os.environ["DATA_DIR"], os.environ["INPUT_DIR"] = str(self.dados), str(self.entrada)
         self.addCleanup(self.restaurar)
 
@@ -175,6 +175,73 @@ class PipelineTest(unittest.TestCase):
         self.assertTrue((self.dados / "pipeline-status.json").is_file())
         self.assertFalse((self.dados / "features.jsonl").exists())  # nada é publicado antes do passo publicar
         self.assertTrue((self.entrada / "a" / "features.jsonl").is_file())  # cache de embedding do lote
+
+    def test_flags_de_erro_so_entram_quando_pedidas(self):
+        copiar_lote(self.entrada / "a", sem_cache=False)
+        import atributos_erros
+        os.environ["ATRIBUTOS_ERROS"] = "1"
+        estado = run.executar(["dados", "atributos"], "t1", embutir=FalsoOllama())
+        nomes = (self.trab("t1") / "feature-names.txt").read_text(encoding="utf-8").split()
+        self.assertEqual(nomes[42:], list(atributos_erros.NOMES_ERROS))
+        self.assertTrue(all(len(l["features"]) == len(nomes) for l in ler(self.trab("t1") / "features.jsonl")))
+        self.assertTrue(estado["atributos"]["flagsDeErro"])
+
+    def test_resolvedor_le_as_respostas_guardadas_no_lote(self):
+        rotulos = copiar_lote(self.entrada / "a", sem_cache=False)
+        import resolvedor
+        os.environ["ATRIBUTOS_RESOLVEDOR"] = "1"
+        with self.assertRaisesRegex(run.ErroDePipeline, "resolvedor.jsonl"):
+            run.executar(["dados", "atributos"], "t1", embutir=FalsoOllama())
+        primeiro = rotulos[0]
+        gravar(self.entrada / "a" / resolvedor.ARQUIVO,
+               [{"itemId": primeiro["itemId"], "modelo": "m", "letra": primeiro["derivedKey"], "corretas": [primeiro["derivedKey"]]}])
+        run.executar(["dados", "atributos"], "t2", embutir=FalsoOllama())
+        nomes = (self.trab("t2") / "feature-names.txt").read_text(encoding="utf-8").split()
+        self.assertEqual(nomes[42:], list(resolvedor.NOMES_RESOLVEDOR))
+        linhas = {l["itemId"]: l["features"][42:] for l in ler(self.trab("t2") / "features.jsonl")}
+        self.assertEqual(linhas[primeiro["itemId"]], [1.0, 1.0, 0.2, 0.0, 0.0])
+        self.assertEqual(linhas[rotulos[1]["itemId"]][-1], 1.0)  # sem resposta guardada
+
+    def test_juizes_leem_os_vereditos_guardados_no_lote(self):
+        rotulos = copiar_lote(self.entrada / "a", sem_cache=False)
+        import atributos_juiz
+        os.environ["ATRIBUTOS_JUIZ"] = "qwen3-14b,llama-3.1-8b"
+        with self.assertRaisesRegex(run.ErroDePipeline, "qwen3-14b"):
+            run.executar(["dados", "atributos"], "t1", embutir=FalsoOllama())
+        primeiro = rotulos[0]
+        for juiz, qualidade in (("qwen3-14b", 3), ("llama-3.1-8b", 1)):
+            gravar(self.entrada / "a" / atributos_juiz.PASTA / f"{juiz}.jsonl",
+                   [{"itemId": primeiro["itemId"], "criterios": {c: True for c in atributos_juiz.CRITERIOS},
+                     "concordaComComando": True, "mantemAArea": True, "copiaTexto": False, "qualidade": qualidade,
+                     "corretas": [primeiro["derivedKey"]]}])
+        estado = run.executar(["dados", "atributos"], "t2", embutir=FalsoOllama())
+        nomes = (self.trab("t2") / "feature-names.txt").read_text(encoding="utf-8").split()
+        base_n = len(atributos_juiz.ATRIBUTOS_BASE_ENXUTOS)
+        self.assertEqual(nomes[:base_n], [n for n in nomes[:base_n] if n in atributos_juiz.ATRIBUTOS_BASE_ENXUTOS])
+        self.assertEqual(nomes[base_n:], atributos_juiz.nomes(["qwen3-14b", "llama-3.1-8b"]))
+        self.assertEqual(nomes[base_n], "juiz_qwen3_14b_consistente_gabarito")
+        linhas = {l["itemId"]: l["features"][base_n:] for l in ler(self.trab("t2") / "features.jsonl")}
+        n = len(atributos_juiz.CAMPOS)
+        self.assertEqual(linhas[primeiro["itemId"]][:n], [1.0] * 6 + [0.0, 1.0, 0.2, 1.0, 0.0])
+        self.assertAlmostEqual(linhas[primeiro["itemId"]][n + 7], 1 / 3)
+        self.assertEqual(linhas[rotulos[1]["itemId"]][n - 1], 1.0)  # sem veredito guardado
+        self.assertEqual(estado["atributos"]["juizes"], ["qwen3-14b", "llama-3.1-8b"])
+        # Com ATRIBUTOS_BASE=todos, mantém todos os 42 atributos de texto + embedding antes do juiz.
+        os.environ["ATRIBUTOS_BASE"] = "todos"
+        run.executar(["dados", "atributos"], "t3", embutir=FalsoOllama())
+        nomes_todos = (self.trab("t3") / "feature-names.txt").read_text(encoding="utf-8").split()
+        self.assertEqual(nomes_todos[42:], atributos_juiz.nomes(["qwen3-14b", "llama-3.1-8b"]))
+
+    def test_juiz_de_api_e_so_de_estudo(self):
+        import atributos_juiz
+        self.assertFalse(atributos_juiz.so_estudo(["llama-3.1-8b"]))
+        self.assertTrue(atributos_juiz.so_estudo(list(atributos_juiz.PAINEL)))  # o app chama um juiz só
+        self.assertTrue(atributos_juiz.so_estudo(["hy4-flash"]))
+        self.assertEqual(atributos_juiz.nomes(["llama-3.1-8b"])[0], "juiz_consistente_gabarito")
+        os.environ["ATRIBUTOS_JUIZ"] = "painel"
+        self.assertEqual(atributos_juiz.juizes_pedidos(), list(atributos_juiz.PAINEL))
+        os.environ["ATRIBUTOS_JUIZ"] = ""
+        self.assertEqual(atributos_juiz.juizes_pedidos(), [])
 
     def test_rodar_de_novo_nao_chama_o_ollama(self):
         copiar_lote(self.entrada / "a")
@@ -497,8 +564,9 @@ class PipelineTest(unittest.TestCase):
 
 
 class RegistroTest(unittest.TestCase):
-    def registrar(self, registro, sha="abc", regra=(True, "passou")):
-        ctx = {"estado": {"mlflow": {"runId": "r" * 32}, "treino": {"modeloSha256": sha}}}
+    def registrar(self, registro, sha="abc", regra=(True, "passou"), atributos=None):
+        ctx = {"estado": {"mlflow": {"runId": "r" * 32}, "treino": {"modeloSha256": sha},
+                          "atributos": atributos or {}}}
         with mock.patch.object(run, "abrir_registro", return_value=(registro, registro)), \
                 mock.patch.object(run, "regra_de_staging", return_value=regra), \
                 contextlib.redirect_stdout(io.StringIO()):
@@ -519,6 +587,15 @@ class RegistroTest(unittest.TestCase):
         self.assertEqual(len(registro.versoes), 2)  # nenhuma versão nova
         self.assertEqual(registro.transicoes, [])  # o estágio dado por uma pessoa fica
         self.assertEqual((resultado["versao"], resultado["estagio"], resultado["reutilizada"]), ("1", "Production", True))
+
+    def test_modelo_com_atributos_de_estudo_nunca_vai_para_staging(self):
+        for atributos in ({"flagsDeErro": True}, {"resolvedor": True}):
+            registro = FalsoRegistro()
+            resultado, _ = self.registrar(registro, atributos=atributos)
+            self.assertEqual(len(registro.versoes), 1)
+            self.assertEqual(registro.transicoes, [])
+            self.assertEqual(resultado["estagio"], "None")
+            self.assertIn("estudo", resultado["regra"])
 
     def test_rodar_duas_vezes_com_os_mesmos_dados_cria_uma_versao_so(self):
         registro = FalsoRegistro()
