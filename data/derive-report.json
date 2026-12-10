@@ -1,0 +1,17 @@
+[
+  {
+    "model": "qwen/qwen3-14b (OpenRouter)",
+    "split": "test",
+    "generations": 246,
+    "formatValid": 246,
+    "formatRate": 1.0,
+    "diverseTriples": 239,
+    "diversityRate": 0.9715447154471545,
+    "medianSeconds": null,
+    "p90Seconds": null,
+    "meetsFormat": true,
+    "meetsDiversity": true,
+    "meetsLatency": null,
+    "synthetic": true
+  }
+]
