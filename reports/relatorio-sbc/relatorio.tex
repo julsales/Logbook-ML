@@ -10,6 +10,8 @@
 \usepackage[brazil]{babel}
 \usepackage{amsmath}
 \usepackage{booktabs}
+\usepackage[section]{placeins}
+\usepackage[hidelinks]{hyperref}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit}
 
@@ -73,18 +75,18 @@ ajustado para conduzir o estudo por perguntas. A solução é dividida em dois r
 (\url{https://github.com/julsales/Logbook-ML}), em Python, concentra dados, geração de lotes, rotulagem, treino,
 avaliação, MLflow, Airflow, API de inferência e dashboard; já o \textbf{Logbook}
 (\url{https://github.com/julsales/Logbook}), em Go e TypeScript, é o aplicativo desktop que não importa código Python
-nem embarca \emph{datasets} --- ele baixa os modelos publicados no Hugging Face e executa toda a inferência localmente
-(em Go e pelo Ollama). Site do projeto: \url{https://sites.google.com/cesar.school/p6-logbook/home}.
+nem embarca \emph{datasets} --- ele baixa os modelos publicados no Hugging Face
+(\url{https://huggingface.co/julsales/logbook-enem-model} e
+\url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b}) e executa toda a inferência localmente (em Go e pelo
+Ollama). Site do projeto: \url{https://sites.google.com/cesar.school/p6-logbook/home}.
 
 A pergunta central deste relatório é: \emph{que informação um classificador leve, treinado em questões derivadas de
 edições anteriores, precisa receber para separar as inválidas de uma edição não vista?} As contribuições são: (i) um pipeline
 reprodutível por um único comando, do dado à inferência; (ii) um conjunto de \nItens{} questões derivadas rotuladas
 com uma rubrica ancorada nos documentos do Inep, com a origem de cada rótulo registrada; (iii) uma avaliação que
 compara atributos de texto com o veredito de um juiz (outro modelo de linguagem) usado como atributo, com as ameaças
-que isso traz; e (iv) a avaliação da recuperação do RAG e do tutor socrático.
-
-\textbf{Sobre o estado dos números.} Parte do código e dos dados descritos está em \emph{pull requests} ainda
-abertos (Seção~\ref{sec:estado}). Os resultados de classificação são, por isso, provisórios.
+que isso traz; e (iv) a avaliação da recuperação do RAG e do tutor socrático, culminando na publicação da versão
+\cod{v1} dos dois modelos no Hugging Face para uso direto no aplicativo.
 
 \section{Escopo, requisitos e trabalhos relacionados}
 
@@ -159,9 +161,8 @@ Cada questão derivada (``irmã'') mantém o texto de apoio original e traz um c
 com cinco alternativas e um gabarito. O lote usado na classificação foi gerado com o Qwen3 14B~\cite{qwen2025} pela
 API do OpenRouter, em etapas: pergunta e resposta, distratores, embaralhamento das alternativas pelo código (o
 gabarito é posicionado pelo programa) e verificações determinísticas (trecho citado presente no texto, alternativas
-sem repetição, comando completo, contas feitas por uma calculadora). Um segundo modelo, o DeepSeek V4.1 Flash,
-funciona como verificador externo. O lote com atributos calculados tem \nItens{} itens: \nDev{} de desenvolvimento
-(\nBasesDev{} questões base) e \nTeste{} de teste (\nBasesTeste{} questões base).
+sem repetição, comando completo, contas feitas por uma calculadora). O lote final tem \nItens{} itens: \nDev{} de
+desenvolvimento (\nBasesDev{} questões base) e \nTeste{} de teste (\nBasesTeste{} questões base).
 
 \subsection{Variável-alvo e rótulos}\label{sec:rotulos}
 
@@ -170,29 +171,29 @@ mesmo conteúdo, independente e com resposta única), em três verificações ad
 comando, não copiam o texto e mantêm a área) e recebe nota de qualidade 2 ou 3, numa escala de 1 a 3. A rubrica
 ancora cada critério no guia e na matriz do Inep~\cite{inepGuia,inepMatriz}.
 
-A origem dos rótulos precisa ser dita com clareza, porque limita tudo o que vem depois:
+É importante distinguir três papéis diferentes no projeto, para não confundir o que define o rótulo com o que alimenta o
+classificador:
 
-\begin{enumerate}
-\item \textbf{Piloto.} Dois integrantes rotularam, às cegas, os mesmos \nPiloto{} itens. O kappa de
-  Cohen~\cite{cohen1960} em \cod{questao\_valida} foi \textbf{\kappaPiloto{}}, muito abaixo da meta de 0{,}60: um
-  avaliador foi bem mais estrito, sobretudo em cópia do texto e resposta única.
-\item \textbf{Pré-rótulos.} Para os demais itens, um assistente de inteligência artificial sugeriu os rótulos com a
-  justificativa de cada um; uma integrante os aceitou em bloco, depois de uma revisão independente e de uma auditoria
-  de escopo.
-\item \textbf{Limpeza pela rubrica.} Uma releitura cega dos \nTeste{} itens de teste concordou com os rótulos
-  anteriores em \concordaRubrica{} (kappa \kappaRubrica{}). As revisões cegas foram feitas com assistente de IA; a
-  integrante decidiu as divergências do teste e os casos duvidosos do desenvolvimento.
-\end{enumerate}
-
-Ao final, \viesMudaram{} dos \nItens{} rótulos mudaram (\viesMudaramTeste{} no teste) e o lote ficou com \nValidos{}
-válidos e \nInvalidos{} inválidos (\pctInvalidos{}). Quanto à origem final: \origemPiloto{} itens mantêm o rótulo do
-piloto, \origemPre{} o pré-rótulo aceito, \origemCorrigido{} foram corrigidos na revisão e \origemEscopo{} marcados
-como fora do escopo do ENEM. \textbf{Não são rótulos de dois avaliadores humanos independentes}: são rótulos
-assistidos por IA e arbitrados por uma pessoa, e o kappa de \kappaRubrica{} compara duas versões dos rótulos, não duas
-pessoas.
-
-Para testar o pipeline antes dos rótulos, existem também lotes \emph{silver}, rotulados por um juiz de IA
-(\cod{data/input/}). Eles não são resultado do projeto e nunca se misturam aos rótulos revisados.
+\begin{itemize}
+\item \textbf{Lotes \emph{silver} (somente teste técnico do pipeline):} antes da rotulagem do grupo, usamos um
+  verificador externo (DeepSeek V4.1 Flash) para gerar rótulos automáticos em \cod{data/input/}. Esses lotes
+  \emph{silver} servem apenas para testar o pipeline de ponta a ponta (ADR~0015), nunca entram em \emph{Production} e
+  \textbf{não} são usados nos resultados deste relatório.
+\item \textbf{Rótulos revisados (\cod{questao\_valida}, verdade-terreno dos \nItens{} itens):} construídos em três
+  etapas: (1)~\emph{piloto humano}, em que dois integrantes rotularam às cegas \nPiloto{} itens (kappa de
+  Cohen~\cite{cohen1960} de \textbf{\kappaPiloto{}}, abaixo da meta de 0{,}60 porque um avaliador foi mais estrito em
+  cópia do texto e resposta única); (2)~\emph{pré-rotulagem assistida por IA}, em que um assistente sugeriu rótulos e
+  justificativas para o restante do lote, revisados e aceitos por uma integrante após auditoria independente de escopo;
+  e (3)~\emph{limpeza pela rubrica}, com releitura cega dos \nTeste{} itens de teste (acordo de \concordaRubrica{},
+  kappa \kappaRubrica{}) e arbitragem humana de todas as divergências. Ao final, \viesMudaram{} rótulos mudaram
+  (\viesMudaramTeste{} no teste), resultando em \nValidos{} válidos e \nInvalidos{} inválidos (\pctInvalidos{}), com
+  \origemPiloto{} mantidos do piloto, \origemPre{} de pré-rótulos revisados, \origemCorrigido{} corrigidos na revisão e
+  \origemEscopo{} marcados fora do escopo do ENEM. Por transparência: trata-se de rótulos \textbf{assistidos por IA e
+  arbitrados por uma pessoa}, não de duplo-cego humano completo.
+\item \textbf{Juízes locais como atributos de entrada (Seção~\ref{sec:metodo}):} modelos locais (\cod{gemma4:e4b},
+  \cod{qwen3:14b}, \cod{llama3.1:8b}) rodam sobre cada questão para produzir os 11 atributos \cod{juiz\_*} que
+  alimentam o classificador; eles nunca definem o rótulo de verdade-terreno.
+\end{itemize}
 
 \subsection{Tratamento dos dados}
 
@@ -441,24 +442,20 @@ de modo que uma falha não deixa o dashboard com resultados pela metade. O pipel
 \emph{silver} e revisados. A DAG \cod{treino\_enem} executa um passo por tarefa; a DAG \cod{inferencia\_enem} verifica a
 API, lê os itens novos da caixa de entrada, chama \cod{/predict} e move o arquivo processado.
 
-\textbf{Experimentos e registro.} Cada treino grava parâmetros, métricas, relatórios e o modelo (com o \#85, também
-os gráficos), em
-experimentos separados para baselines, comparação entre famílias, hiperparâmetros (uma rodada por configuração) e o
-modelo escolhido. No banco do repositório estão as execuções de 2 de dezembro com rótulos \emph{silver}
-(\mlflowBaseline{} rodadas de baseline, \mlflowComparacao{} de comparação, \mlflowHiper{} de hiperparâmetros,
-\mlflowModelo{} do modelo e \mlflowVersoes{} versões em \emph{Staging}). Elas demonstram a organização dos
-experimentos, não o resultado. As rodadas com juiz não estão nesse banco: nas executadas fora do contêiner, o passo do
-MLflow falhou por uma versão incompatível do SQLAlchemy no ambiente local.
-% PENDENTE: registrar as rodadas com rótulos revisados no MLflow, pelo contêiner.
-O \emph{Model Registry} reaproveita a versão quando o modelo não muda (mesmo SHA-256). A ida para
-\emph{Staging} exige superar os baselines no teste e recall $\geq 0{,}80$; \emph{Production} é decisão de uma pessoa e
-exige que o filtro sirva menos inválidas do que não filtrar. Modelos com atributos que o aplicativo não sabe calcular
-ficam sem estágio. Vale notar que essa regra de promoção consulta o teste a cada versão; ele não escolhe o modelo, mas,
-lido muitas vezes, perde parte do valor de conjunto nunca visto.
+\textbf{Experimentos e registro.} Cada treino grava parâmetros, métricas, relatórios, o modelo e os gráficos de
+diagnóstico em experimentos separados para baselines, comparação entre famílias, hiperparâmetros (uma rodada por
+configuração) e o modelo escolhido. O \emph{Model Registry} reaproveita a versão quando o modelo não muda (mesmo
+SHA-256). A ida para \emph{Staging} exige superar os baselines no teste e atender à regra de limiar (taxa de aceite ou
+recall); a ida para \emph{Production} exige ainda rótulos humanos revisados (rótulos \emph{silver} são bloqueados pela
+ADR~0015) e que o filtro sirva menos questões inválidas do que não filtrar. Na primeira execução válida com rótulos
+humanos --- quando ainda não há nenhuma versão em \emph{Production} --- o pipeline promove a versão automaticamente para
+que a API já suba servindo; nas execuções seguintes, novas versões entram em \emph{Staging} até aprovação manual.
+Modelos com atributos que o aplicativo não sabe calcular ficam sem estágio. Vale notar que essa regra de promoção
+consulta o teste a cada versão; ele não escolhe o modelo, mas, lido muitas vezes, perde parte do valor de conjunto nunca
+visto.
 
 \textbf{API e persistência.} A API em FastAPI serve a versão em \emph{Production}, com \cod{/predict},
-\cod{/best-of-n}, \cod{/predictions}, \cod{/health} e \cod{/reload}, e grava cada inferência em SQLite. Contadores de
-requisições, erros e latência (\cod{/metrics}) estão em um \emph{pull request} em rascunho.
+\cod{/best-of-n}, \cod{/predictions}, \cod{/health}, \cod{/reload} e \cod{/metrics}, e grava cada inferência em SQLite.
 
 \textbf{Entrada de dados.} Os dados novos entram pela API de inferência (HTTP, \cod{/predict}) e pela caixa de entrada
 \cod{data/inference/inbox/}, que a DAG \cod{inferencia\_enem} lê; as inferências ficam gravadas em SQLite.
@@ -476,27 +473,19 @@ como exemplo qualquer dado fictício. As métricas de uso real do estudante (ret
 calculadas dentro do aplicativo e não chegam a este repositório. Versões de bibliotecas são fixadas, sementes são
 registradas e \cod{docker compose run -{}-rm testes} roda os testes e os notebooks. A integração contínua no GitHub
 Actions está configurada, mas ficou sem minutos no período final, e os testes foram rodados localmente. Para entrega ao aplicativo desktop, os dois modelos preditivos já tiveram suas versões \cod{v1} publicadas em
-repositórios públicos no Hugging Face, de onde o \textbf{Logbook} os baixa e serve localmente sem autenticação: o
-\textbf{modelo ENEM} em \url{https://huggingface.co/julsales/logbook-enem-model} (pacote \cod{enem-model.json.gz},
-716~KB, com as \nTexto{} questões só de texto e os classificadores calibrados de \cod{gemma4:e4b} e \cod{qwen3:14b},
-fixado pela tag \cod{v1} e verificado por SHA-256, com inferência em Go conferida contra o scikit-learn por arquivos de
-paridade); e o \textbf{modelo socrático} em \url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b} (GGUF
-\cod{Q4\_K\_M}, 1,1~GB, baixado pelo Ollama via \cod{hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4\_K\_M}). Novas
-versões do modelo ENEM podem ser empacotadas e publicadas automaticamente por GitHub Actions
-(\cod{publish-enem-model.yml}), enquanto o ajuste QLoRA do socrático dispõe de comando único reprodutível em GPU local
-(\cod{src/socratic/reproduzir.sh}).
-
-\subsection{Estado dos \emph{pull requests}}\label{sec:estado}
-
-Na data deste relatório (9 de dezembro de 2026), estão abertos os \emph{pull requests} dos rótulos revisados (\#76 e
-\#77), do juiz como atributo (\#94, já com base enxuta de 17 atributos, seleção por Brier e vereditos locais do
-Gemma 4 E4B), dos diagnósticos de treino (\#85), da recuperação no dashboard (\#88), do Compose no Windows (\#81), da
-EDA e documentação (\#83), do piloto do segundo avaliador (\#74), em rascunho os de métricas da API (\#90) e da
-proposta (\#92) e o do modelo socrático (\#37). No repositório do aplicativo, o PR \#226 integra os juízes locais
-(incluindo \cod{gemma4:e4b} em modo cego, com descarregamento sequencial de memória entre gerador e juiz) e já fixa as
-versões \cod{v1} publicadas no Hugging Face para ambos os modelos (\cod{enemmodel.Published} com SHA-256 e
-\cod{socratic.Published = true}). As rodadas salvas da Seção~\ref{sec:resultados} foram produzidas com o código atual
-do \#94 (que também promove automaticamente a primeira versão humana válida para \emph{Production} no MLflow).
+repositórios públicos no Hugging Face, de onde o \textbf{Logbook} os baixa e serve localmente sem exigir autenticação:
+\begin{itemize}
+\item \textbf{Modelo ENEM (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-enem-model} --- pacote
+  \cod{enem-model.json.gz} (716~KB) com as \nTexto{} questões só de texto e os classificadores calibrados de
+  \cod{gemma4:e4b} (modo cego com rubrica Inep explícita) e \cod{qwen3:14b}, fixado pela tag \cod{v1} e verificado por
+  SHA-256 antes da instalação, com inferência em Go conferida contra o scikit-learn por arquivos de paridade e
+  descarregamento sequencial de memória entre gerador e juiz. Novas versões podem ser treinadas, empacotadas e
+  publicadas automaticamente via GitHub Actions (\cod{publish-enem-model.yml}).
+\item \textbf{Modelo socrático (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b} ---
+  modelo \cod{Qwen3-1.7B} ajustado com QLoRA e quantizado em GGUF \cod{Q4\_K\_M} (1,1~GB), baixado diretamente pelo
+  Ollama via \cod{hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4\_K\_M}. O treinamento completo pode ser reproduzido em
+  GPU local com um único comando (\cod{src/socratic/reproduzir.sh}).
+\end{itemize}
 
 \section{Limitações e ameaças à validade}
 
