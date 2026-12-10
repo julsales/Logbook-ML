@@ -2,8 +2,7 @@
 
 Lê os relatórios do treino e os que o Logbook (cmd/logbook-ml) grava em data/ e mostra cada
 métrica prometida em docs/specs/ml-track.md: gráficos por área, a tabela de
-metas e as planilhas. Sem relatórios, mostra os dados FICTÍCIOS de sample/,
-sempre com o aviso de exemplo.
+metas e as planilhas.
 """
 
 from __future__ import annotations
@@ -21,7 +20,6 @@ import servicos
 
 HERE = Path(__file__).resolve().parent
 DATA_ROOT = Path(os.environ.get("DATA_ROOT", HERE.parent / "data"))
-SAMPLE_ROOT = HERE / "sample"
 
 # Paleta do design do Logbook (canvas "Logbook Wireframe"). A ordem categórica
 # foi validada (faixa de luminosidade, croma, separação para daltonismo, contraste).
@@ -48,8 +46,6 @@ h1, h2, h3 {{ font-family: 'Newsreader', Georgia, serif !important; font-weight:
 code {{ font-family: 'JetBrains Mono', monospace; }}
 [data-testid="stSidebar"] {{ background: {SURFACE}; border-right: 1px solid {BORDER}; }}
 .lb-sub {{ color: {INK2}; margin-top: -0.6rem; }}
-.lb-sample {{ background: {SEL}; color: #6B3B2C; border: 1px solid #E39B85; border-radius: 10px;
-  padding: 12px 16px; font-weight: 600; margin: 8px 0 16px; }}
 .lb-tiles {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 8px 0 20px; }}
 .lb-tile {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 12px; padding: 14px 16px;
   box-shadow: 0 1px 2px rgba(28,35,48,.05), 0 1px 3px rgba(28,35,48,.07); }}
@@ -74,13 +70,12 @@ def sources() -> dict[str, Path]:
     if evals.is_dir():
         for run in sorted(p for p in evals.glob("*/*") if p.is_dir()):
             found[metrics.sem_silver(f"data/evals/{run.parent.name}/{run.name}")] = run
-    found["Exemplo (dados fictícios)"] = SAMPLE_ROOT
+    if not found:
+        found["Última execução (data/)"] = DATA_ROOT
     return found
 
 
 def fig_base(fig: go.Figure, title: str, height: int = 320, pct: bool = False) -> go.Figure:
-    if IS_SAMPLE:
-        title = f"{title}  <span style='color:#6B3B2C;font-size:12px'>· EXEMPLO</span>"
     fig.update_layout(
         title={"text": title, "x": 0, "font": {"family": "Newsreader, Georgia, serif", "size": 18, "color": INK}},
         height=height, margin={"l": 8, "r": 8, "t": 48, "b": 8}, paper_bgcolor=CARD, plot_bgcolor=CARD,
@@ -187,7 +182,7 @@ def tiles(ocultas: tuple[str, ...] = ()) -> None:
 
 def tab_dados() -> None:
     pergunta("De onde vêm as questões e o que o juiz rejeitou?", "aba_dados")
-    lotes = metrics.load_lotes(DATA_ROOT if not IS_SAMPLE else ROOT)
+    lotes = metrics.load_lotes(DATA_ROOT)
     for l in lotes:
         l["nome"], l["pasta"] = metrics.sem_silver(l["nome"]), metrics.sem_silver(l["pasta"])
     st.markdown("#### Lotes de questões geradas pela IA")
@@ -285,7 +280,7 @@ def tab_dados() -> None:
                                for a, v in manter) + ".")
                 explicar("mantem_area")
     st.markdown("#### Rotulagem humana")
-    andamento = metrics.load_rotulagem(DATA_ROOT if not IS_SAMPLE else ROOT)
+    andamento = metrics.load_rotulagem(DATA_ROOT)
     if andamento:
         st.dataframe(pd.DataFrame([{
             "Lote": metrics.sem_silver(a["lote"]), "Planilha": a["planilha"], "Questões": a["itens"], "Preenchidas": a["preenchidos"],
@@ -982,7 +977,7 @@ def tab_tables() -> None:
     if query:
         mask = df.astype(str).apply(lambda col: col.str.contains(query, case=False, regex=False)).any(axis=1)
         df = df[mask]
-    st.caption(f"{len(df)} linhas · {rel}" + ("  · EXEMPLO" if IS_SAMPLE else ""))
+    st.caption(f"{len(df)} linhas · {rel}")
     st.dataframe(df, hide_index=True, use_container_width=True, height=480)
     st.download_button("Baixar CSV", metrics.safe_csv(df).to_csv(index=False).encode("utf-8"),
                        file_name=Path(rel).stem + ".csv", mime="text/csv")
@@ -996,7 +991,6 @@ st.markdown(CSS, unsafe_allow_html=True)
 options = sources()
 choice = st.sidebar.selectbox("Origem dos relatórios", list(options))
 ROOT = options[choice]
-IS_SAMPLE = ROOT == SAMPLE_ROOT
 st.sidebar.caption(f"Pasta: `{metrics.sem_silver(ROOT)}`")
 if st.sidebar.button("Recarregar"):
     st.rerun()
@@ -1009,10 +1003,6 @@ st.markdown("# Logbook ML")
 st.markdown("<p class='lb-sub'>Do dado ao modelo: os lotes de questões que a IA gerou, o treino com baselines e "
             "famílias de modelo, a busca de hiperparâmetros, a validação (CV, LOGO e teste 2024), o MLflow e a API. "
             "Tudo vem dos arquivos que o pipeline gravou em <code>data/</code>.</p>", unsafe_allow_html=True)
-if IS_SAMPLE:
-    st.markdown("<div class='lb-sample'>DADOS DE EXEMPLO. Nenhum número desta página é resultado do projeto: "
-                "são valores fictícios para mostrar o formato. Os resultados reais aparecem quando o pipeline rodar: "
-                "<code>docker compose up --build</code>.</div>", unsafe_allow_html=True)
 for message in BOARD.errors:
     st.warning(metrics.sem_silver(message))
 

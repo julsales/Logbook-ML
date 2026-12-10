@@ -504,11 +504,6 @@ class AbasTest(unittest.TestCase):
         write(self.root, "rag-report.json", "{not json")
         self.assertEqual(metrics.abas_com_dados(self.root), ["rag"])
 
-    def test_amostra_tem_todas_as_abas(self):
-        sample = Path(__file__).resolve().parent / "sample"
-        self.assertEqual(metrics.abas_com_dados(sample), ["socratic", "rag", "bench", "tables"])
-        self.assertIsNotNone(metrics.ganho_principal(metrics.load_reports(sample)["filtro"]))
-
 
 class TextoNaTelaTest(unittest.TestCase):
     def test_sem_silver(self):
