@@ -10,8 +10,14 @@ Dois arquivos, um contrato cada um:
   lexicais calculados por `atributos_lexicais.atributos_do_app`. O teste do Logbook
   (TestLexicalFeaturesMatchPython) confere que o Go calcula os mesmos números.
 
+- `--juiz`: o contrato do juiz local (ADR 0029). Para cada caso: o item e a questão-base, o documento que vai ao
+  juiz (`juiz.documento`), a resposta crua do modelo no formato de `ESQUEMA_JUIZ`, a cópia calculada por
+  `texto.copiada_do_texto`, o veredito de `juiz.decidir` e os 11 atributos `juiz_*` de `atributos_juiz.atributos`.
+  Traz também as instruções e a versão do prompt, e vereditos reais guardados (veredito -> atributos).
+
     python3 src/enem/paridade.py --saida ../Logbook/internal/ml/validity/testdata/sklearn-paridade.json \\
-        --lexicais ../Logbook/internal/ml/validity/testdata/lexical-paridade.json
+        --lexicais ../Logbook/internal/ml/validity/testdata/lexical-paridade.json \\
+        --juiz ../Logbook/internal/ml/validity/testdata/juiz-paridade.json
 """
 
 import argparse
@@ -110,9 +116,90 @@ def gerar_lexicais(raiz, por_lote=24):
     return {"names": list(NOMES), "bases": bases, "cases": casos}
 
 
+def gerar_juiz(raiz, n_reais=12):
+    """Casos do juiz local: resposta crua -> veredito -> atributos, e vereditos reais -> atributos."""
+    import atributos_juiz
+    import juiz
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "geracao"))
+    import texto
+    lote = raiz / "input-humano" / "lote-py"
+    itens = {i["itemId"]: i for i in _ler(lote / "labelled.jsonl")}
+    bases = {b["question"]["id"]: b for b in _ler(lote / "base-questions.jsonl")}
+    item = itens[sorted(itens)[0]]
+    base = bases[item["baseId"]]
+    chave = item["derivedKey"]
+    outras = [l for l in "ABCDE" if l != chave][:2]
+
+    def resposta(corretas, **campos):
+        r = {"julgamentos": [{"letra": l, "correta": l in corretas, "motivo": "-"} for l in "ABCDE"],
+             "consistente_gabarito": True, "mesmo_conteudo": True, "independente": True,
+             "concorda_com_comando": True, "mantem_a_area": True, "qualidade": 3, "motivo": "-"}
+        r.update(campos)
+        return r
+
+    copiado = dict(item, alternatives=list(item["alternatives"]))
+    trecho = " ".join(texto.separar_enunciado(base["question"]["stem"])[0].split()[:14])
+    copiado["alternatives"][ord(chave) - 65] = trecho
+    cenarios = [
+        ("tudo certo, só a chave correta", item, resposta([chave])),
+        ("critérios mistos", item, resposta([chave], mesmo_conteudo=False, concorda_com_comando=False, qualidade=2)),
+        ("alternativa copiada do texto-base", copiado, resposta([chave])),
+        ("várias corretas, sem a chave", item, resposta(outras)),
+        ("juiz falhou ou não rodou", item, None),
+    ]
+    casos = []
+    for nome, it, bruto in cenarios:
+        copiou = texto.copiada_do_texto(base["question"]["stem"], it["alternatives"])
+        veredito = juiz.decidir(bruto, it["derivedKey"], copiou) if bruto else None
+        casos.append({"caso": nome, "item": {k: it[k] for k in ("question", "alternatives", "derivedKey")},
+                      "base": base["question"], "documento": juiz.documento(it, base), "respostaDoModelo": bruto,
+                      "copiaTexto": copiou, "veredito": veredito,
+                      "atributos": atributos_juiz.atributos(veredito, it["derivedKey"])})
+    reais = []
+    for v in list(atributos_juiz.ler(lote / atributos_juiz.PASTA / "llama-3.1-8b.jsonl").values())[:n_reais]:
+        chave_real = itens[v["itemId"]]["derivedKey"]
+        reais.append({"itemId": v["itemId"], "derivedKey": chave_real, "veredito": v,
+                      "atributos": atributos_juiz.atributos(v, chave_real)})
+
+    def resposta_cega(corretas, **extras):
+        return {"corretas": list(corretas), "melhor_letra": corretas[0] if corretas else "",
+                "confianca_unica": 0.9 if len(corretas) == 1 else 0.2,
+                "mesmo_conteudo": 1, "independente": 1, "concorda_comando": 1, "mantem_area": 1,
+                "copia_texto": 0, "qualidade": 3, "p_invalida": 0.1 if len(corretas) == 1 else 0.8, **extras}
+
+    cenarios_cegos = [
+        ("cego: tudo certo, só a chave correta", item, resposta_cega([chave])),
+        ("cego: critérios mistos", item, resposta_cega([chave], mesmo_conteudo=0, concorda_comando=0, qualidade=2)),
+        ("cego: alternativa copiada do texto-base", copiado, resposta_cega([chave])),
+        ("cego: cópia marcada pelo modelo", item, resposta_cega([chave], copia_texto=1)),
+        ("cego: várias corretas, sem a chave", item, resposta_cega(outras)),
+        ("cego: juiz falhou ou não rodou", item, None),
+    ]
+    casos_cegos = []
+    for nome, it, bruto in cenarios_cegos:
+        copiou = texto.copiada_do_texto(base["question"]["stem"], it["alternatives"])
+        veredito = juiz.decidir(bruto, it["derivedKey"], copiou, cego=True) if bruto else None
+        casos_cegos.append({"caso": nome, "item": {k: it[k] for k in ("question", "alternatives", "derivedKey")},
+                            "base": base["question"], "documento": juiz.documento(it, base, cego=True),
+                            "respostaDoModelo": bruto, "copiaTexto": copiou, "veredito": veredito,
+                            "atributos": atributos_juiz.atributos(veredito, it["derivedKey"])})
+    reais_cegos = []
+    for v in list(atributos_juiz.ler(lote / atributos_juiz.PASTA / "gemma4-e4b.jsonl").values())[:n_reais]:
+        chave_real = itens[v["itemId"]]["derivedKey"]
+        reais_cegos.append({"itemId": v["itemId"], "derivedKey": chave_real, "veredito": v,
+                            "atributos": atributos_juiz.atributos(v, chave_real)})
+
+    return {"instrucoes": juiz.INSTRUCOES_JUIZ, "prompt": atributos_juiz.versao_do_prompt(),
+            "esquema": juiz.ESQUEMA_JUIZ, "nomes": atributos_juiz.nomes(["llama-3.1-8b"]),
+            "casos": casos, "vereditosReais": reais,
+            "cego": {"instrucoes": juiz.INSTRUCOES_JUIZ_CEGO, "prompt": atributos_juiz.versao_do_prompt(cego=True),
+                     "esquema": juiz.ESQUEMA_JUIZ_CEGO, "casos": casos_cegos, "vereditosReais": reais_cegos}}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--saida", type=Path, required=True, help="classificadores exportados e o P(inválida) da biblioteca")
+    ap.add_argument("--juiz", type=Path, help="contrato do juiz local: resposta crua, veredito e atributos juiz_*")
     ap.add_argument("--lexicais", type=Path, help="itens e os 34 atributos lexicais que o app tem de reproduzir")
     ap.add_argument("--dados", type=Path, default=Path(__file__).resolve().parents[2] / "data",
                     help="pasta data/ com input/<lote>/ (para --lexicais)")
@@ -120,6 +207,10 @@ def main():
     args.saida.parent.mkdir(parents=True, exist_ok=True)
     args.saida.write_text(json.dumps(gerar(), separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"gravei {args.saida}")
+    if args.juiz:
+        args.juiz.parent.mkdir(parents=True, exist_ok=True)
+        args.juiz.write_text(json.dumps(gerar_juiz(args.dados), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"gravei {args.juiz}")
     if args.lexicais:
         args.lexicais.parent.mkdir(parents=True, exist_ok=True)
         args.lexicais.write_text(json.dumps(gerar_lexicais(args.dados), separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")

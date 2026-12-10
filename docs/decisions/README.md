@@ -31,4 +31,10 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0020](0020-the-demo-plan-b-pack-is-generated-offline-by-qwen3-14b.md) | The demo plan B pack is generated offline by qwen3-14b | 2026-12-02 | Accepted |
 | [0021](0021-embedding-features-are-computed-once-per-batch-and-ollama-is-optional.md) | Embedding features are computed once per batch and Ollama is optional | 2026-12-02 | Accepted |
 | [0022](0022-an-unchanged-model-keeps-its-registry-version-and-inference-waits-for-production.md) | An unchanged model keeps its Registry version, and inference waits for Production | 2026-12-05 | Accepted |
+| [0023](0023-assistant-pre-labels-are-suggestions-that-a-human-confirms.md) | Assistant pre-labels are suggestions that a human confirms | 2026-12-07 | Accepted |
+| [0024](0024-lote-py-labels-are-the-assistant-pre-labels-accepted-in-bulk-after-review.md) | The lote-py labels are the assistant pre-labels, accepted in bulk after review | 2026-12-08 | Accepted |
+| [0025](0025-error-type-flags-are-opt-in-and-training-only.md) | Error-type flags are opt-in and training-only | 2026-12-08 | Accepted |
+| [0026](0026-the-llm-solver-signal-is-a-study-feature.md) | The LLM solver signal is a study feature | 2026-12-08 | Accepted |
+| [0027](0027-lote-py-labels-are-cleaned-against-the-inep-rubric-by-blind-review.md) | The lote-py labels are cleaned against the Inep rubric by blind review | 2026-12-08 | Accepted |
 | [0028](0028-sqlite-is-the-database-no-postgres.md) | SQLite is the database, with no Postgres service | 2026-12-08 | Accepted |
+| [0029](0029-the-filter-reads-a-local-llm-judge-paired-with-the-generator.md) | The filter reads a local LLM judge paired with the generator | 2026-12-08 | Accepted |

@@ -102,6 +102,33 @@ class ServiceTest(unittest.TestCase):
         self.assertTrue(PARIDADE.is_file())
 
 
+class MonitorTest(unittest.TestCase):
+    def test_conta_requisicoes_erros_e_latencia_por_rota(self):
+        m = service.Monitor()
+        for ms in (10, 20, 30, 40):
+            m.record("/predict", 200, ms)
+        m.record("/predict", 422, 500)
+        m.record("/reload", 503, 5)
+        dados = m.snapshot()
+        self.assertEqual((dados["requests"], dados["errors"]), (6, 2))
+        rota = next(r for r in dados["routes"] if r["route"] == "/predict")
+        self.assertEqual((rota["requests"], rota["errors"], rota["byStatus"]), (5, 1, {"200": 4, "422": 1}))
+        self.assertEqual(rota["latencyMs"], {"p50": 30.0, "p95": 500.0, "max": 500.0})
+        self.assertGreaterEqual(dados["uptimeSeconds"], 0)
+
+    def test_sem_requisicoes(self):
+        dados = service.Monitor().snapshot()
+        self.assertEqual((dados["requests"], dados["errors"], dados["routes"]), (0, 0, []))
+
+    def test_a_latencia_usa_so_a_janela_recente_mas_a_contagem_nao(self):
+        m = service.Monitor(janela=2)
+        for ms in (900, 10, 20):
+            m.record("/predict", 200, ms)
+        rota = m.snapshot()["routes"][0]
+        self.assertEqual(rota["requests"], 3)
+        self.assertEqual(rota["latencyMs"]["max"], 20.0)
+
+
 try:
     from fastapi.testclient import TestClient
 except ImportError:  # pragma: no cover - CI instala api/requirements.txt
@@ -160,6 +187,28 @@ class ApiTest(unittest.TestCase):
         gravada = client.get("/predictions").json()[0]
         self.assertEqual(gravada["features"], features)
         self.assertEqual(client.post("/predict", json={"features": features[:8]}).status_code, 422)
+
+    def test_metrics_conta_as_chamadas_e_os_erros(self):
+        self.client.post("/predict", json={"features": [0.5] * 8})
+        self.client.post("/predict", json={"features": [1.0]})
+        self.client.get("/health")
+        self.client.get("/nao-existe/123")
+        r = self.client.get("/metrics")
+        self.assertEqual(r.status_code, 200, r.text)
+        rotas = {x["route"]: x for x in r.json()["routes"]}
+        self.assertEqual(sorted(rotas), ["(rota desconhecida)", "/predict"])  # /health e /metrics não contam
+        self.assertEqual(rotas["/predict"]["byStatus"], {"200": 1, "422": 1})
+        self.assertEqual(rotas["/predict"]["errors"], 1)
+
+    def test_metrics_conta_a_excecao_nao_tratada_como_500(self):
+        class Quebrado:
+            def predict(self, *args):
+                raise RuntimeError("quebrou")
+
+        client = TestClient(create_app(Quebrado(), service.Store(":memory:")), raise_server_exceptions=False)
+        self.assertEqual(client.post("/predict", json={"features": [0.5] * 8}).status_code, 500)
+        rota = client.get("/metrics").json()["routes"][0]
+        self.assertEqual((rota["route"], rota["byStatus"]), ("/predict", {"500": 1}))
 
     def test_atributos_errados_dao_422(self):
         r = self.client.post("/predict", json={"features": [1.0, 2.0]})

@@ -111,25 +111,36 @@ class _Builder:
         return _load_json(self.root / rel, self.board.errors)
 
 
+# O que o relatório diz sobre a origem dos itens relevantes (relevance_basis).
+ORIGEM_RAG = {
+    "derived-from-source": "consultas geradas a partir da fonte",
+    "mixed": "consultas em parte geradas a partir da fonte",
+}
+
+
 def _rag(b: _Builder):
     s, src = "RAG (RF08)", "rag-report.json"
     r = b.json(src) or {}
     enem, chat, human = r.get("enem") or {}, r.get("general_chat") or {}, r.get("human") or {}
-    note = f"corpus {r['corpus_kind']}" if r.get("corpus_kind") else ""
+    note = " · ".join(filter(None, (f"corpus {r['corpus_kind']}" if r.get("corpus_kind") else "",
+                                    ORIGEM_RAG.get(r.get("relevance_basis"), ""))))
     for label, part in (("ENEM (40 consultas)", enem), ("chat (20 perguntas)", chat)):
         hit, mrr = part.get("hit_at_8"), part.get("mrr")
-        b.add(s, f"Hit@8, {label}", pct(hit), "≥ 80%", None if hit is None else hit >= 0.8, src, note)
-        b.add(s, f"MRR, {label}", num(mrr), "≥ 0,50", None if mrr is None else mrr >= 0.5, src, note)
+        # Uma rodada só do ENEM grava general_chat: null.
+        part_note = "falta o corpus de notas do chat" if part is chat and "general_chat" in r and not chat else note
+        b.add(s, f"Hit@8, {label}", pct(hit), "≥ 80%", None if hit is None else hit >= 0.8, src, part_note)
+        b.add(s, f"MRR, {label}", num(mrr), "≥ 0,50", None if mrr is None else mrr >= 0.5, src, part_note)
     faith = human.get("faithfulness_both_raters")
     prec = human.get("citation_precision")
     rel = human.get("mean_relevance")
     answered = bool(human.get("answers"))
+    pending = "julgamento humano pendente" if r and not answered else ""
     b.add(s, "Fidelidade das respostas (humana)", pct(faith) if answered else None, "≥ 80% de 20 respostas",
-          None if not answered else faith >= 0.8, src)
+          None if not answered else faith >= 0.8, src, pending)
     b.add(s, "Precisão das citações", pct(prec) if answered else None, "≥ 80%",
-          None if not answered else prec >= 0.8, src)
+          None if not answered else prec >= 0.8, src, pending)
     b.add(s, "Relevância da resposta (1–5, dois avaliadores)", num(rel) if answered else None, "média ≥ 4",
-          None if not answered else rel >= 4, src)
+          None if not answered else rel >= 4, src, pending)
 
 
 def _generation(b: _Builder):
@@ -203,7 +214,14 @@ def _classifier(b: _Builder):
     note = f"modelo escolhido: {chosen.get('family')} {chosen.get('params', '')}".strip()
     b.add(s, "F1 da classe inválida no teste 2024", num(test.get("f1")), "vence os dois baselines",
           chosen.get("beatsBaselines"), src, note)
-    b.add(s, "Recall da classe inválida", num(test.get("recall")), "≥ 0,80", chosen.get("meetsRecall"), src)
+    if r.get("thresholdRule") == "aceite":
+        alvo = r.get("acceptRateTarget") or 0.8
+        aceite = 1 - (test.get("rejectionRate") or 0)
+        b.add(s, "Taxa de aceite no teste 2024", num(aceite), f"≈ {alvo:.2f} (limiar pela taxa de aceite no dev)".replace(".", ","),
+              abs(aceite - alvo) <= 0.15, src)
+        b.add(s, "Recall da classe inválida", num(test.get("recall")), "informativo", INFO, src)
+    else:
+        b.add(s, "Recall da classe inválida", num(test.get("recall")), "≥ 0,80", chosen.get("meetsRecall"), src)
     b.add(s, "Precisão", num(test.get("precision")), "informativo", INFO, src)
     b.add(s, "PR-AUC", num(test.get("prAuc")), "informativo", INFO, src)
     b.add(s, "Brier", num(test.get("brier"), 3), "informativo", INFO, src)
@@ -307,7 +325,7 @@ REPORT_FILES = {
     "rag": "rag-report.json", "derive": "derive-report.json", "agreement": "label-agreement.json",
     "validity": "validity-report.json", "enem": "enem-eval.json", "socratic": "socratic-eval.json",
     "plausibility": "socratic-plausibility.json", "bench": "bench.json",
-    "filtro": "filtro-eval.json", "pipeline": "pipeline-run.json",
+    "filtro": "filtro-eval.json", "pipeline": "pipeline-run.json", "juizes": "juizes-report.json",
 }
 
 # Arquivos em formato de planilha que o dashboard mostra na aba "Planilhas".
@@ -547,7 +565,12 @@ def comparacao_de_modelos(relatorio: Optional[dict]) -> list[dict]:
     return out
 
 
-ROTULOS_DOS_GRUPOS = {"embeddings": "só embeddings (8)", "lexicais": "só lexicais (34)", "todos": "todos (42)"}
+ROTULOS_DOS_GRUPOS = {"embeddings": "só embeddings", "lexicais": "só lexicais", "juiz": "só juiz", "todos": "todos"}
+
+
+def _rotulo_do_grupo(x: dict) -> str:
+    nome = ROTULOS_DOS_GRUPOS.get(x["key"], x["key"])
+    return f"{nome} ({x['columns']})" if x.get("columns") else nome
 SINAL_MINIMO = 0.60  # abaixo disso o ROC-AUC dentro de um lote não se distingue bem do acaso (0,5)
 
 
@@ -560,9 +583,9 @@ def grupos_de_atributos(relatorio: Optional[dict]) -> Optional[dict]:
     g = (relatorio or {}).get("featureGroups")
     if not g or not g.get("groups"):
         return None
-    grupos = [{"chave": x["key"], "rotulo": ROTULOS_DOS_GRUPOS.get(x["key"], x["key"]), "colunas": x.get("columns"),
+    grupos = [{"chave": x["key"], "rotulo": _rotulo_do_grupo(x), "colunas": x.get("columns"),
                "cv": x.get("cvRocAuc"), "teste": x.get("testRocAuc")} for x in g["groups"]]
-    lotes = [{"lote": lote, "grupo": x["key"], "rotulo": ROTULOS_DOS_GRUPOS.get(x["key"], x["key"]),
+    lotes = [{"lote": lote, "grupo": x["key"], "rotulo": _rotulo_do_grupo(x),
               "cv": v.get("cvRocAuc"), "teste": v.get("testRocAuc"),
               "itens": (v.get("devItems") or 0) + (v.get("testItems") or 0),
               "invalidas": (v.get("devInvalid") or 0) + (v.get("testInvalid") or 0)}
@@ -588,12 +611,119 @@ def leitura_dos_grupos(comparacao: Optional[dict]) -> list[str]:
             frases.append("Quase todo o sinal vem dos atributos de embedding.")
         else:
             frases.append("Os dois grupos contribuem.")
+    juiz = por.get("juiz")
+    if juiz and juiz["cv"] is not None:
+        frases.append(f"Os vereditos do juiz local sozinhos chegam a ROC-AUC {num_(juiz['cv'])} na validação cruzada "
+                      f"e {num_(juiz['teste'])} no teste 2024.")
     for lote in sorted({x["lote"] for x in comparacao["lotes"]}):
         cvs = [x["cv"] for x in comparacao["lotes"] if x["lote"] == lote and x["cv"] is not None]
         if cvs and max(cvs) < SINAL_MINIMO:
             frases.append(f"Dentro do lote {lote}, nenhum grupo mostra sinal claro (melhor ROC-AUC {num_(max(cvs))}): "
                           "a nota alta de quando os lotes se misturam vem em boa parte de reconhecer de qual lote a "
                           "questão veio.")
+    return frases
+
+
+def _selecionado(relatorio: Optional[dict]) -> Optional[dict]:
+    """O resultado do modelo escolhido (campo selected) no relatório do treino, ou None."""
+    escolhido = (relatorio or {}).get("selected")
+    return next((r for r in (relatorio or {}).get("results") or [] if r.get("family") == escolhido and not r.get("baseline")),
+                None)
+
+
+def _confusao(metricas: Optional[dict]) -> Optional[dict]:
+    """{"tp","fp","fn","tn"} de um bloco de métricas, ou None se faltar algum (relatórios anteriores à matriz de confusão)."""
+    c = (metricas or {}).get("confusion")
+    if not isinstance(c, dict) or not all(isinstance(c.get(k), (int, float)) for k in ("tp", "fp", "fn", "tn")):
+        return None
+    return {k: int(c[k]) for k in ("tp", "fp", "fn", "tn")}
+
+
+def matrizes_de_confusao(relatorio: Optional[dict]) -> Optional[dict]:
+    """As matrizes de confusão do modelo escolhido na CV agrupada e no teste 2024 (campo confusion de cv e test).
+
+    Devolve {"familia", "params", "cv", "teste"} com cada matriz como {"tp","fp","fn","tn"} ou None; None inteiro
+    quando o relatório não tem nenhuma (relatórios antigos)."""
+    r = _selecionado(relatorio)
+    if not r:
+        return None
+    cv, teste = _confusao(r.get("cv")), _confusao(r.get("test"))
+    if cv is None and teste is None:
+        return None
+    return {"familia": r["family"], "params": r.get("params", ""), "cv": cv, "teste": teste}
+
+
+def curva_pr(relatorio: Optional[dict]) -> Optional[dict]:
+    """A curva precisão × recall do modelo escolhido no teste 2024 (campo prCurve) e os pontos dos baselines.
+
+    Os baselines só decidem sim ou não, então cada um é um ponto (recall, precisão) no limiar dele, lido do teste.
+    Devolve {"familia", "params", "prevalencia", "recall", "precisao", "modelo", "baselines"} ou None quando o
+    relatório não tem a curva (relatórios antigos) ou ela está vazia."""
+    c = (relatorio or {}).get("prCurve")
+    if not c or not c.get("recall") or len(c["recall"]) != len(c.get("precision") or []):
+        return None
+    r = _selecionado(relatorio) or {}
+    teste = r.get("test") or {}
+    ponto = lambda t: {"recall": t.get("recall"), "precisao": t.get("precision")}
+    return {"familia": c.get("family", ""), "params": c.get("params", ""), "prevalencia": c.get("prevalence"),
+            "recall": list(c["recall"]), "precisao": list(c["precision"]), "modelo": ponto(teste),
+            "baselines": [{"familia": b["family"], **ponto(b.get("test") or {})}
+                          for b in (relatorio or {}).get("results") or [] if b.get("baseline")]}
+
+
+ROTULOS_DOS_PARAMETROS = {"k": "k (vizinhos)", "max_depth": "profundidade máxima", "n_estimators": "número de árvores",
+                          "C": "C (regularização)"}
+LACUNA_PEQUENA, LACUNA_GRANDE = 0.05, 0.15  # diferença de F1 treino − validação que separa "generaliza" de "decorou"
+
+
+def treino_x_validacao(relatorio: Optional[dict]) -> Optional[dict]:
+    """A nota do treino ao lado da nota fora do fold para a família escolhida (campos validationCurves e grid).
+
+    Devolve {"familia", "params", "curvas": [{"param", "rotulo", "selecionado", "valores", "treinoF1", "validacaoF1",
+    "treinoAuc", "validacaoAuc"}], "escolhida": {"treinoF1", "validacaoF1", "lacuna"}} ou None quando o relatório não
+    tem as notas de treino (relatórios antigos). "escolhida" é a configuração escolhida; as curvas podem vir vazias."""
+    r = _selecionado(relatorio)
+    if not r:
+        return None
+    g = next((g for g in r.get("grid") or [] if str(g.get("params")) == str(r.get("params"))), None)
+    if not g or g.get("trainF1Mean") is None or g.get("cvF1Mean") is None:
+        return None
+    curvas = []
+    for c in ((relatorio or {}).get("validationCurves") or {}).get("curves") or []:
+        if not c.get("values"):
+            continue
+        curvas.append({"param": c["param"], "rotulo": ROTULOS_DOS_PARAMETROS.get(c["param"], c["param"]),
+                       "selecionado": c.get("selected"), "valores": list(c["values"]),
+                       "treinoF1": list(c.get("trainF1") or []), "validacaoF1": list(c.get("valF1") or []),
+                       "treinoAuc": list(c.get("trainRocAuc") or []), "validacaoAuc": list(c.get("valRocAuc") or [])})
+    return {"familia": r["family"], "params": r.get("params", ""), "curvas": curvas,
+            "escolhida": {"treinoF1": g["trainF1Mean"], "validacaoF1": g["cvF1Mean"],
+                          "lacuna": g["trainF1Mean"] - g["cvF1Mean"]}}
+
+
+def leitura_do_ajuste(tv: Optional[dict]) -> list[str]:
+    """Frases em português simples sobre sobreajuste a partir de treino_x_validacao; vazio sem dados."""
+    if not tv:
+        return []
+    e = tv["escolhida"]
+    num_ = lambda v: "—" if v is None else f"{v:.2f}".replace(".", ",")
+    frases = [f"A configuração escolhida ({tv['familia']}, {tv['params']}) tem F1 {num_(e['treinoF1'])} nas questões em que "
+              f"treinou e {num_(e['validacaoF1'])} nas que nunca viu (fora do fold)."]
+    if e["lacuna"] >= LACUNA_GRANDE:
+        frases.append("A diferença é grande: sinal de sobreajuste, o modelo decorou parte do treino e acerta menos em "
+                      "questões novas. A nota que vale é a de fora do fold.")
+    elif e["lacuna"] <= LACUNA_PEQUENA:
+        frases.append("A diferença é pequena: o modelo não está decorando o treino e a nota se mantém em questões novas.")
+    else:
+        frases.append("A diferença é moderada: algum sobreajuste, mas a nota fora do fold ainda é a melhor estimativa do "
+                      "que acontece com questões novas.")
+    for c in tv["curvas"]:
+        if c["treinoF1"] and c["validacaoF1"]:
+            frases.append(f"Variando {c['rotulo']}, o F1 fora do fold fica entre {num_(min(c['validacaoF1']))} e "
+                          f"{num_(max(c['validacaoF1']))}, enquanto o do treino vai de {num_(min(c['treinoF1']))} a "
+                          f"{num_(max(c['treinoF1']))}.")
+    if len(frases) > 2:
+        frases.append("Se a curva do treino sobe e a de fora do fold não acompanha, mais complexidade só decora o treino.")
     return frases
 
 
@@ -628,6 +758,7 @@ def _tem_conteudo(path: Path) -> bool:
 
 # As abas que só aparecem com dados, na ordem do dashboard, e os arquivos de cada uma.
 ABAS_OPCIONAIS = {
+    "juizes": ["juizes-report.json"],
     "socratic": ["socratic-eval.json", "socratic-blind.csv", "socratic-plausibility.json"],
     "rag": ["rag-report.json"],
     "bench": ["bench.json"],
@@ -668,3 +799,20 @@ def safe_cell(value):
 def safe_csv(df):
     """Cópia do DataFrame com as células de texto protegidas para exportar em CSV."""
     return df.map(safe_cell) if hasattr(df, "map") else df.applymap(safe_cell)
+
+
+def tabela_de_juizes(rep: Optional[dict]) -> list[dict]:
+    """As linhas da aba Juízes (juizes-report.json de src/enem/compara_juizes.py); vazio sem o relatório."""
+    if not rep or not rep.get("juizes"):
+        return []
+    pct = lambda v: None if v is None else round(100 * v)
+    linhas = []
+    for j in rep["juizes"]:
+        dev, teste, ic = j.get("dev") or {}, j.get("teste") or {}, j.get("testRocAucIc") or [None, None]
+        linhas.append({"juiz": j["juiz"], "local": bool(j.get("local")), "raciocinio": j.get("comRaciocinio", True),
+                       "cv": j.get("cvRocAuc"), "teste": j.get("testRocAuc"), "icBaixo": ic[0], "icAlto": ic[1],
+                       "aceitaDev": pct(dev.get("aceita")), "invalidasServidasDev": pct(dev.get("invalidasServidas")),
+                       "invalidasSemFiltroDev": pct(dev.get("invalidasSemFiltro")),
+                       "invalidasEntreRejeitadasDev": pct(dev.get("invalidasEntreRejeitadas")),
+                       "aceitaTeste": pct(teste.get("aceita")), "invalidasServidasTeste": pct(teste.get("invalidasServidas"))})
+    return sorted(linhas, key=lambda x: -(x["cv"] or 0))

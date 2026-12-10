@@ -1,0 +1,52 @@
+{
+  "paired": 60,
+  "kappa": 0.09182643794147322,
+  "criteriaKappa": {
+    "consistente_gabarito": 0.1666666666666665,
+    "mesmo_conteudo": -0.027397260273971366,
+    "independente": -0.016949152542372135,
+    "resposta_unica": 0.0697674418604648
+  },
+  "validityRule": "completa",
+  "extrasPaired": 60,
+  "extrasKappa": {
+    "concorda_com_comando": -0.06666666666666549,
+    "nao_copia_texto": 0.12037037037037011,
+    "mantem_a_area": -0.022727272727271694
+  },
+  "qualityKappaWeighted": 0.19962335216572502,
+  "qualityAgreement": 0.43333333333333335,
+  "disagreements": [
+    "00167b8addac",
+    "06a152bad40e",
+    "1a1841709082",
+    "1cb84af4149f",
+    "22cafc19f15f",
+    "2c36a9888a9d",
+    "40bd859e6818",
+    "43e6bf99df7f",
+    "4b266d18c131",
+    "5d5857561839",
+    "695292488c83",
+    "6c848878555b",
+    "6dd1db966723",
+    "6fbd2191fda7",
+    "7a67039ea476",
+    "7b447e03a951",
+    "807a1ee0e42b",
+    "86884c1e792a",
+    "92534ba9d018",
+    "93b8e7cc515b",
+    "998459aac05f",
+    "b25010928c7e",
+    "b2799b928114",
+    "b7e67e7b69cd",
+    "bba8a9a815ae",
+    "c587aa91cdaa",
+    "d0f75ccf11f6",
+    "d43fb2fb75da",
+    "d450304efe04",
+    "eb8dc22e48e7"
+  ],
+  "meetsTarget": false
+}

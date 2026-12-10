@@ -57,3 +57,7 @@ O modelo usa 8 atributos de embedding e 34 lexicais de `atributos_lexicais.py` (
 - O lote-py sozinho não tem sinal (ROC-AUC de CV 0,52, p = 0,61): só 15% dos itens são inválidos depois do filtro do DeepSeek. Junto com o lote-14b e só com os 8 atributos de embedding, o ROC-AUC de CV cai de 0,75 (só 14b) para 0,68; com os lexicais volta a 0,72 a 0,74, conforme o sorteio das dobras.
 - Seis atributos lexicais a mais (primeira palavra comum, infinitivos, forma do comando) não melhoraram. Um atributo extra "um segundo modelo resolve a questão sem ver o gabarito" (`deepseek-v4.1-flash`, acerta o gabarito em 94%) melhorou o ROC-AUC, mas a medida foi olhando o teste, que não deve decidir nada, e ele pede uma chamada de LLM por questão que o app não tem como calcular; ficou fora.
 - LightGBM e XGBoost entraram na comparação por pedido do projeto; com 589 itens de desenvolvimento e 42 atributos não passaram da regressão logística na CV.
+
+## Piloto do lote-py: pessoa A × juiz (`pilot-lote-py/`)
+
+Os 60 itens do piloto com o veredito do `hy4-flash`, no formato da planilha de rotulagem, e a concordância com a pessoa A (`pilot-a.csv`): kappa de `questao_valida` 0,234 (concordância bruta 70%). Mede quanto o juiz se aproxima de uma pessoa; não substitui a pessoa B, cujo `pilot-b.csv` segue em `data/labeling/lote-py/`. Detalhes e comandos em [`pilot-lote-py/README.md`](pilot-lote-py/README.md).
