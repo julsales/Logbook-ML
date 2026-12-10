@@ -1,0 +1,548 @@
+% Relatório do projeto de Machine Learning do Logbook, no template da SBC (sbc-template.sty, sem alterar
+% margens, fontes, espaçamento ou colunas). Os números vêm de numeros.tex e das tabela-*.tex, gerados por
+% figuras.py; não escreva números de resultado direto aqui.
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[section]{placeins}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+
+\newcommand{\cod}[1]{\texttt{#1}}
+% As linhas das tabelas vêm de tabela-*.tex; o \@@input primitivo não quebra o \bottomrule seguinte.
+\makeatletter
+\newcommand{\linhas}[1]{\@@input #1.tex }
+\makeatother
+\input{numeros}
+
+\sloppy
+
+\title{Logbook: um filtro de validade para questões\\ derivadas do ENEM, com MLOps e IA local}
+
+\author{Júlia Sales Novais\inst{1}, João Henrique de Oliveira\inst{1},\\
+Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius Ventura\inst{1}}
+
+\address{CESAR School -- Centro de Estudos e Sistemas Avançados do Recife\\
+  Grupo 5 -- Projeto 6 -- Recife -- PE -- Brazil
+  \email{GitHub: \{julsales, jhrvo0, luizfnogueira, tempzz7, vinivent\}}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  Local language models can write practice questions, and some of them must be filtered. We built a reproducible
+  pipeline (MLflow, Airflow, API, dashboard, Docker Compose) around a validity filter for multiple-choice questions
+  derived from the ENEM exam. With \nItens{} AI-assisted labels, text features alone carry little information about
+  semantic errors (2024 ROC-AUC \adrTextoTeste{}, against \priorTeste{} for an area-only prior). The verdict of an LLM
+  judge carries what text lacks (ROC-AUC up to \aucTesteLrMax{}; \selTesteMin{} to \selTesteMax{} for the
+  cross-validated choice), with a gain inside the confidence interval of the 70 test items.
+\end{abstract}
+
+\begin{resumo}
+  Modelos de linguagem locais escrevem questões de revisão, e parte delas deve ser filtrada. Construímos um pipeline
+  reprodutível (MLflow, Airflow, API, dashboard e Docker Compose) em torno de um filtro de validade para questões
+  derivadas do ENEM. Com \nItens{} itens de rótulos assistidos por IA, atributos de texto trazem pouca informação
+  sobre erros de sentido (ROC-AUC de 2024: \adrTextoTeste{}, contra \priorTeste{} de um prior por área). O veredito de
+  um juiz, outro modelo de linguagem, traz o que falta ao texto (ROC-AUC até \aucTesteLrMax{}; \selTesteMin{} a
+  \selTesteMax{} no modelo escolhido pela validação cruzada), com ganho dentro do intervalo de confiança dos 70 itens de
+  teste.
+\end{resumo}
+
+\section{Introdução}
+
+Gerar questões é um jeito barato de transformar o material de estudo em prática de recuperação. Com um modelo de
+linguagem pequeno rodando no próprio computador, porém, a questão gerada pode ter o gabarito errado, duas
+alternativas defensáveis ou um comando que não depende do texto. Por isso é preciso filtrar o item antes de entregá-lo ao estudante.
+
+O \textbf{Logbook} é um ambiente pessoal de aprendizagem \emph{local-first}: um aplicativo de mesa, escrito em Go,
+que organiza anotações e materiais, conversa sobre eles com busca por similaridade (RAG, \emph{retrieval-augmented
+generation}), agenda \emph{flashcards} com o algoritmo FSRS e aplica \emph{quizzes}, usando modelos locais. A proposta
+da trilha de Machine Learning se apoia em três componentes locais integrados ao aplicativo: (1) o \textbf{submodelo de
+recuperação por similaridade (RAG)}, com \emph{embeddings} locais (\cod{nomic-embed-text}) tanto para localizar
+questões do ENEM aderentes ao conteúdo estudado (RF01) quanto para recuperar trechos das anotações no chat geral
+(RF08); (2) o \textbf{filtro do modelo ENEM} (Frente~A), um classificador binário que decide se uma questão derivada de
+uma questão do ENEM pode ser servida; e (3) o \textbf{modelo socrático} (Frente~B), um modelo de linguagem pequeno
+ajustado para conduzir o estudo por perguntas. A solução é dividida em dois repositórios complementares (ADR~0026): o \textbf{Logbook-ML}
+(\url{https://github.com/julsales/Logbook-ML}), em Python, concentra dados, geração de lotes, rotulagem, treino,
+avaliação, MLflow, Airflow, API de inferência e dashboard; já o \textbf{Logbook}
+(\url{https://github.com/julsales/Logbook}), em Go e TypeScript, é o aplicativo desktop que não importa código Python
+nem embarca \emph{datasets} --- ele baixa os modelos publicados no Hugging Face
+(\url{https://huggingface.co/julsales/logbook-enem-model} e
+\url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b}) e executa toda a inferência localmente (em Go e pelo
+Ollama). Site do projeto: \url{https://sites.google.com/cesar.school/p6-logbook/home}.
+
+A pergunta central deste relatório é: \emph{que informação um classificador leve, treinado em questões derivadas de
+edições anteriores, precisa receber para separar as inválidas de uma edição não vista?} As contribuições são: (i) um pipeline
+reprodutível por um único comando, do dado à inferência; (ii) um conjunto de \nItens{} questões derivadas rotuladas
+com uma rubrica ancorada nos documentos do Inep, com a origem de cada rótulo registrada; (iii) uma avaliação que
+compara atributos de texto com o veredito de um juiz (outro modelo de linguagem) usado como atributo, com as ameaças
+que isso traz; e (iv) a avaliação da recuperação do RAG e do tutor socrático, culminando na publicação da versão
+\cod{v1} dos dois modelos no Hugging Face para uso direto no aplicativo.
+
+\section{Escopo, requisitos e trabalhos relacionados}
+
+\subsection{Da proposta ao que foi construído}
+
+A proposta original estimava o ``domínio'' do estudante a partir de um simulador, o que tornaria o resultado
+circular. A revisão feita após o retorno da SR1 eliminou o simulador, fixou a variável-alvo antes da coleta
+(\cod{questao\_valida}), escolheu classificação binária, definiu métricas e uma divisão sem vazamento, especificou a
+avaliação da recuperação do RAG (Hit@8 $\geq 0{,}80$ e MRR $\geq 0{,}50$ sobre consultas do ENEM e do chat geral, mais
+julgamento humano de fidelidade e citações, sem usar LLM como juiz do RAG) e reduziu o escopo. Durante o
+desenvolvimento, as seguintes mudanças foram registradas como decisões de arquitetura (ADRs) no repositório: as questões
+derivadas passaram de pergunta e resposta para múltipla escolha de A a E; a base do ENEM passou de 393 questões
+(2022--2024) para \nTexto{} questões só de texto (2009--2017 e 2022--2025); LightGBM e XGBoost entraram na comparação;
+os rótulos não vieram de duas pessoas em todos os itens (Seção~\ref{sec:rotulos}); e o treino do modelo socrático
+trocou o SocraticChat~\cite{kong2024} em inglês por conversas geradas a partir do ENEM. A especificação da disciplina,
+divulgada depois, trouxe de volta Airflow, API de inferência, Docker Compose e dashboard técnico. A
+Tabela~\ref{tab:requisitos} mostra onde cada exigência é tratada.
+
+\begin{table}[ht]
+\centering
+\caption{Atendimento à especificação da disciplina}\label{tab:requisitos}
+\footnotesize
+\begin{tabular}{p{0.36\textwidth}p{0.42\textwidth}p{0.12\textwidth}}
+\toprule
+Exigência & Como foi atendida & Seção \\
+\midrule
+EDA, tratamento e $\geq$5 visualizações & Notebook de EDA e Figuras~\ref{fig:composicao} a~\ref{fig:auc-atributos} & \ref{sec:eda} \\
+Holdout, k-fold, \emph{leave-one-out} & Edição 2024; 5 \emph{folds} por questão base; \emph{leave-one-group-out} & \ref{sec:metodo} \\
+Busca de hiperparâmetros & \emph{Grid search}, com CV aninhada & \ref{sec:metodo}, \ref{sec:resultados} \\
+Baseline e $\geq$3 modelos da lista & Três baselines; Regressão Logística, KNN, Árvore, Random Forest, LightGBM, XGBoost & \ref{sec:resultados} \\
+MLflow com experimentos separados & Baseline, comparação, hiperparâmetros e registro de modelos & \ref{sec:mlops} \\
+Airflow e API de inferência & Duas DAGs; API em FastAPI & \ref{sec:mlops} \\
+Dashboard integrado & Streamlit, lendo relatórios e a API & \ref{sec:mlops} \\
+Docker Compose em um comando & \cod{docker compose up -{}-build}; banco em arquivo (SQLite) & \ref{sec:mlops} \\
+Entrada de dados novos & API de inferência (HTTP) e caixa de entrada lida pelo Airflow & \ref{sec:mlops} \\
+Recuperação RAG (RF01 e RF08) & Submodelo de \emph{embeddings} locais (\cod{nomic-embed-text}), Hit@8 e MRR no ENEM e no chat & \ref{sec:rag} \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Trabalhos relacionados}
+
+A qualidade de itens de múltipla escolha tem diretrizes consolidadas~\cite{haladyna2002}; no Brasil, o Inep descreve
+como um item é elaborado e revisado~\cite{inepGuia} e quais habilidades o ENEM avalia~\cite{inepMatriz}. As provas do
+ENEM também são usadas como referência para avaliar modelos de linguagem em português~\cite{pires2023,maritaca}.
+
+Gerar vários candidatos e escolher o melhor com um modelo (\emph{overgenerate-and-rank}) é uma abordagem conhecida em
+geração de perguntas~\cite{heilman2010}; é o que o Logbook faz com $N=3$ candidatas. Para detectar falhas de redação,
+há comparações entre regras e modelos de linguagem~\cite{moore2023}. Usar um modelo como juiz de outro é
+prático~\cite{zheng2023}, painéis de modelos diversos tendem a ser mais estáveis que um juiz só~\cite{verga2024}, e
+avaliadores podem favorecer as próprias gerações~\cite{panickssery2024}. Por isso testamos juízes de famílias
+diferentes da do gerador. Para evitar vazamento, seguimos a recomendação de que nada derivado do alvo ou do conjunto
+de teste participe do treino~\cite{kaufman2012}.
+
+\section{Dados}\label{sec:dados}
+
+\subsection{Questões do ENEM (bootstrap dataset)}
+
+As questões são provas e gabaritos do Inep~\cite{inepEnem}, obtidas de três conjuntos públicos no Hugging Face:
+\cod{maritaca-ai/enem}~\cite{maritaca} (2022--2024), \cod{eduagarcia/enem\_challenge}~\cite{enemChallenge}
+(2009--2017) e \cod{rlimazzz/enem-2025-*-multimodal} (2025). O script \cod{src/enem/enem\_dataset.py} unifica o
+formato, atribui a área (nas edições antigas, pela numeração do caderno, conferida por similaridade com as edições
+recentes) e grava um arquivo por edição, versionado no repositório. São \nRegistros{} registros; \nImagem{} dependem de
+imagem e são ignorados, restando \nTexto{} questões só de texto: \nTextoDev{} no desenvolvimento (2009--2017, 2022,
+2023 e 2025) e \nTextoTeste{} no teste (2024). Como 2025 está no desenvolvimento, 2024 é uma \emph{edição retida}, e
+não uma janela temporal posterior.
+
+\subsection{Questões derivadas}
+
+Cada questão derivada (``irmã'') mantém o texto de apoio original e traz um comando novo, voltado a outra habilidade,
+com cinco alternativas e um gabarito. O lote usado na classificação foi gerado com o Qwen3 14B~\cite{qwen2025} pela
+API do OpenRouter, em etapas: pergunta e resposta, distratores, embaralhamento das alternativas pelo código (o
+gabarito é posicionado pelo programa) e verificações determinísticas (trecho citado presente no texto, alternativas
+sem repetição, comando completo, contas feitas por uma calculadora). O lote final tem \nItens{} itens: \nDev{} de
+desenvolvimento (\nBasesDev{} questões base) e \nTeste{} de teste (\nBasesTeste{} questões base).
+
+\subsection{Variável-alvo e rótulos}\label{sec:rotulos}
+
+Um item é válido quando passa em quatro critérios definidos na proposta (consistente com o gabarito da questão base,
+mesmo conteúdo, independente e com resposta única), em três verificações adicionais (alternativas concordam com o
+comando, não copiam o texto e mantêm a área) e recebe nota de qualidade 2 ou 3, numa escala de 1 a 3. A rubrica
+ancora cada critério no guia e na matriz do Inep~\cite{inepGuia,inepMatriz}.
+
+É importante distinguir três papéis diferentes no projeto, para não confundir o que define o rótulo com o que alimenta o
+classificador:
+
+\begin{itemize}
+\item \textbf{Lotes \emph{silver} (somente teste técnico do pipeline):} antes da rotulagem do grupo, usamos um
+  verificador externo (DeepSeek V4.1 Flash) para gerar rótulos automáticos em \cod{data/input/}. Esses lotes
+  \emph{silver} servem apenas para testar o pipeline de ponta a ponta (ADR~0015), nunca entram em \emph{Production} e
+  \textbf{não} são usados nos resultados deste relatório.
+\item \textbf{Rótulos revisados (\cod{questao\_valida}, verdade-terreno dos \nItens{} itens):} construídos em três
+  etapas: (1)~\emph{piloto humano}, em que dois integrantes rotularam às cegas \nPiloto{} itens (kappa de
+  Cohen~\cite{cohen1960} de \textbf{\kappaPiloto{}}, abaixo da meta de 0{,}60 porque um avaliador foi mais estrito em
+  cópia do texto e resposta única); (2)~\emph{pré-rotulagem assistida por IA}, em que um assistente sugeriu rótulos e
+  justificativas para o restante do lote, revisados e aceitos por uma integrante após auditoria independente de escopo;
+  e (3)~\emph{limpeza pela rubrica}, com releitura cega dos \nTeste{} itens de teste (acordo de \concordaRubrica{},
+  kappa \kappaRubrica{}) e arbitragem humana de todas as divergências. Ao final, \viesMudaram{} rótulos mudaram
+  (\viesMudaramTeste{} no teste), resultando em \nValidos{} válidos e \nInvalidos{} inválidos (\pctInvalidos{}), com
+  \origemPiloto{} mantidos do piloto, \origemPre{} de pré-rótulos revisados, \origemCorrigido{} corrigidos na revisão e
+  \origemEscopo{} marcados fora do escopo do ENEM. Por transparência: trata-se de rótulos \textbf{assistidos por IA e
+  arbitrados por uma pessoa}, não de duplo-cego humano completo.
+\item \textbf{Juízes locais como atributos de entrada (Seção~\ref{sec:metodo}):} modelos abertos compatíveis com execução local no Ollama (\cod{gemma4:e4b}, rodado localmente, além de
+  \cod{qwen3:14b} e \cod{llama3.1:8b}, executados por API no comparativo) avaliam cada questão para produzir os 11 atributos \cod{juiz\_*} que
+  alimentam o classificador; eles nunca definem o rótulo de verdade-terreno.
+\end{itemize}
+
+\subsection{Tratamento dos dados}
+
+\textbf{Limpeza:} saem as questões anuladas e os registros sem cinco alternativas, sem gabarito de A a E ou sem área;
+uma questão repetida entre fontes entra uma vez. \textbf{Ausentes:} não há valores ausentes em enunciado, área,
+gabarito ou alternativas; quando um juiz ou o solucionador não respondeu um item, os atributos dele ficam zerados e um
+indicador \cod{sem\_veredito} (ou \cod{res\_sem\_resposta}) vale 1. \textbf{Codificação:} a área entra como três
+variáveis indicadoras (Linguagens é a referência). \textbf{Normalização:} contagens de palavras entram em logaritmo, e
+Regressão Logística e KNN usam padronização (\cod{StandardScaler}) ajustada somente nas partes de treino de cada
+\emph{fold}.
+
+\section{Análise exploratória}\label{sec:eda}
+
+\subsection{O ENEM de texto}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figuras/eda-composicao}
+\caption{Questões só de texto por edição e área (a) e parcela que depende de imagem (b)}\label{fig:composicao}
+\end{figure}
+
+A Figura~\ref{fig:composicao} mostra que nenhuma área está ausente em nenhuma edição, mas Matemática é a menor nas
+antigas. A edição de 2016 é maior porque a fonte traz as duas aplicações. A parcela de questões com imagem salta de
+menos de 4\% (até 2017) para 25\% a 34\% (de 2022 em diante). O salto coincide com a troca de fonte, então edição e
+fonte estão confundidas: não dá para separar mudança da prova de diferença de marcação.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figuras/eda-tamanho}
+\caption{Tamanho do enunciado por área (a) e no desenvolvimento e no teste (b)}\label{fig:tamanho}
+\end{figure}
+
+Linguagens tem enunciados mais longos (mediana de 163 palavras, contra 96 a 104 nas demais), por causa dos textos de
+apoio (Figura~\ref{fig:tamanho}a); a cauda longa justifica o logaritmo. Desenvolvimento e teste se sobrepõem
+(medianas de 111 e 106 palavras), o que indica que, nesse aspecto, 2024 representa o treino
+(Figura~\ref{fig:tamanho}b).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figuras/eda-atalhos}
+\caption{Atalhos nas questões originais: letra do gabarito (a) e tamanho da alternativa certa (b)}\label{fig:atalhos}
+\end{figure}
+
+As letras do gabarito ficam entre 18{,}9\% e 21{,}2\%, e a alternativa certa é mais longa que a média das erradas em
+uma proporção parecida com a de ser mais curta (Figura~\ref{fig:atalhos}). Nas questões do Inep, escolher pela letra
+ou pelo tamanho não funciona; um classificador das derivadas não deveria encontrar esse atalho herdado da base.
+
+\subsection{As questões derivadas rotuladas}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figuras/eda-rotulos}
+\caption{Taxa de itens inválidos por área (a) e critérios violados pelos itens inválidos (b)}\label{fig:rotulos}
+\end{figure}
+
+A classe inválida é minoritária, mas não rara (\pctInvalidos{}), e varia por área, de Matemática (menor) a Ciências da
+Natureza (maior) (Figura~\ref{fig:rotulos}a). O erro dominante é a falta de resposta única, em \nRespostaUnica{} dos
+\nInvalidos{} itens inválidos (Figura~\ref{fig:rotulos}b; um item pode violar mais de um critério). Esse é um erro de \emph{sentido}: para percebê-lo é preciso resolver a questão, o que um segundo modelo pode fazer.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figuras/eda-atributos}
+\caption{Quatro atributos de texto em itens válidos e inválidos, com o ROC-AUC de cada um}\label{fig:atributos}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figuras/eda-auc-atributos}
+\caption{Distribuição do ROC-AUC univariado dos \nAtributos{} atributos de texto}\label{fig:auc-atributos}
+\end{figure}
+
+As distribuições das duas classes praticamente coincidem, mesmo na similaridade da resposta com o gabarito original
+(Figura~\ref{fig:atributos}). Sozinho, nenhum dos \nAtributos{} atributos passa de \aucAtributoMax{} de ROC-AUC (o
+menor é \aucAtributoMin{}), com a massa concentrada em torno de 0{,}5 (Figura~\ref{fig:auc-atributos}). A EDA indica que a forma do texto
+traz pouca informação sobre a validade, e que o que separa as classes é o sentido do item.
+
+\section{Metodologia de modelagem e validação}\label{sec:metodo}
+
+\subsection{Tarefa, métricas e atributos}
+
+A classe positiva é \textbf{inválida}, porque o aplicativo usa o modelo para descartar. As métricas foram definidas
+antes do treino: F1 da classe inválida (principal), precisão, recall, PR-AUC, \emph{Brier score} e ROC-AUC com
+intervalo de confiança, com a meta de recall $\geq 0{,}80$. A base de atributos tem 8 medidas de \emph{embedding}
+(similaridades de cosseno entre o item, a questão base e o gabarito, calculadas com \cod{nomic-embed-text}, e
+contagens de palavras) e 34 medidas léxicas (forma do comando, comprimento e sobreposição das alternativas, apoio da
+resposta no texto e área). Três grupos opcionais foram estudados:
+
+\begin{itemize}
+\item \textbf{flags de erro} (11): regras de texto para erros observados, como número duplicado por arredondamento ou
+  conteúdo fora da matriz; como foram escritas depois de ler os itens, qualquer ganho delas é otimista;
+\item \textbf{solucionador} (5): um modelo de linguagem (MiniMax M4) resolve o item sem ver o gabarito, e os atributos
+  dizem se ele concorda com a chave e quantas alternativas considera corretas;
+\item \textbf{juízes} (11 por juiz): vereditos guardados de um modelo que aplica a rubrica ao item (critérios, nota,
+  alternativas corretas). Foram usados Qwen3 14B, Llama 3.1 8B, Ministral 8B e Gemma 3 12B (por API OpenRouter; o
+  ``painel'' concatena os quatro) e o Gemma 4 E4B (6,6~GB, rodando localmente via Ollama com raciocínio ligado em modo
+  cego, sem receber o gabarito marcado pelo gerador). Quando o juiz está ativo, o pipeline reduz os \nAtributos{}
+  atributos base para os 6 com sinal real já compatíveis com o aplicativo em Go (área e três medidas de cópia do
+  texto-base), totalizando 17 atributos por juiz para evitar diluir o sinal em 36 colunas ruidosas.
+\end{itemize}
+
+\subsection{Modelos e baselines}
+
+Há três baselines: \textbf{classe majoritária}; \textbf{regra de similaridade} (um corte em um único atributo, o
+cosseno da resposta com a alternativa correta da base); e um \textbf{prior por área e lote}, que não lê o texto e
+devolve a taxa de inválidas daquela área no treino, suavizada. O prior existe porque, nos lotes \emph{silver}, um
+modelo parecia ter sinal apenas por reconhecer de que lote o item vinha; como o lote revisado é um só, aqui ele é um
+prior por área. A comparação usa seis famílias: Regressão Logística (modelo linear de referência), KNN~\cite{cover1967},
+Árvore de Decisão, Random Forest~\cite{breiman2001}, LightGBM~\cite{ke2017} e XGBoost~\cite{chen2016}, com
+scikit-learn~\cite{pedregosa2011}. AdaBoost e MLP não foram usados: a exigência de três modelos da lista é cumprida por
+KNN, Árvore e Random Forest, e, com poucas centenas de exemplos, uma rede neural teria alta variância.
+
+\subsection{Protocolo de validação}
+
+\begin{itemize}
+\item \textbf{Holdout por edição:} as questões derivadas de 2024 formam o teste; nada nele escolhe família,
+  configuração, atributo ou limiar.
+\item \textbf{K-fold agrupado e estratificado} (5 \emph{folds}, \cod{StratifiedGroupKFold}): todos os itens de uma
+  questão base ficam no mesmo \emph{fold}, porque compartilham o texto de apoio.
+\item \textbf{CV aninhada} (5 externos, 3 internos): estima o desempenho de cada família sem escolher e medir nos
+  mesmos dados.
+\item \textbf{Leave-one-group-out:} o \emph{leave-one-out} puro vazaria o texto de apoio entre treino e teste; deixamos
+  de fora uma \emph{questão base} por vez, para a melhor configuração de cada família.
+\item \textbf{Busca em grade:} Regressão Logística com $C \in \{0{,}01;\ 0{,}1;\ 1;\ 10\}$; KNN com
+  $k \in \{3, 5, 9, 15\}$; Árvore com profundidade $\{2,3,4,6\}$ e folha mínima 5; Random Forest com $\{50, 200\}$
+  árvores e profundidade $\{3,6\}$; LightGBM e XGBoost com $\{100,300\}$ árvores, profundidade $\{2,3\}$ e taxa 0{,}05.
+  As grades são pequenas de propósito: com poucos dados, uma busca maior só escolheria ruído.
+\item \textbf{Seleção e limiar:} vence a configuração com menor \emph{Brier score} fora do \emph{fold} na CV
+  (regra própria que combina discriminação e calibração, evitando escolher árvores ou KNN mal calibrados com poucos
+  exemplos), com desempate por ROC-AUC e PR-AUC. O limiar padrão aceita 80\% dos itens do desenvolvimento fora do
+  \emph{fold} (regra \cod{aceite}); mantemos uma rodada comparativa com a regra anterior de recall $\geq 0{,}80$.
+\item \textbf{Incerteza:} \emph{bootstrap}~\cite{efron1993} sobre as questões base do teste. O pipeline dá o intervalo
+  de F1, precisão, recall e PR-AUC; o do ROC-AUC do modelo escolhido e o da diferença pareada para o prior foram
+  calculados para este relatório a partir do modelo salvo. As sementes são fixas.
+\end{itemize}
+
+\input{resultados}
+
+\section{Demais componentes}
+
+\subsection{Geração de questões}
+
+Nas \gerN{} gerações da avaliação com geração real (Qwen3 14B, bases de 2024), o formato foi válido em
+\gerFormato{} (meta $\geq 95\%$) e \gerDiversas{} dos trios não tinham questões quase duplicadas (meta $\geq 90\%$). A latência no hardware
+mínimo (meta de 30~s para três questões) ainda não foi medida.
+% PENDENTE: rodar o \cod{bench} no computador mínimo.
+
+Antes dos rótulos revisados, uma avaliação pré-registrada mediu o uso \emph{Best-of-N}: gerar cinco candidatas novas
+por questão base de 2024 e servir a de menor probabilidade de ser inválida. A parcela de válidas subiu \realEfeito{}
+(IC de 95\%: \realIcMin{} a \realIcMax{}) em relação à média das candidatas. \textbf{Esse número não mede qualidade humana}: o
+modelo foi treinado com rótulos de um juiz de IA e a avaliação usou o mesmo tipo de juiz; ele só mostra que o
+mecanismo de seleção reproduz o juiz. A própria checagem do juiz mostra o quanto o rótulo depende de quem julga: em 40
+candidatas, um segundo modelo (GLM) concordou com o principal com kappa \realKappaOutro{} e foi substituído por outro (DeepSeek),
+que chegou a \realKappaDeepseek{}; o principal, repetido em 30, chegou a \realKappaRepetido{}. Na data da medição, o aplicativo ainda filtrava item
+a item, sem \emph{Best-of-N}.
+
+\subsection{Recuperação do RAG}\label{sec:rag}
+
+Cada consulta foi escrita por um modelo local a partir de um item sorteado, que é o único relevante
+(Tabela~\ref{tab:rag}). O recuperador do ENEM ficou \textbf{abaixo das duas metas}; o pior caso foi Linguagens
+(Hit@8 0{,}60 e MRR 0{,}20); uma hipótese, ainda não testada, é que os textos de apoio longos e de temas variados
+dominem o vetor do item. O número do
+chat geral não é comparável: o corpus tem só \ragChatTrechos{} trechos de três notas, e os oito resultados já cobrem cerca de 12\%
+dele. Fidelidade, precisão das citações e relevância das respostas~\cite{es2024} dependem de julgamento humano das respostas, que ainda
+não foi feito.
+% PENDENTE: julgamento das respostas por dois avaliadores.
+
+\begin{table}[ht]
+\centering
+\caption{Recuperação, com consultas sintéticas}\label{tab:rag}
+\small
+\begin{tabular}{lrlrr}
+\toprule
+Recuperador & Consultas & Corpus & Hit@8 (meta 0{,}80) & MRR (meta 0{,}50) \\
+\midrule
+ENEM & \ragEnemN{} & \nTexto{} questões & \ragEnemHit{} & \ragEnemMrr{} \\
+Chat geral & \ragChatN{} & \ragChatTrechos{} trechos de 3 notas & \ragChatHit{} & \ragChatMrr{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Modelo socrático}
+
+A primeira tentativa, com o SocraticChat em inglês, ficou abaixo do modelo base: 0\% de turnos válidos contra 68{,}3\%,
+porque o formato não se parecia com o do aplicativo. O treino passou a usar conversas geradas a partir de questões do
+ENEM (nunca de 2024), em português e inglês, com e sem trechos recuperados, no mesmo formato que o aplicativo envia.
+O Qwen3 1.7B foi ajustado com QLoRA~\cite{dettmers2023} (\socExemplos{} exemplos, 1 época, \socMinutos{} minutos em uma GPU RTX 5060 Ti,
+pico de \socVram{}~GB de VRAM, perda de validação \socPerda{}). Um turno é válido quando faz uma pergunta, não revela o gabarito
+e responde no idioma do estudante. A Tabela~\ref{tab:socratico} compara com o modelo base em 60 cenários de 2024, com
+temperatura zero e o teste de McNemar exato~\cite{mcnemar1947}.
+
+\begin{table}[ht]
+\centering
+\caption{Turnos socráticos válidos em 60 cenários (pontuação automática)}\label{tab:socratico}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Cenário & Ajustado & Base & McNemar $p$ \\
+\midrule
+\linhas{tabela-socratico}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Esses números são otimistas: as mesmas regras automáticas filtraram os dados de treino e pontuam o modelo. A versão
+\cod{v1} já foi publicada no Hugging Face (\url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b}) para
+download opcional via Ollama no aplicativo (que mantém o \emph{fallback} automático para a instrução atual quando o
+modelo não está instalado); a promoção a \emph{Production} no \emph{Model Registry} ainda aguarda a conclusão da nota
+pedagógica cega dada por duas pessoas.
+
+\section{Arquitetura e MLOps}\label{sec:mlops}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=4mm and 5mm,
+  caixa/.style={draw, rounded corners=1.5pt, align=center, minimum height=9mm, text width=29mm},
+  dado/.style={caixa, fill=black!6}, seta/.style={-{Latex[length=2mm]}, semithick}]
+  \node[dado] (entrada) {\cod{data/input/}\\lotes versionados};
+  \node[caixa, right=of entrada] (pipeline) {Pipeline\\(DAG \cod{treino\_enem})};
+  \node[caixa, right=of pipeline] (mlflow) {MLflow e Model Registry\\(SQLite)};
+  \node[caixa, right=of mlflow] (api) {API FastAPI\\\cod{/predict}};
+  \node[dado, below=9mm of entrada] (inbox) {\cod{inference/inbox/}\\itens novos};
+  \node[caixa, below=9mm of pipeline] (dag) {DAG \cod{inferencia\_enem}\\(de hora em hora)};
+  \node[dado, below=9mm of mlflow] (relatorios) {\cod{data/*.json}\\relatórios};
+  \node[dado, below=9mm of api] (db) {\cod{predictions.db}\\(SQLite)};
+  \node[caixa, below=9mm of relatorios] (painel) {Dashboard Streamlit};
+  \node[caixa, below=9mm of db] (app) {Aplicativo Logbook\\(modelo exportado em JSON)};
+  \draw[seta] (entrada) -- (pipeline);
+  \draw[seta] (pipeline) -- (mlflow);
+  \draw[seta] (mlflow) -- (api);
+  \draw[seta] (inbox) -- (dag);
+  \draw[seta] (dag.north east) -- (api.south west);
+  \draw[seta] (pipeline.south east) -- (relatorios.north west);
+  \draw[seta] (api) -- (db);
+  \draw[seta] (relatorios) -- (painel);
+  \draw[seta] (db.south west) -- (painel.north east);
+  \draw[seta] (mlflow.south east) |- ([yshift=-5mm]db.south west) -| (app.north);
+\end{tikzpicture}
+\caption{Fluxo dos dados, do lote à inferência}\label{fig:arquitetura}
+\end{figure}
+
+\textbf{Um comando.} \cod{docker compose up -{}-build} sobe o pipeline, o MLflow~\cite{zaharia2018} (porta 5000), a API
+(8000), o Airflow (8080) e o dashboard (8501). Os \emph{embeddings} já vêm calculados com cada lote, então o Ollama é
+opcional e a subida não baixa modelo. No Windows há um passo prévio, uma variável no \cod{.env}, descrito no README.
+
+\textbf{Pipeline.} Os passos são dados, atributos, treino e busca, avaliação do filtro, MLflow, registro, publicação e
+inferência. Cada execução trabalha em uma pasta própria e só o último passo de publicação troca os resultados em uso,
+de modo que uma falha não deixa o dashboard com resultados pela metade. O pipeline recusa misturar rótulos
+\emph{silver} e revisados. A DAG \cod{treino\_enem} executa um passo por tarefa; a DAG \cod{inferencia\_enem} verifica a
+API, lê os itens novos da caixa de entrada, chama \cod{/predict} e move o arquivo processado.
+
+\textbf{Experimentos e registro.} Cada treino grava parâmetros, métricas, relatórios, o modelo e os gráficos de
+diagnóstico em experimentos separados para baselines, comparação entre famílias, hiperparâmetros (uma rodada por
+configuração) e o modelo escolhido. O \emph{Model Registry} reaproveita a versão quando o modelo não muda (mesmo
+SHA-256). A ida para \emph{Staging} exige superar os baselines no teste e atender à regra de limiar (taxa de aceite ou
+recall); a ida para \emph{Production} é sempre decisão de uma pessoa (ADR~0022), exige rótulos humanos revisados
+(rótulos \emph{silver} são bloqueados pela ADR~0015) e que o filtro sirva menos questões inválidas do que não filtrar.
+Enquanto nenhuma versão estiver em \emph{Production}, a API usa o \cod{validity-model.json} do último treino como
+\emph{fallback}. Modelos com atributos que o aplicativo não sabe calcular ficam sem estágio. Vale notar que essa regra de promoção
+consulta o teste a cada versão; ele não escolhe o modelo, mas, lido muitas vezes, perde parte do valor de conjunto nunca
+visto.
+
+\textbf{API e persistência.} A API em FastAPI serve a versão em \emph{Production}, com \cod{/predict},
+\cod{/best-of-n}, \cod{/predictions}, \cod{/health}, \cod{/reload} e \cod{/metrics}, e grava cada inferência em SQLite.
+
+\textbf{Entrada de dados.} Os dados novos entram pela API de inferência (HTTP, \cod{/predict}) e pela caixa de entrada
+\cod{data/inference/inbox/}, que a DAG \cod{inferencia\_enem} lê; as inferências ficam gravadas em SQLite.
+
+\textbf{Por que SQLite.} A especificação lista um banco entre os serviços. Optamos por SQLite, em arquivo, para o
+MLflow, as inferências e o Airflow: o volume é de centenas de inferências, um serviço a menos deixa a subida mais leve
+em um computador de estudante, e há um único processo escrevendo as inferências. O custo é não suportar escrita
+concorrente em escala; migrar para PostgreSQL exige trocar o armazenamento da API e a URI do MLflow.
+
+\subsection{Dashboard, reprodutibilidade e entrega}
+
+O dashboard tem as abas Dados, Treino, Ganho e Produção, além das de RAG, socrático e desempenho quando há resultados;
+mostra o treino em andamento, a última execução completa, a saúde dos serviços e as inferências gravadas, e marca
+como exemplo qualquer dado fictício. As métricas de uso real do estudante (retenção do FSRS e acerto no quiz) são
+calculadas dentro do aplicativo e não chegam a este repositório. Versões de bibliotecas são fixadas, sementes são
+registradas e \cod{docker compose run -{}-rm testes} roda os testes e os notebooks. A integração contínua no GitHub
+Actions está configurada, mas ficou sem minutos no período final, e os testes foram rodados localmente. Para entrega ao aplicativo desktop, os dois modelos preditivos já tiveram suas versões \cod{v1} publicadas em
+repositórios públicos no Hugging Face, de onde o \textbf{Logbook} os baixa e serve localmente sem exigir autenticação:
+\begin{itemize}
+\item \textbf{Modelo ENEM (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-enem-model} --- pacote
+  \cod{enem-model.json.gz} (716~KB) com as \nTexto{} questões só de texto e os classificadores calibrados de
+  \cod{gemma4:e4b} (modo cego com rubrica Inep explícita) e \cod{qwen3:14b}, fixado pela tag \cod{v1} e verificado por
+  SHA-256 antes da instalação, com inferência em Go conferida contra o scikit-learn por arquivos de paridade e
+  descarregamento sequencial de memória entre gerador e juiz. Novas versões podem ser treinadas, empacotadas e
+  publicadas automaticamente via GitHub Actions (\cod{publish-enem-model.yml}).
+\item \textbf{Modelo socrático (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b} ---
+  modelo \cod{Qwen3-1.7B} ajustado com QLoRA e quantizado em GGUF \cod{Q4\_K\_M} (1,1~GB), baixado diretamente pelo
+  Ollama via \cod{hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4\_K\_M}. O treinamento completo pode ser reproduzido em
+  GPU local com um único comando (\cod{src/socratic/reproduzir.sh}).
+\end{itemize}
+
+\section{Limitações e ameaças à validade}
+
+\textbf{Validade de construto (os rótulos).} É a principal ameaça. A concordância entre as duas pessoas no piloto foi
+baixa (kappa \kappaPiloto{}, para uma meta de 0{,}60), e os rótulos finais são assistidos por IA e arbitrados por uma pessoa. Quando os
+atributos vêm de um modelo de linguagem e os rótulos foram revisados com ajuda de outro, parte do acordo pode ser
+\emph{IA concordando com IA}. A Tabela~\ref{tab:vies} dá um indício: a concordância dos juízes com os rótulos subiu
+depois da limpeza e é menor com os rótulos que um integrante deu sozinho no piloto. A estimativa interna é que essa
+inflação possa chegar a 0{,}05 a 0{,}10 de ROC-AUC; ela \textbf{não foi medida}, e só rótulos humanos independentes a
+resolvem.
+
+\begin{table}[ht]
+\centering
+\caption{Kappa entre o veredito direto de cada juiz e três versões dos rótulos}\label{tab:vies}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Juiz & Antes da limpeza & Depois & Avaliador A (piloto) & $n$ do piloto \\
+\midrule
+\linhas{tabela-vies}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Validade interna.} O teste foi consultado várias vezes ao longo do projeto, inclusive na escolha do que
+estudar, e tratamos seus números como exploratórios. As flags de erro foram escritas depois de ler os itens. Os
+vereditos do Gemma 3 cobrem só parte do lote (\gemmaTeste{} dos \nTeste{} itens de teste, por limite de gasto da API), então o
+painel é, no teste, quase um painel de três.
+
+\textbf{Validade de conclusão.} São \nTeste{} itens de teste, \nTesteInvalidos{} deles inválidos: os intervalos têm
+largura de cerca de 0{,}3 em ROC-AUC e não distinguem configurações próximas. Comparamos várias configurações no mesmo
+teste sem correção para comparações múltiplas.
+
+\textbf{Validade externa.} Há um único gerador, só questões de texto, em português. Com exceção do Gemma 4 E4B
+(executado localmente via Ollama), os demais juízes do comparativo foram executados por API, e o mesmo modelo
+quantizado no computador do estudante pode responder diferente. Nada foi avaliado com estudantes.
+
+\section{Conclusão e trabalhos futuros}
+
+\input{conclusao}
+
+Os próximos passos, em ordem de valor, são: (1) rótulos de duas pessoas, com uma rodada de calibração da rubrica até
+kappa $\geq 0{,}60$, e um teste maior; (2) acrescentar exemplos \emph{few-shot} de falhas sutis ao prompt cego do juiz
+local (que já explicita os critérios do Guia e da Matriz do Inep e levou o Gemma 4 E4B à melhor CV local,
+\aucCvSelGemmaQuatro{}); (3) usar a habilidade da matriz de cada questão base como informação para o juiz; (4)
+confirmar o ganho da base enxuta e do modelo linear em um conjunto de teste novo e independente; (5) concluir o
+julgamento humano do RAG e a nota cega do tutor.
+
+\section*{Uso de inteligência artificial}
+
+O grupo usou ferramentas de inteligência artificial generativa como apoio ao desenvolvimento, à pré-rotulagem e à
+revisão dos itens (Seção~\ref{sec:rotulos}) e à redação e revisão deste relatório, e assume a responsabilidade pela
+versão final.
+% PENDENTE: o grupo confirma este texto e decide se nomeia as ferramentas (a disciplina pode pedir).
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}
