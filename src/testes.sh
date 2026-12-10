@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Testes da parte Python (treino do classificador, MLflow, preparo do
-# socrático, métricas do dashboard) e execução do notebook do Model Registry
-# com dados de EXEMPLO, como no CI.
+# Testes da parte Python (treino do classificador, MLflow, modelo
+# socrático, RAG, API, DAGs e dashboard) e execução dos notebooks, como no CI.
 # Uso: src/testes.sh   ou   docker compose run --rm testes
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

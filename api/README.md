@@ -10,7 +10,7 @@ Serve o classificador `questao_valida` (modelo ENEM) do Model Registry, estágio
 | `GET /health` | Estado do modelo e quantas inferências há. |
 | `GET /metrics` | Requisições, erros (status 400 ou maior) e latência p50, p95 e máxima por rota desde que a API subiu. Fica em memória, então zera quando ela reinicia, e não conta `/health` nem o próprio `/metrics`. É JSON, não o formato do Prometheus. |
 
-Os oito atributos (`FEATURE_NAMES` em `src/mlflow/models.py`) saem do `classify-features` do Logbook, que usa embeddings do Ollama; esta API só aplica o classificador. Um modelo treinado com rótulos *silver* devolve `labelSource: "silver"` (veja o ADR 0014): serve para testar, não é resultado.
+Os oito atributos de embedding (`FEATURE_NAMES` em `src/mlflow/models.py`) vêm do pipeline (`src/enem/embeddings.py`, mesmo cálculo do `classify-features` do Logbook); esta API só aplica o classificador. Um modelo treinado com rótulos *silver* devolve `labelSource: "silver"` (veja o [ADR 0015](../docs/decisions/0015-silver-labels-only-test-the-pipeline.md)): serve para testar, não é resultado.
 
 ## Modelo
 

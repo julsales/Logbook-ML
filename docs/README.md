@@ -58,7 +58,7 @@ python3 src/geracao/geracao.py verificar --workers 4
 python3 src/geracao/geracao.py relatorio
 ```
 
-To draw a labeling batch balanced by area, give quotas instead of totals: `amostra --dev-por-area humanas=330,linguagens=170 --teste-por-area humanas=0,linguagens=0`. After `verificar`, `selecionar --por-area 100` keeps up to 100 approved items per area (drawn with `--semente`) from `derived-verified.jsonl` into `derived-selected.jsonl`, which `label-export` reads. Humanas and linguagens approve far fewer items than matematica and natureza (about 0.3 and 0.4 items per base question, against 1.8 for matematica in the same run), so draw more base questions for them.
+To draw a labeling batch balanced by area, give quotas instead of totals: `amostra --dev-por-area humanas=330,linguagens=170 --teste-por-area humanas=0,linguagens=0`. After `verificar`, `selecionar --por-area 100` keeps up to 100 approved items per area (drawn with `--semente`) from `derived-verified.jsonl` into `derived-selected.jsonl`, which `rotulagem.py exportar` reads. Humanas and linguagens approve far fewer items than matematica and natureza (about 0.3 and 0.4 items per base question, against 1.8 for matematica in the same run), so draw more base questions for them.
 
 Files go to `data/geracao/` (`base-questions.jsonl`, `derived.jsonl`, `derived-verified.jsonl`), in the same JSON format as the Logbook's generator: one generation per line with `baseId`, `split`, `area`, `model`, `pairs`, `rejected` (with `reason`), `formatValid`, `diverse` and `synthetic`. Every flag has a default; `--help` lists them. Use `--limit 2` for a cheap trial. `--similarity` (default 0.93) uses `nomic-embed-text` in a local Ollama when one is running and is skipped otherwise. The sample comes from Python's random generator, so it is not the same draw as `derive-sample` for the same seed. Tests: `cd src/geracao && python3 -m unittest`.
 
@@ -75,7 +75,7 @@ Derived questions are multiple choice, ENEM style: a self-contained question, fi
 3. The code shuffles the five alternatives (reproducibly, seeded by model, base id and index) and records the key, so the key is correct by construction.
 4. Checks: the cited passage must exist in the support text (`derived.QuoteIn`, except for computed answers), all alternatives share one style (`derived.StyleAlternative`, so the key cannot stand out), no empty or repeated alternative, none copied from the exam or reused from another derived question (one retry of step 2), no distractor at or above cosine 0.93 to the key with `nomic-embed-text` (`-similarity`), and a blind self-check where the model solves the item, with its support text, and must pick the key and say only one alternative is correct.
 
-Offline, the generator can run through OpenRouter instead of local Ollama: `derive-generate -api qwen/qwen3-14b -models qwen3:14b -workers 16` (the key is `OPENROUTER_API_KEY` in the environment or in `.env`, which git ignores). `qwen3:14b` is in the app's model catalog, so its items still represent what the app generates. Then `derive-verify` re-judges every item with an external verifier (default `deepseek/deepseek-v4.1-flash-1017`), which sees the support text, the command and the alternatives and judges each alternative; an item passes only when exactly one alternative is correct and it is the key. Items the generator's self-check discarded are judged again, because the self-check rejects many good items; structural discards stay. Run `label-export` on the verified file.
+Offline, the generator can run through OpenRouter instead of local Ollama: `derive-generate -api qwen/qwen3-14b -models qwen3:14b -workers 16` (the key is `OPENROUTER_API_KEY` in the environment or in `.env`, which git ignores). `qwen3:14b` is in the app's model catalog, so its items still represent what the app generates. Then `derive-verify` re-judges every item with an external verifier (default `deepseek/deepseek-v4.1-flash-1017`), which sees the support text, the command and the alternatives and judges each alternative; an item passes only when exactly one alternative is correct and it is the key. Items the generator's self-check discarded are judged again, because the self-check rejects many good items; structural discards stay. Run `rotulagem.py exportar` on the verified file.
 
 Kept items go to `pairs`; discarded ones go to `rejected` with the reason. Each item carries `signals` (computed, expression, max similarity, self-check pick) for EDA; only the embedding similarity is cheap enough to become a classifier feature. `-workers 2` (the default) runs two base questions in parallel; more parallel contexts can fill a 16 GB GPU.
 
@@ -180,21 +180,48 @@ The app downloads exactly what a build pins, so publishing is a release step plu
 
 Start from the MLflow Model Registry: promote the version to Production and run `python3 src/mlflow/registry.py release enem` (or `socratico`). For the ENEM model it copies the run's classifier to `data/releases/enem-<tag>/` and writes `release.json` with the tag, Registry version, MLflow run and this repository's commit; it prints the pack, upload, tag and code-change commands below without uploading anything (see `README.md`).
 
-1. **ENEM model.** Both models are published on Hugging Face, because the app downloads them without signing in and this repository is private. Create the public model repository `julsales/logbook-enem-model` (`enemmodel.HFRepo`), pack `data/releases/enem-v1/validity-model.json` in the Logbook (`go run ./cmd/logbook-ml enem-model-pack -classifier ../Logbook-ML/data/releases/enem-v1/validity-model.json -out ../Logbook-ML/data/releases/enem-v1/enem-model.json.gz`), upload that file as `enem-model.json.gz`, and tag that commit `v1` (`enemmodel.HFRevision`), for example with `hf repos create julsales/logbook-enem-model --public --exist-ok`, `hf upload julsales/logbook-enem-model data/releases/enem-v1/enem-model.json.gz enem-model.json.gz` followed by `hf repos tag create julsales/logbook-enem-model v1` (or trigger `.github/workflows/publish-enem-model.yml` on GitHub Actions). The app refuses a model whose `featureNames` it does not know, so pack it with a Logbook build that is at least as new as the one that will download it. Then pass the sha256 that `enem-model-pack` printed to `enemmodel.Published` (Logbook `internal/ml/enemmodel/enemmodel.go`). Until that value is set, the app shows the ENEM model as "Not published yet". A new model version gets a new tag and checksum.
-2. **Socratic model.** Export the QLoRA-merged model as a Q4_K_M GGUF (RF09) and upload it to the Hugging Face repository `julsales/logbook-socratic-qwen3-1.7b`, so Ollama can pull `hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M`, then set `socratic.Published = true` (Logbook `internal/ml/socratic/socratic.go`). Until then the app shows the Socratic model as "Not published yet" and Socratic mode uses the selected chat model with the current instruction.
+1. **ENEM model.** Both models are published on Hugging Face, because the app downloads them without signing in and this repository is private. `v1` is already published in `julsales/logbook-enem-model` (`enemmodel.HFRepo`). For a new version (`v2+`), either trigger `.github/workflows/publish-enem-model.yml` on GitHub Actions or pack `data/releases/enem-vN/validity-model.json` in the Logbook (`go run ./cmd/logbook-ml enem-model-pack -classifier ... -out ...`), upload `enem-model.json.gz`, and tag that commit (`hf upload julsales/logbook-enem-model ... enem-model.json.gz` + `hf repos tag create julsales/logbook-enem-model vN`). The app refuses a model whose `featureNames` it does not know, so pack it with a Logbook build that is at least as new as the one that will download it. Update `HFRevision` and the SHA-256 in `enemmodel.Published` (Logbook `internal/ml/enemmodel/enemmodel.go`).
+2. **Socratic model.** `julsales/logbook-socratic-qwen3-1.7b` (`Q4_K_M`) is already published and `socratic.Published = true` in Logbook (`internal/ml/socratic/socratic.go`). To publish a new build, run `./src/socratic/reproduzir.sh --publish --tag vN` (or `src/socratic/export.sh --publish` + `hf repos tag create julsales/logbook-socratic-qwen3-1.7b vN`). Without it downloaded, Socratic mode uses the selected chat model with the current instruction.
 
-## RF10 + RF11 — The Socratic model, with and without
+## RF09 + RF10 + RF11 — The Socratic model (training, evaluation, and blind rating)
+
+**Training (GPU NVIDIA, ≥ 6 GB VRAM):** `./src/socratic/reproduzir.sh` runs the full pipeline (dialogue generation if missing, QLoRA on Qwen3-1.7B, merge, GGUF Q4_K_M export, and Ollama registration; use `--docker` for the GPU container or `--publish --tag vN` to push to Hugging Face). Step by step:
+
+```bash
+pip install -r src/socratic/requirements.txt
+python3 src/socratic/traduzir_enem.py                                 # ENEM text questions in English -> data/enem-en/ (OPENCODE_KEY in .env)
+python3 src/socratic/gerar_dialogos.py --n 800                        # PT note format -> data/data/socratic-pt/
+python3 src/socratic/gerar_dialogos.py --busca --n 800                # PT retrieval format (needs Ollama nomic-embed-text) -> data/data/socratic-pt-busca/
+python3 src/socratic/gerar_dialogos.py --idioma en --n 800            # EN note format -> data/data/socratic-en/
+python3 src/socratic/gerar_dialogos.py --idioma en --busca --n 800    # EN retrieval format -> data/data/socratic-en-busca/
+python3 src/socratic/train.py                                         # QLoRA on all four sets -> data/model/socratic/adapter + data/socratic-train.json
+src/socratic/export.sh                                                # merge, Q4_K_M GGUF, register in Ollama
+```
+
+On Windows with a 6 GB GPU, install CUDA PyTorch first (`pip install torch --index-url https://download.pytorch.org/whl/cu128`), use `--batch 1 --grad-accum 8 --max-len 2560` (peak ~4.1 GB VRAM), and drop the official `llama-<tag>-bin-win-cpu-x64.zip` binaries into `data/model/socratic/llama.cpp/build/bin/` before running `export.sh` (MinGW cannot compile `llama.cpp`). Frozen training and evaluation runs are stored in `data/evals/socratic/` and summarized in `reports/relatorio-sbc/`.
+
+**With/without evaluation (RF10):**
 
 ```bash
 # Needs Ollama running with both models pulled; runs in this repository, no Logbook code
 python3 src/socratic/avaliacao.py                # 60 text-only scenarios from data/enem/2024.jsonl, stratified by area
+python3 src/socratic/avaliacao.py --busca        # same with 8 retrieved chunks (also measures groundedness and "not found")
+python3 src/socratic/avaliacao.py --idioma en    # English student (--nota outro keeps Portuguese ENEM stem; --busca uses translated sources)
 python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv
 # or both at once: docker compose run --rm avaliacao-socratica
 ```
 
 Each scenario is a real 2024 ENEM question given to the tutor as the note document (with its answer key) plus the same scripted student turn. Both conditions get the same message the app's Socratic mode sends (the app's system prompt, the Socratic instruction and the question between the note markers), sent straight to Ollama: **with** is the Socratic model (`hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M`), **without** is the base `qwen3:1.7b`. The evaluation measures the model, not the app, so it lives here next to the training. Every reply is scored automatically: it asks a question, it does not reveal the answer (the correct alternative's text or its letter), and it is in the student's language; a valid Socratic turn meets all three (reasoning blocks are ignored). `--idioma en` runs the same scenarios with an English student and the translated questions from `data/enem-en/` (`--nota outro` keeps the Portuguese question), and writes `socratic-eval-en*.json` and its own blind sheet ([ADR 0031](decisions/0031-the-socratic-model-answers-in-the-language-the-student-writes.md)). The report gives the valid-turn, question, leakage and student-language rates for each side, the discordant pairs, and the exact McNemar p-value; it is marked synthetic because the student turn is scripted. `socratic-blind.csv` holds both replies per scenario as A/B in a seeded random order with empty `nota_a`/`nota_b` columns for the blind 1–5 pedagogical rating, and `socratic-blind-key.csv` says which was which. The key is not versioned (`.gitignore`): it stays on the machine that ran the evaluation, and `src/socratic/nota_cega.py` needs that local file to unblind the scores.
 
-In the app, Socratic turns use the Socratic model once it is downloaded from Settings → AI and Chat → Predictive models; without it, Socratic mode uses the selected chat model with the current instruction ([ADR 0031 in the Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0031-socratic-mode-falls-back-to-the-current-instruction-without-the-model.md)).
+**Two-person blind rating (Registry promotion criterion, ADR 0030):** two raters each score a copy of `socratic-blind.csv` (from a frozen run such as `data/evals/socratic/2026-12-08-bilingue-cega/`, built with `src/socratic/juntar_cegas.py`, or `data/evals/socratic/2026-11-26-024438-busca-pt-v3/`) in `tools/rotulagem/index.html` without seeing `socratic-blind-key.csv`:
+
+```bash
+python3 src/socratic/nota_cega.py --rodada <run-dir> --planilha rater1.csv rater2.csv --nomes Rater1 Rater2
+python3 src/mlflow/log_run.py socratic-eval --dir <run-dir>
+python3 src/mlflow/registry.py promover socratico <version> Staging
+```
+
+In the app, Socratic turns use the Socratic model once it is downloaded from Settings → AI and Chat → Predictive models; without it, Socratic mode uses the selected chat model with the current instruction ([ADR 0030 in the Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0030-socratic-mode-falls-back-to-the-current-instruction-without-the-model.md)).
 
 ## Local benchmark and demo plan B (LOG-24)
 

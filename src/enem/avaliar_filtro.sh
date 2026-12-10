@@ -8,7 +8,7 @@
 #   NOME=final src/enem/avaliar_filtro.sh data/<pasta-final>   # de novo, com o modelo final
 #   docker compose run --rm avaliacao-filtro data
 #
-# A pasta precisa ter features.jsonl (do `classify-features` do Logbook) e validity-model.json
+# A pasta precisa ter features.jsonl (do pipeline `src/pipeline/run.py`) e validity-model.json
 # (do src/enem/treino.py). Semente, IC e métricas são fixos: com as mesmas entradas, o mesmo resultado.
 # Argumentos extras vão para avaliar_filtro.py (--split, --n-boot, --semente).
 
