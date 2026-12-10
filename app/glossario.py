@@ -682,17 +682,12 @@ GLOSSARIO: dict[str, dict[str, str]] = {
         "como_ler": "p é a chance de uma diferença assim aparecer só por acaso. Abaixo de 0,05, a favor do modelo, a "
                     "melhora é considerada real.",
     },
-    "plausibilidade": {
-        "titulo": "Plausibilidade",
-        "o_que_e": "A parte das perguntas do conjunto de conversas socráticas que pareceram plausíveis (perguntas "
-                   "que um bom professor faria), numa amostra julgada à mão.",
-        "como_ler": "A meta é 60% ou mais.",
-    },
     "nota_cega": {
         "titulo": "Nota pedagógica cega",
-        "o_que_e": "Uma pessoa dá nota de 1 a 5 às duas respostas de cada cenário sem saber qual veio do modelo; "
-                   "uma chave separada desfaz a mistura depois.",
-        "como_ler": "Maior é melhor. A meta é o modelo não ficar abaixo da versão sem ele.",
+        "o_que_e": "Duas pessoas dão nota de 1 a 5 às duas respostas de cada cenário sem saber qual veio do modelo; "
+                   "uma chave separada, que fica fora do git, desfaz a mistura depois (src/socratic/nota_cega.py).",
+        "como_ler": "Maior é melhor. A meta é a média do modelo ser pelo menos 3,5 e as duas pessoas darem ao modelo "
+                    "média maior que à resposta sem ele.",
     },
     "hit_at_8": {
         "titulo": "Hit@8",

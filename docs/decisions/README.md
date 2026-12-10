@@ -38,3 +38,5 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0027](0027-lote-py-labels-are-cleaned-against-the-inep-rubric-by-blind-review.md) | The lote-py labels are cleaned against the Inep rubric by blind review | 2026-12-08 | Accepted |
 | [0028](0028-sqlite-is-the-database-no-postgres.md) | SQLite is the database, with no Postgres service | 2026-12-08 | Accepted |
 | [0029](0029-the-filter-reads-a-local-llm-judge-paired-with-the-generator.md) | The filter reads a local LLM judge paired with the generator | 2026-12-08 | Accepted |
+| [0030](0030-the-socratic-model-trains-on-portuguese-conversations-generated-from-enem-questions.md) | The Socratic model trains on Portuguese conversations generated from ENEM questions | 2026-11-24 | Accepted |
+| [0031](0031-the-socratic-model-answers-in-the-language-the-student-writes.md) | The Socratic model answers in the language the student writes | 2026-12-08 | Accepted |

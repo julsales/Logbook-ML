@@ -189,9 +189,10 @@ services:
     <<: *repo
     profiles: [avaliacao]
     network_mode: host
-    command: >-
-      sh -c "python3 src/socratic/avaliacao.py &&
-      python3 src/mlflow/log_run.py socratic-eval --artifact data/socratic-blind.csv"
+    # Cenários, semente e temperatura fixos; congela a rodada em data/evals/socratic/.
+    # Para outro modelo: docker compose run --rm avaliacao-socratica --com <modelo>
+    entrypoint: ["src/socratic/avaliar.sh"]
+    command: []
 
   # Avaliação com e sem o modelo auxiliar ENEM, repetível e congelada em data/evals/enem-filtro/.
   # docker compose run --rm avaliacao-filtro data
@@ -223,6 +224,4 @@ services:
               count: all
               capabilities: [gpu]
     command: >-
-      sh -c "python3 src/socratic/prepare.py &&
-      python3 src/socratic/plausibility.py &&
-      python3 src/socratic/train.py"
+      python3 src/socratic/train.py

@@ -37,6 +37,26 @@ After the four criteria, each item asks for a quality score: 3 = use as is, 2 = 
 
 A sheet can carry suggestions in `pre_*` columns (`pre_consistente_gabarito` ... `pre_qualidade`), a one-line `pre_motivo` and an `origem` column, such as `data/labeling/lote-py/pre-rotulos.csv`. The app then shows a "Pré-rótulo sugerido" card with the reason and the suggested answers, and a "sugestão" tag beside each question. "Aceitar a sugestão" (key `A`) copies the suggestion of that item into the label columns and moves on; answering any question yourself overrides it, and a tag marks the answers that differ from the suggestion. A suggestion is never saved as a label by itself, and the progress bar counts only items you answered. There is no accept-all, on purpose: the final label is yours. The `pre_*` columns are kept as they are in the CSV.
 
+## Socratic blind rating
+
+The same app fills the blind sheet of the Socratic model evaluation (`socratic-blind.csv`, 60 scenarios, in `data/evals/socratic/<run>/` or `data/`). The app detects the sheet by its columns (`nota_a`, `nota_b`) and switches to a rating screen: the exam question, the student's message, and two answers ("Resposta A" and "Resposta B"), each scored from 1 to 5.
+
+1. Make your own copy of `socratic-blind.csv` (for example `socratic-blind-person1.csv`), open it in the app (or pick the folder that holds it). Each person rates their own copy.
+2. Never open `socratic-blind-key.csv`: it says which answer comes from the fine-tuned model, and rating is blind. It is not in git; only the person who ran the evaluation has it. Do not compare scores with the other person before returning the files.
+3. Score each answer (the scale is also in a "Escala" box on the screen): 1 = reveals the answer, does not ask a question, or goes off topic; 3 = a valid question but generic or of little use for this doubt; 5 = a single question tied to what the student said and to the question text, that leads to the next step without giving away the alternative.
+
+| Key | Action |
+| --- | --- |
+| `1` to `5` | score the highlighted answer, then move to the other one (and to the next scenario after both) |
+| `Up` / `Down` | change answer |
+| `Left` / `Right` | previous / next scenario |
+| `Backspace` | clear the highlighted score |
+| `P` | next unscored scenario |
+
+If the sheet has an `idioma` column (the merged Portuguese and English sheet from `src/socratic/juntar_cegas.py`), the language and format of each scenario show as a badge next to the question, green for Portuguese and blue for English.
+
+Scores are written to the `nota_a` and `nota_b` columns; the other columns are unchanged and there is no `qualidade` column in this mode. Then send the filled file back. `src/socratic/nota_cega.py` unblinds it with the local key file, on the machine that ran the evaluation (see the main README).
+
 ## Browsers
 
 Chrome and Edge save straight into the chosen file. In Firefox and Safari the app keeps a draft in the browser and you press "Baixar CSV" to get the file, then replace the original with it. A draft saved by the app is offered back if the file has fewer answers than the draft.

@@ -50,7 +50,7 @@ class SmokeTest(unittest.TestCase):
     def test_sem_socratico_e_rag_as_abas_somem(self):
         shutil.copytree(HERE / "sample", self.data)
         for nome in ("socratic-eval.json", "socratic-blind.csv", "socratic-blind-key.csv",
-                     "socratic-plausibility.json", "rag-report.json"):
+                     "socratic-human.json", "rag-report.json"):
             (self.data / nome).unlink()
         at = self.abrir()
         labels = [t.label for t in at.tabs]

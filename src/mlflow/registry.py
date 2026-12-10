@@ -15,8 +15,10 @@ Regras de promoção (metas de docs/specs/ml-track.md):
   ENEM      Staging:    supera os baselines no teste 2024 e recall da classe inválida ≥ 0,80
                         (com o limiar pela taxa de aceite, ADR 0029: aceita ao menos metade no teste)
             Production: além disso, serve menos questões inválidas com o modelo do que sem
-  socrático Staging:    plausibilidade do SocraticChat ≥ 0,60
-            Production: além disso, avaliação com e sem com McNemar p < 0,05 a favor do modelo
+  socrático Staging:    nota cega de duas pessoas (src/socratic/nota_cega.py, ADR 0030): média do modelo ≥ 3,5
+                        e cada pessoa deu ao modelo média maior que à resposta sem ele
+            Production: além disso, teste do sinal p < 0,05 nessas notas e avaliação com e sem com
+                        McNemar p < 0,05 a favor do modelo
 
 Uso:
   python3 src/mlflow/registry.py registrar enem
@@ -51,7 +53,7 @@ HF_REPOS = {"enem": "julsales/logbook-enem-model", "socratico": "julsales/logboo
 MODELS = {
     "enem": {"name": ENEM_MODEL, "experiment": "logbook-modelo-enem", "kind": "enem-train", "metric": "teste_f1"},
     "socratico": {"name": SOCRATIC_MODEL, "experiment": "logbook-modelo-socratico", "kind": "socratic-train",
-                  "metric": "plausibilidade"},
+                  "metric": "eval_loss", "desc": False},
 }
 
 
@@ -74,8 +76,11 @@ def rule(model, stage, metrics):
             checks.append(("serve menos inválidas com o modelo do que sem",
                            com is not None and sem is not None and com < sem))
     else:
-        checks = [("plausibilidade ≥ 0,60", m.get("plausibilidade", 0) >= 0.60)]
+        checks = [("nota cega de duas pessoas atinge a meta (média ≥ 3,5 e as duas preferem o modelo)",
+                   m.get("nota_cega_atinge_meta") == 1 and m.get("nota_cega_avaliadores") == 2)]
         if stage == "Production":
+            sinal = m.get("nota_cega_sinal_p")
+            checks.append(("teste do sinal p < 0,05 a favor do modelo nas notas cegas", sinal is not None and sinal < 0.05))
             p, com, sem = m.get("mcnemar_p"), m.get("turno_valido_com_modelo"), m.get("turno_valido_sem_modelo")
             checks.append(("McNemar p < 0,05 a favor do modelo",
                            p is not None and p < 0.05 and com is not None and sem is not None and com > sem))
@@ -90,7 +95,8 @@ def best_run(mlflow, model):
     if exp is None:
         sys.exit(f"erro: experimento {spec['experiment']} vazio; rode log_run.py {spec['kind']}")
     runs = mlflow.search_runs([exp.experiment_id], filter_string=f"tags.`logbook.kind` = '{spec['kind']}'",
-                              order_by=[f"metrics.{spec['metric']} DESC"], max_results=1)
+                              order_by=[f"metrics.{spec['metric']} {'DESC' if spec.get('desc', True) else 'ASC'}"],
+                              max_results=1)
     if runs.empty:
         sys.exit(f"erro: nenhuma rodada {spec['kind']} em {spec['experiment']}")
     return runs.iloc[0]
@@ -104,11 +110,21 @@ def run_metrics(client, model, run_id):
 
         exp = mlflow.get_experiment_by_name(MODELS[model]["experiment"])
         ev = mlflow.search_runs([exp.experiment_id], filter_string="tags.`logbook.kind` = 'socratic-eval'",
-                                order_by=["start_time DESC"], max_results=1)
+                                order_by=["start_time DESC"])
         if not ev.empty:
-            for k in ("mcnemar_p", "turno_valido_com_modelo", "turno_valido_sem_modelo"):
-                if f"metrics.{k}" in ev.columns:
-                    metrics[k] = ev.iloc[0][f"metrics.{k}"]
+            auto_keys = ("mcnemar_p", "turno_valido_com_modelo", "turno_valido_sem_modelo")
+            cega_keys = ("nota_cega_atinge_meta", "nota_cega_avaliadores", "nota_cega_sinal_p",
+                         "nota_cega_com_modelo", "nota_cega_sem_modelo")
+            fonte_auto = ev[ev["metrics.mcnemar_p"].notna()] if "metrics.mcnemar_p" in ev.columns else ev
+            fonte_cega = (ev[ev["metrics.nota_cega_atinge_meta"].notna()]
+                          if "metrics.nota_cega_atinge_meta" in ev.columns else ev)
+            for fonte, chaves in ((fonte_auto if not fonte_auto.empty else ev, auto_keys),
+                                  (fonte_cega if not fonte_cega.empty else ev, cega_keys)):
+                for k in chaves:
+                    if f"metrics.{k}" in fonte.columns:
+                        val = fonte.iloc[0][f"metrics.{k}"]
+                        if val is not None and val == val:  # ignora None/NaN
+                            metrics[k] = val
     return metrics
 
 

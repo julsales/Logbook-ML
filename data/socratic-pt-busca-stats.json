@@ -1,0 +1,30 @@
+{
+  "modelo": "deepseek-v4.1-flash",
+  "semente": 20261124,
+  "anoDoEval": 2024,
+  "conversas": 549,
+  "train": 494,
+  "validation": 55,
+  "novas": 528,
+  "recusadas": {
+    "mensagem": 30,
+    "revela": 15,
+    "vaza o formato": 3,
+    "uma pergunta": 2,
+    "json": 1
+  },
+  "porArea": {
+    "linguagens": 145,
+    "humanas": 137,
+    "natureza": 128,
+    "matematica": 139
+  },
+  "turnosDoTutor": 4,
+  "idioma": "pt",
+  "notaNoOutroIdioma": 0,
+  "modo": "busca",
+  "trechosPorConversa": 8,
+  "questaoNasFontes": 435,
+  "semCobertura": 114,
+  "fracaoSemCobertura": 0.208
+}

@@ -20,7 +20,7 @@ The ML track has two fronts. Both run locally through Ollama and every reported 
 - **Dataset:** `facat/Socratic` (a copy of SocraticChat). The simulated user ("Socratic") asks the questions, so training inverts roles: the model learns to produce the next tutor question.
 - After filtering, 4,214 conversations are split by conversation into train/validation/test at 90/5/5.
 - `Qwen3-1.7B` is fine-tuned with QLoRA and compared with the same base model using the current Socratic instruction, on 60 real scenarios built from 2024 ENEM questions.
-- Socratic mode uses the fine-tuned model once the user downloads it. Without it, Socratic mode keeps working with the selected chat model and the current Socratic instruction (plan B, [ADR 0030 in the Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0030-socratic-mode-falls-back-to-the-current-instruction-without-the-model.md)). The current instruction is also the "without" condition of the RF10 evaluation (`src/socratic/avaliacao.py`).
+- Socratic mode uses the fine-tuned model once the user downloads it. Without it, Socratic mode keeps working with the selected chat model and the current Socratic instruction (plan B, [ADR 0031 in the Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0031-socratic-mode-falls-back-to-the-current-instruction-without-the-model.md)). The current instruction is also the "without" condition of the RF10 evaluation (`src/socratic/avaliacao.py`).
 
 ## Delivery in the app — downloadable predictive models
 
@@ -51,8 +51,7 @@ The app ships no ML dataset and never downloads one. Each front reaches the app 
 | Student | Retention, mean retrievability, quiz accuracy per area | descriptive |
 | Socratic | Valid Socratic turn rate: asks a question, does not reveal the answer, in Portuguese (primary) | above baseline, McNemar p < 0.05 |
 | Socratic | Answer leakage and Portuguese adherence | not worse than baseline |
-| Socratic | Blind pedagogical score 1–5 | not inferior to baseline |
-| Socratic | Plausibility: SocraticChat questions that work as tutor questions, 100 sampled | ≥ 60% |
+| Socratic | Blind pedagogical score 1–5 from two people, over the frozen with/without run (promotion criterion, [ADR 0030](../decisions/0030-the-socratic-model-trains-on-portuguese-conversations-generated-from-enem-questions.md)) | model mean ≥ 3.5 and each rater scores it above the answer without the model |
 | Local execution | Time to generate three derived questions / tutor reply on minimum hardware | ≤ 30 s / ≤ 10 s (initial targets) |
 
 LLM-as-judge is not used for RAG metrics. Faithfulness, citation precision and answer relevance are judged by two humans and stay pending until their sheets are filled in.
@@ -71,7 +70,7 @@ Hit@8 and MRR need no judge: a local model writes each query from one corpus ite
 | RF06 | Serve the best of N candidates and fall back to the original ENEM question when none passes | MUST (cut) | Best-of-N before quiz and flashcards; never serve a rejected candidate |
 | RF07 | Turn approved questions into FSRS-reviewed flashcards | MUST | review history per area |
 | RF08 | Evaluate RAG with the metrics above | MUST | retrieval report (automatic); faithfulness, citation and relevance report (two humans) |
-| RF09 | Prepare SocraticChat and fine-tune the Socratic model | MUST | plausibility passed; model in Ollama |
+| RF09 | Prepare SocraticChat and fine-tune the Socratic model | MUST | blind score from two people passed; model in Ollama |
 | RF10 | Evaluate the Socratic model against the current instruction | MUST | report over 60 scenarios |
 | RF11 | Use the fine-tuned model in Socratic mode | MUST (cut) | Socratic mode uses the downloaded model when installed and falls back to the current instruction without it |
 | RF12 | Show retention, retrievability, and quiz accuracy per area | SHOULD | indicators over real use |

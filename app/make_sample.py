@@ -156,8 +156,13 @@ def main():
         key.append([f"cen-{i:02d}", *(("without", "with") if swap else ("with", "without"))])
     write_csv("socratic-blind.csv", ["cenario", "area", "enunciado", "aluno", "resposta_a", "resposta_b", "nota_a", "nota_b"], blind)
     write_csv("socratic-blind-key.csv", ["cenario", "a", "b"], key)
-    dump("socratic-plausibility.json", {"sampled": 100, "judged": 100, "plausible": 71, "rate": 0.71,
-                                        "target": 0.6, "meetsTarget": True})
+    dump("socratic-human.json", {
+        "avaliadores": 2, "nomes": ["exemplo-a", "exemplo-b"], "cenarios": 60,
+        "comModelo": {"media": 3.9}, "semModelo": {"media": 3.4}, "diferencaMedia": 0.5,
+        "porAvaliador": {"exemplo-a": {"comModelo": 3.9, "semModelo": 3.5, "cenarios": 60},
+                         "exemplo-b": {"comModelo": 3.9, "semModelo": 3.3, "cenarios": 60}},
+        "ganhaCom": 36, "ganhaSem": 14, "empates": 10, "sinalP": 0.002,
+        "concordancia": {"kappaQuadratico": 0.62}, "mediaMinima": 3.5, "cadaPessoaPrefere": True, "atingeMeta": True})
 
     # RF08: RAG
     dump("rag-report.json", {

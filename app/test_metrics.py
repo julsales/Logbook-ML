@@ -493,7 +493,7 @@ class AbasTest(unittest.TestCase):
 
     def test_cada_aba_aparece_com_seu_arquivo_na_ordem(self):
         write(self.root, "bench.json", {"model": "x"})
-        write(self.root, "socratic-plausibility.json", {"rate": 0.7})
+        write(self.root, "socratic-human.json", {"atingeMeta": False})
         self.assertEqual(metrics.abas_com_dados(self.root), ["socratic", "bench"])
         write(self.root, "rag-report.json", {"enem": {}})
         (self.root / "labeling").mkdir()
