@@ -11,18 +11,17 @@ Sem Docker: `pip install -r requirements.txt && streamlit run app.py` (lê `../d
   - **Treino**: como o modelo foi escolhido (baselines × modelos, busca de hiperparâmetros, modelo escolhido e registro).
   - **Ganho**: se o modelo ajuda (com e sem o modelo e Best-of-N contra sorteio de `filtro-eval.json`, com o ganho em pontos percentuais no topo).
   - **Produção**: o que está rodando agora (execução atual do pipeline, passos de `pipeline-status.json` e `pipeline-run.json`, serviços e inferências da API).
-- Depois delas, **Modelo socrático**, **RAG**, **Desempenho local** e **Planilhas** (ver, filtrar e baixar `labelled.jsonl`, as planilhas dos anotadores, a planilha cega do socrático e outras) só aparecem quando os arquivos delas existem e não estão vazios.
+- Depois delas, **Juízes**, **Modelo socrático**, **RAG**, **Desempenho local** e **Planilhas** (ver, filtrar e baixar `labelled.jsonl`, as planilhas dos anotadores, a planilha cega do socrático e outras) só aparecem quando os arquivos delas existem e não estão vazios.
 - Cada aba abre com um parágrafo curto e cada gráfico, tabela ou cartão importante tem um "O que é isto?" com o que o número é, de onde vem e como ler. Os textos ficam em `glossario.py` (chave → `titulo`, `o_que_e`, `como_ler`); `test_glossario.py` confere que toda chave usada em `app.py` existe.
 - Os cartões das metas de `docs/specs/ml-track.md` ficam na seção **Metas**, no fim da página; a tabela de metas de cada parte fica no fim da aba dela.
 - Lê os relatórios de `data/` (última execução) ou de uma rodada congelada em `data/evals/`.
 - Cores e fontes do design do Logbook (teal, argila, roxo e ocre; Newsreader nos títulos, Hanken Grotesk no texto). A ordem das cores dos gráficos foi validada para daltonismo e contraste.
 - Enquanto não houver relatórios reais, a origem "Exemplo (dados fictícios)" usa `sample/`, gerada por `make_sample.py`. Tudo que vem de lá tem o aviso DADOS DE EXEMPLO e a marca EXEMPLO em cada gráfico.
 
-Dois comandos só imprimem o resultado; salve com `-json` para o dashboard ler:
+O comando de concordância imprime o relatório em JSON para o dashboard ler (salve em `data/`; `data/derive-report.json` é o resumo estático das gerações descrito em `docs/README.md`):
 
 ```bash
-go run ./cmd/logbook-ml derive-report -json > ../Logbook-ML/data/derive-report.json   # na raiz do Logbook
-go run ./cmd/logbook-ml label-agreement -json -a ... -b ... > ../Logbook-ML/data/label-agreement.json
+python3 src/geracao/rotulagem.py concordancia --json -a <sheet-a.csv> -b <sheet-b.csv> > data/label-agreement.json
 ```
 
 `metrics.py` lê os relatórios e define meta e situação de cada métrica (sem dependências, testado em `test_metrics.py`); `app.py` só desenha. Ao mudar o formato de um relatório, ajuste `metrics.py`, `make_sample.py` e os testes. Testes: `python3 -m unittest`.

@@ -73,20 +73,20 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 - Planilhas de julgamento humano (sem LLM avaliador): fidelidade, precisão das citações, relevância 1–5 por dois avaliadores, e um agregador (`src/rag/pontuar.py`).
 - Aceite: Hit@8 ≥ 0,80, MRR ≥ 0,50, fidelidade ≥ 0,80, citações ≥ 0,80, relevância média ≥ 4. MUST.
 
-### 8. RF09 — preparo do SocraticChat e ajuste QLoRA · LOG-20 / #123
-- `src/socratic/` em Python: carregar `facat/Socratic`, inverter papéis (o modelo aprende a próxima pergunta do tutor), filtrar (≈ 4.214 conversas), split por conversa 90/5/5 com semente fixa.
+### 8. RF09 — conversas socráticas e ajuste QLoRA · LOG-20 / #123
+- `src/socratic/` em Python: gerar conversas socráticas em português e inglês ancoradas em questões do ENEM (sem 2024), nos formatos de nota e busca (substituindo o `facat/Socratic` original; ADRs [0030](decisions/0030-the-socratic-model-trains-on-portuguese-conversations-generated-from-enem-questions.md) e [0031](decisions/0031-the-socratic-model-answers-in-the-language-the-student-writes.md)).
 - Critério de promoção (ADR 0030, no lugar do teste de plausibilidade do SocraticChat): nota cega de duas pessoas sobre a planilha cega da avaliação com e sem; média do modelo ≥ 3,5 e as duas preferem o modelo (`src/socratic/nota_cega.py`).
-- Script de treino Qwen3-1.7B + QLoRA (GPU fora do CI), exportar GGUF + Modelfile do Ollama, documentar comando e hiperparâmetros.
+- Script de treino Qwen3-1.7B + QLoRA (GPU fora do CI), exportar GGUF + Modelfile do Ollama (`src/socratic/reproduzir.sh`), documentar comando e hiperparâmetros.
 - Aceite: nota cega aprovada; modelo no Ollama. MUST (SHOULD se a Frente B parar).
 
 ### 9. RF10 — avaliação do modelo socrático · LOG-21 / Logbook-ML #5
 - 60 cenários reais com questões de 2024, versionados.
 - Comparar modelo ajustado vs Qwen3-1.7B com a instrução socrática atual do app, em `src/socratic/avaliacao.py`.
-- Métrica principal: turno socrático válido (faz pergunta, não revela o gabarito, em português); McNemar exato p < 0,05; vazamento e português reportados à parte; nota pedagógica cega 1–5; tempo por resposta (≤ 10 s).
+- Métrica principal: turno socrático válido (faz pergunta, não revela o gabarito, no idioma do aluno); McNemar exato p < 0,05; vazamento e idioma reportados à parte; nota pedagógica cega 1–5; tempo por resposta (≤ 10 s).
 - Aceite: relatório nos 60 cenários. MUST (se a Frente B parar, avalia só a instrução atual).
 
 ### 10. RF11 — modo socrático com o modelo ajustado · LOG-22 / #125
-- Modo socrático usa o modelo ajustado se estiver instalado; senão, o modelo escolhido com a instrução atual (plano B, ADR 0031 no Logbook).
+- Modo socrático usa o modelo ajustado se estiver instalado; senão, o modelo escolhido com a instrução atual (plano B, ADR 0030 no Logbook).
 - Incluir o id do modelo na allowlist sem abrir para nomes arbitrários; manter o escopo da nota e a proteção da nota.
 - Coordenar com #92 (steer), #93 (proteção da nota) e #104 (idioma), que mexem no mesmo código de chat e têm outras threads donas.
 - Aceite: usa o modelo baixado quando instalado e volta à instrução atual se o modelo faltar. MUST (vira SHOULD).
@@ -97,8 +97,8 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 - Aceite: log loss menor que o da previsão constante; indicadores exibidos. SHOULD (primeiro corte).
 
 ### 12. Benchmark local e pacote do plano B · LOG-24 / #127
-- Medir no hardware mínimo o tempo das 3 derivadas (≤ 30 s; `derive-report` já mede) e da resposta do tutor (≤ 10 s), registrando a máquina.
-- Pacote com 20 questões base e derivadas pré-geradas pelo `qwen3:1.7b`, importável no app para a demo sem geração ao vivo; checklist do ensaio da SR2.
+- Medir no hardware mínimo o tempo das 3 derivadas (≤ 30 s; `geracao.py relatorio` já mede) e da resposta do tutor (≤ 10 s), registrando a máquina.
+- Pacote com 20 questões base e derivadas pré-geradas offline por `qwen/qwen3-14b` ([ADR 0020](decisions/0020-the-demo-plan-b-pack-is-generated-offline-by-qwen3-14b.md)), importável no app para a demo sem geração ao vivo; checklist do ensaio da SR2.
 - Aceite: relatório no hardware mínimo; demo roda pelo pacote. MUST para a demo.
 
 ## Ordem sugerida

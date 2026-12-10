@@ -10,7 +10,7 @@ A single HTML file to fill a labeling sheet one item at a time. It needs no inst
 4. Open the dropdown "Questão completa gerada" below the base and derived questions to see the question as a student would see it (the original text, the new command and alternatives A–E, without the marked answer).
 5. Answer the four criteria and the three extra questions for each item, then the quality grade.
 
-Chrome and Edge ask once for permission to edit the folder. After that, every answer is written into the chosen CSV itself (the file name and the last save time are shown at the top), in the format `label-agreement` and `label-merge` already read (`1`/`0`). Other columns are not changed. Reopening the file continues at the first unlabeled item.
+Chrome and Edge ask once for permission to edit the folder. After that, every answer is written into the chosen CSV itself (the file name and the last save time are shown at the top), in the format `src/geracao/rotulagem.py` (`concordancia` and `juntar`) reads (`1`/`0`). Other columns are not changed. Reopening the file continues at the first unlabeled item.
 
 Only a human may fill the labels (a pre-label becomes a label only when a person accepts it, see below).
 
