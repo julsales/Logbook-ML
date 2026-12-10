@@ -1,2 +1,0 @@
-Dados FICTÍCIOS gerados por make_sample.py para demonstrar o dashboard.
-Não são resultados do Logbook e não devem ir para nenhum relatório.

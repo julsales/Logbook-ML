@@ -16,7 +16,6 @@ Sem Docker: `pip install -r requirements.txt && streamlit run app.py` (lê `../d
 - Os cartões das metas de `docs/specs/ml-track.md` ficam na seção **Metas**, no fim da página; a tabela de metas de cada parte fica no fim da aba dela.
 - Lê os relatórios de `data/` (última execução) ou de uma rodada congelada em `data/evals/`.
 - Cores e fontes do design do Logbook (teal, argila, roxo e ocre; Newsreader nos títulos, Hanken Grotesk no texto). A ordem das cores dos gráficos foi validada para daltonismo e contraste.
-- Enquanto não houver relatórios reais, a origem "Exemplo (dados fictícios)" usa `sample/`, gerada por `make_sample.py`. Tudo que vem de lá tem o aviso DADOS DE EXEMPLO e a marca EXEMPLO em cada gráfico.
 
 O comando de concordância imprime o relatório em JSON para o dashboard ler (salve em `data/`; `data/derive-report.json` é o resumo estático das gerações descrito em `docs/README.md`):
 
@@ -24,4 +23,4 @@ O comando de concordância imprime o relatório em JSON para o dashboard ler (sa
 python3 src/geracao/rotulagem.py concordancia --json -a <sheet-a.csv> -b <sheet-b.csv> > data/label-agreement.json
 ```
 
-`metrics.py` lê os relatórios e define meta e situação de cada métrica (sem dependências, testado em `test_metrics.py`); `app.py` só desenha. Ao mudar o formato de um relatório, ajuste `metrics.py`, `make_sample.py` e os testes. Testes: `python3 -m unittest`.
+`metrics.py` lê os relatórios e define meta e situação de cada métrica (sem dependências, testado em `test_metrics.py`); `app.py` só desenha. Ao mudar o formato de um relatório, ajuste `metrics.py` e os testes. Testes: `python3 -m unittest`.

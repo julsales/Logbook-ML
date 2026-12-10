@@ -5,7 +5,6 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY metrics.py servicos.py glossario.py app.py ./
 COPY .streamlit ./.streamlit
-COPY sample ./sample
 
 # A pasta data/ do repositório é montada em /data (só leitura) pelo docker-compose.
 ENV DATA_ROOT=/data

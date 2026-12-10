@@ -3,7 +3,6 @@ Sem o Streamlit instalado (CI só com a biblioteca padrão), os testes são pula
 
 import json
 import os
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +15,16 @@ except ImportError:  # pragma: no cover
 
 HERE = Path(__file__).resolve().parent
 PRINCIPAIS = ["Dados", "Treino", "Ganho", "Produção"]
+VALIDITY_MINIMO = {
+    "selected": "logistic",
+    "devExamples": 100,
+    "testExamples": 20,
+    "folds": 5,
+    "results": [
+        {"family": "logistic", "baseline": False, "params": "C=1", "cvF1Mean": 0.75, "cvF1Std": 0.05,
+         "test": {"f1": 0.72, "precision": 0.70, "recall": 0.80, "prAuc": 0.78, "brier": 0.18}},
+    ],
+}
 
 
 @unittest.skipIf(AppTest is None, "streamlit não instalado")
@@ -23,6 +32,7 @@ class SmokeTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.data = Path(self._tmp.name) / "data"
+        self.data.mkdir()
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -39,28 +49,22 @@ class SmokeTest(unittest.TestCase):
         partes += [t.label for t in at.tabs]
         return "\n".join(str(p) for p in partes)
 
-    def test_amostra_abre_com_as_quatro_abas_primeiro(self):
-        self.data.mkdir()
+    def test_sem_relatorios_abre_com_as_quatro_abas_principais(self):
         at = self.abrir()
-        labels = [t.label for t in at.tabs]
-        self.assertEqual(labels[:4], PRINCIPAIS)
-        self.assertEqual(labels[4:], ["Modelo socrático", "RAG", "Desempenho local", "Planilhas"])
+        self.assertEqual([t.label for t in at.tabs], PRINCIPAIS)
         self.assertNotIn("silver", self.texto(at).lower())
 
     def test_sem_socratico_e_rag_as_abas_somem(self):
-        shutil.copytree(HERE / "sample", self.data)
-        for nome in ("socratic-eval.json", "socratic-blind.csv", "socratic-blind-key.csv",
-                     "socratic-human.json", "rag-report.json"):
-            (self.data / nome).unlink()
+        (self.data / "bench.json").write_text(json.dumps({"model": "qwen3:1.7b"}), encoding="utf-8")
         at = self.abrir()
         labels = [t.label for t in at.tabs]
         self.assertEqual(labels[:4], PRINCIPAIS)
+        self.assertIn("Desempenho local", labels)
         self.assertNotIn("Modelo socrático", labels)
         self.assertNotIn("RAG", labels)
         self.assertNotIn("silver", self.texto(at).lower())
 
     def test_o_painel_explica_a_regra_que_define_a_questao_invalida(self):
-        shutil.copytree(HERE / "sample", self.data)
         lote = self.data / "input" / "lote-x"
         lote.mkdir(parents=True)
         linha = {"itemId": "a", "baseId": "b", "area": "matematica", "questaoValida": False, "labelSource": "silver",
@@ -76,11 +80,11 @@ class SmokeTest(unittest.TestCase):
         self.assertNotIn("silver", texto.lower())
 
     def test_aba_treino_mostra_a_comparacao_de_grupos_de_atributos(self):
-        shutil.copytree(HERE / "sample", self.data)
+        caminho = self.data / "validity-report.json"
+        relatorio = dict(VALIDITY_MINIMO)
+        caminho.write_text(json.dumps(relatorio), encoding="utf-8")
         texto = self.texto(self.abrir())
         self.assertIn("Quais atributos fazem diferença?", texto)  # a seção existe mesmo sem a comparação no relatório
-        caminho = self.data / "validity-report.json"
-        relatorio = json.loads(caminho.read_text(encoding="utf-8"))
         lote = lambda cv: {"devItems": 100, "testItems": 20, "devInvalid": 30, "testInvalid": 6, "cvRocAuc": cv, "testRocAuc": cv}
         grupo = lambda chave, cols, cv: {"key": chave, "label": chave, "columns": cols, "cvRocAuc": cv, "testRocAuc": cv,
                                          "byBatch": {"go-sem-filtro": lote(cv), "python-filtrado": lote(0.55)}}
