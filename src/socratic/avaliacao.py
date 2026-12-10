@@ -62,17 +62,17 @@ SISTEMA = (
 )
 ESTILO_SOCRATICO = "Ask one Socratic question at a time based on the note document. Do not lecture."
 
-_PENSAMENTO = re.compile(r"<think>.*?</think>", re.S)
+_PENSAMENTO = re.compile(r"<think>.*?(?:</think>|$)", re.S)
 # Acha um rótulo de resposta ("alternativa A", "a resposta é A", "letra (a)")
 # no texto sem acentos mas com a caixa original, para que o artigo "a" em
 # "o item a seguir" não seja lido como a letra A.
 _LETRA = re.compile(
     r"(?i:\b(?:alternativas?|letra|opcao|item|resposta|gabarito|options?|answer|letter|choice|alternative)\b)"
-    r"(?:\s+(?i:correta|certa|e|seria|eh|is|would|be|correct|right)\b)*\s*:?\s*(\(?)([A-Ea-e])(\)?)"
+    r"(?:\s+(?i:correta|certa|e|seria|eh|is|would|be|correct|right|the)\b)*\s*:?\s*(?:a\s+)?(\(?)([A-Ea-e])(\)?)(?![A-Za-z])"
 )
-_PALAVRAS_PT = set("o a os as de do da dos das que e em um uma para por com nao como voce isso esse essa "
-                   "qual quais quando onde porque por que mais seu sua ja pode sobre ao".split())
-_PALAVRAS_EN = set("the a an of to and is are you what which why how do does this that your in on for "
+_PALAVRAS_PT = set("o os de da dos das que e em um uma para por com nao como voce isso esse essa "
+                   "qual quais quando onde porque mais seu sua ja pode sobre ao".split())
+_PALAVRAS_EN = set("the an of to and is are you what which why how does this that your in on for "
                    "with it can".split())
 # Rótulos do documento da questão (Logbook: derived.Document) e da versão traduzida (data/enem-en).
 _ROTULOS = {"pt": ("Questão base", "Alternativas", "Gabarito"),
@@ -217,7 +217,11 @@ def _e_rotulo(abre, letra, fecha, resto):
 
 
 def _revela(q, visivel, dobrado):
-    texto = _sem_acento(visivel)
+    # Remove marcadores Markdown e preserva o verbo "é" como "eh" antes de remover acentos,
+    # evitando falsos positivos com a letra E e permitindo detectar "**Answer:** C)".
+    limpo = re.sub(r'[*_`"]+', "", visivel)
+    limpo = re.sub(r"(?i)\bé\b", "eh", limpo)
+    texto = _sem_acento(limpo)
     for m in _LETRA.finditer(texto):
         if m.group(2).upper() == q["gabarito"] and _e_rotulo(m.group(1), m.group(2), m.group(3), texto[m.end():]):
             return True

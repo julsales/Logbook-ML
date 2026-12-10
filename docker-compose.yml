@@ -203,6 +203,7 @@ services:
       context: .
       dockerfile: src/socratic/Dockerfile
     profiles: [gpu]
+    user: "${UID:-1000}:${GID:-1000}"
     working_dir: ${PWD}
     volumes:
       - .:${PWD}

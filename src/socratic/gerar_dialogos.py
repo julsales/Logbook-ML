@@ -26,6 +26,7 @@ A API é a do OpenCode Go (compatível com a da OpenAI); a chave nunca é impres
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import random
@@ -425,9 +426,12 @@ def main(argv=None, cliente=None):
     registros = [json.loads(l) for l in saida.read_text(encoding="utf-8").splitlines() if l.strip()]
     ids = sorted({r["id"] for r in registros})
     rng = random.Random(args.semente)
-    rng.shuffle(ids)
-    n_val = max(1, round(len(ids) * args.validacao)) if len(ids) > 1 else 0
-    val_ids = set(ids[:n_val])
+    # Split determinístico por hash do ID para que todas as pastas bilíngues
+    # (notas/busca × pt/en) atribuam a mesma questão ao mesmo split sem vazamento.
+    val_ids = {qid for qid in ids if int(hashlib.sha256(f"{args.semente}:{qid}".encode()).hexdigest(), 16) % 10 == 0}
+    if not val_ids and len(ids) > 1:
+        val_ids = {min(ids, key=lambda q: hashlib.sha256(f"{args.semente}:{q}".encode()).hexdigest())}
+    n_val = len(val_ids)
     for nome, escolher in (("train", lambda r: r["id"] not in val_ids), ("validation", lambda r: r["id"] in val_ids)):
         with (saida.parent / f"{nome}.jsonl").open("w", encoding="utf-8") as f:
             for r in registros:

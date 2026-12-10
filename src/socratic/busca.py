@@ -77,7 +77,7 @@ def embedar(textos, url=av.OLLAMA, modelo=MODELO_EMBED, lote=32):
     vetores = []
     for i in range(0, len(textos), lote):
         corpo = json.dumps({"model": modelo, "input": textos[i:i + lote]}).encode("utf-8")
-        pedido = urllib.request.Request(url + "/api/embed", data=corpo, method="POST",
+        pedido = urllib.request.Request(url.rstrip("/") + "/api/embed", data=corpo, method="POST",
                                         headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(pedido, timeout=300) as resposta:
             dados = json.loads(resposta.read())

@@ -106,16 +106,20 @@ def run_metrics(client, model, run_id):
         exp = mlflow.get_experiment_by_name(MODELS[model]["experiment"])
         ev = mlflow.search_runs([exp.experiment_id], filter_string="tags.`logbook.kind` = 'socratic-eval'",
                                 order_by=["start_time DESC"])
-        # As notas cegas e o McNemar tem de vir da mesma rodada congelada: usa a mais recente com notas
-        # cegas e, se nenhuma tem, a mais recente (que ainda nao pode passar do Staging).
-        if not ev.empty and "metrics.nota_cega_atinge_meta" in ev.columns:
-            com_notas = ev[ev["metrics.nota_cega_atinge_meta"].notna()]
-            ev = com_notas if not com_notas.empty else ev
         if not ev.empty:
-            for k in ("mcnemar_p", "turno_valido_com_modelo", "turno_valido_sem_modelo", "nota_cega_atinge_meta",
-                      "nota_cega_avaliadores", "nota_cega_sinal_p", "nota_cega_com_modelo", "nota_cega_sem_modelo"):
-                if f"metrics.{k}" in ev.columns:
-                    metrics[k] = ev.iloc[0][f"metrics.{k}"]
+            auto_keys = ("mcnemar_p", "turno_valido_com_modelo", "turno_valido_sem_modelo")
+            cega_keys = ("nota_cega_atinge_meta", "nota_cega_avaliadores", "nota_cega_sinal_p",
+                         "nota_cega_com_modelo", "nota_cega_sem_modelo")
+            fonte_auto = ev[ev["metrics.mcnemar_p"].notna()] if "metrics.mcnemar_p" in ev.columns else ev
+            fonte_cega = (ev[ev["metrics.nota_cega_atinge_meta"].notna()]
+                          if "metrics.nota_cega_atinge_meta" in ev.columns else ev)
+            for fonte, chaves in ((fonte_auto if not fonte_auto.empty else ev, auto_keys),
+                                  (fonte_cega if not fonte_cega.empty else ev, cega_keys)):
+                for k in chaves:
+                    if f"metrics.{k}" in fonte.columns:
+                        val = fonte.iloc[0][f"metrics.{k}"]
+                        if val == val:  # ignora NaN
+                            metrics[k] = val
     return metrics
 
 
