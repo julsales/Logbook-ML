@@ -706,18 +706,19 @@ def tab_rag() -> None:
     pergunta("A busca nas anotações do aluno acha o trecho certo?", "aba_rag")
     rep = R["rag"]
     if not rep:
-        empty("rag-report.json (rag-score)")
+        empty("rag-report.json (src/rag/relatorio.py)")
         metric_table("RAG")
         return
     parts = [("ENEM (40)", rep.get("enem") or {}), ("chat (20)", rep.get("general_chat") or {})]
     c1, c2, c3 = st.columns(3)
     for col, key, title, goal, pct in ((c1, "hit_at_8", "Hit@8", 0.8, True), (c2, "mrr", "MRR", 0.5, False)):
         with col:
+            labels = [("pendente" if key not in p else f"{p[key]:.0%}" if pct else f"{p[key]:.2f}")
+                      for _, p in parts]
             fig = go.Figure(go.Bar(x=[n for n, _ in parts], y=[p.get(key, 0) for _, p in parts],
-                                   marker_color=[CAT[0], CAT[1]],
-                                   text=[f"{p.get(key, 0):.0%}" if pct else f"{p.get(key, 0):.2f}" for _, p in parts],
+                                   marker_color=[CAT[0], CAT[1]], text=labels,
                                    textposition="outside", textfont_color=INK,
-                                   hovertemplate="%{x}: %{y:.2f}<extra></extra>"))
+                                   hovertemplate="%{x}: %{text}<extra></extra>"))
             target(fig, goal, f"meta {goal:.0%}" if pct else f"meta {goal:.2f}".replace(".", ","))
             fig = fig_base(fig, title, pct=pct)
             fig.update_yaxes(range=[0, 1.1])
@@ -735,7 +736,11 @@ def tab_rag() -> None:
             fig.update_yaxes(range=[0, 1.1])
             show(fig)
         else:
-            empty("planilhas humanas do RAG")
+            st.markdown("<div class='lb-empty'>○ Julgamento humano das respostas pendente: fidelidade, precisão das "
+                        "citações e relevância, por duas pessoas.</div>", unsafe_allow_html=True)
+    origem = metrics.ORIGEM_RAG.get(rep.get("relevance_basis"))
+    if origem:
+        st.caption(f"Busca medida com {origem}: o item certo é aquele de onde a consulta saiu.")
     explicar("hit_at_8", "mrr", "julgamento_rag")
     metric_table("RAG")
 

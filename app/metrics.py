@@ -111,25 +111,36 @@ class _Builder:
         return _load_json(self.root / rel, self.board.errors)
 
 
+# O que o relatório diz sobre a origem dos itens relevantes (relevance_basis).
+ORIGEM_RAG = {
+    "derived-from-source": "consultas geradas a partir da fonte",
+    "mixed": "consultas em parte geradas a partir da fonte",
+}
+
+
 def _rag(b: _Builder):
     s, src = "RAG (RF08)", "rag-report.json"
     r = b.json(src) or {}
     enem, chat, human = r.get("enem") or {}, r.get("general_chat") or {}, r.get("human") or {}
-    note = f"corpus {r['corpus_kind']}" if r.get("corpus_kind") else ""
+    note = " · ".join(filter(None, (f"corpus {r['corpus_kind']}" if r.get("corpus_kind") else "",
+                                    ORIGEM_RAG.get(r.get("relevance_basis"), ""))))
     for label, part in (("ENEM (40 consultas)", enem), ("chat (20 perguntas)", chat)):
         hit, mrr = part.get("hit_at_8"), part.get("mrr")
-        b.add(s, f"Hit@8, {label}", pct(hit), "≥ 80%", None if hit is None else hit >= 0.8, src, note)
-        b.add(s, f"MRR, {label}", num(mrr), "≥ 0,50", None if mrr is None else mrr >= 0.5, src, note)
+        # Uma rodada só do ENEM grava general_chat: null.
+        part_note = "falta o corpus de notas do chat" if part is chat and "general_chat" in r and not chat else note
+        b.add(s, f"Hit@8, {label}", pct(hit), "≥ 80%", None if hit is None else hit >= 0.8, src, part_note)
+        b.add(s, f"MRR, {label}", num(mrr), "≥ 0,50", None if mrr is None else mrr >= 0.5, src, part_note)
     faith = human.get("faithfulness_both_raters")
     prec = human.get("citation_precision")
     rel = human.get("mean_relevance")
     answered = bool(human.get("answers"))
+    pending = "julgamento humano pendente" if r and not answered else ""
     b.add(s, "Fidelidade das respostas (humana)", pct(faith) if answered else None, "≥ 80% de 20 respostas",
-          None if not answered else faith >= 0.8, src)
+          None if not answered else faith >= 0.8, src, pending)
     b.add(s, "Precisão das citações", pct(prec) if answered else None, "≥ 80%",
-          None if not answered else prec >= 0.8, src)
+          None if not answered else prec >= 0.8, src, pending)
     b.add(s, "Relevância da resposta (1–5, dois avaliadores)", num(rel) if answered else None, "média ≥ 4",
-          None if not answered else rel >= 4, src)
+          None if not answered else rel >= 4, src, pending)
 
 
 def _generation(b: _Builder):

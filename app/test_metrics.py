@@ -156,6 +156,28 @@ class Reports(unittest.TestCase):
         self.assertEqual(by_name(board, "MRR, ENEM (40 consultas)").status, metrics.FAIL)
         self.assertEqual(by_name(board, "Precisão das citações").status, metrics.MISSING)
 
+    def test_rag_retrieval_report_leaves_the_answers_pending(self):
+        write(self.root, "rag-report.json", {
+            "corpus_kind": "real", "relevance_basis": "derived-from-source", "human": None,
+            "enem": {"queries": 40, "hit_at_8": 0.9, "mrr": 0.6}, "general_chat": {"queries": 20, "hit_at_8": 0.9, "mrr": 0.6}})
+        board = metrics.build(self.root)
+        hit = by_name(board, "Hit@8, chat (20 perguntas)")
+        self.assertEqual(hit.status, metrics.OK)
+        self.assertEqual(hit.note, "corpus real · consultas geradas a partir da fonte")
+        for name in ("Fidelidade das respostas (humana)", "Precisão das citações",
+                     "Relevância da resposta (1–5, dois avaliadores)"):
+            self.assertEqual(by_name(board, name).status, metrics.MISSING)
+            self.assertEqual(by_name(board, name).note, "julgamento humano pendente")
+
+    def test_rag_enem_only_report_leaves_the_chat_pending(self):
+        write(self.root, "rag-report.json", {"general_chat": None, "human": None,
+                                             "enem": {"queries": 40, "hit_at_8": 0.75, "mrr": 0.48}})
+        board = metrics.build(self.root)
+        self.assertEqual(by_name(board, "Hit@8, ENEM (40 consultas)").status, metrics.FAIL)
+        chat = by_name(board, "Hit@8, chat (20 perguntas)")
+        self.assertEqual(chat.status, metrics.MISSING)
+        self.assertEqual(chat.note, "falta o corpus de notas do chat")
+
     def test_bench_latency(self):
         write(self.root, "bench.json", {"model": "qwen3:1.7b", "machine": {"os": "linux", "arch": "amd64", "cpus": 4, "ramGB": 8, "vramGB": 0},
                                         "derive": {"medianSeconds": 25.2, "meetsLatency": True},
