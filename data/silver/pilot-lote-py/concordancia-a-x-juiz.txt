@@ -1,0 +1,12 @@
+itens pareados: 60
+kappa questao_valida: 0.234 abaixo (alvo >= 0.60; regra completa)
+  kappa consistente_gabarito   0.348
+  kappa mesmo_conteudo         -0.027
+  kappa independente           0.000
+  kappa resposta_unica         -0.100
+perguntas extras e nota, em 60 itens que os dois responderam:
+  kappa concorda_com_comando   0.100
+  kappa nao_copia_texto        0.000
+  kappa mantem_a_area          0.000
+  kappa ponderado da qualidade    0.085 (concordância exata 40%)
+divergências: 18

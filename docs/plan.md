@@ -68,9 +68,9 @@ func (f *Filter) Check(ctx context.Context, base enem.Question, pairs []derived.
 - Aceite: quiz funcionando com questões do ENEM; histórico de revisões por área. MUST.
 
 ### 7. RF08 — avaliação do RAG · LOG-19 / #122
-- Conjuntos versionados: 40 consultas do submodelo (texto de nota → questões do ENEM relevantes) e 20 perguntas do chat geral (→ trechos relevantes).
-- `logbook-ml rag-eval`: Hit@8 e MRR para o recuperador do ENEM e para `rag.Service.Retrieve`.
-- Planilhas de julgamento humano (sem LLM avaliador): fidelidade, precisão das citações, relevância 1–5 por dois avaliadores, e um agregador.
+- Conjuntos de 40 consultas do submodelo (→ questões do ENEM) e 20 perguntas do chat geral (→ trechos das notas). `logbook-ml rag-queries` gera cada consulta a partir de um item conhecido, que é o relevante.
+- `logbook-ml rag-eval`: Hit@8 e MRR para o recuperador do ENEM e para `rag.Service.Retrieve`; `src/rag/relatorio.py` grava o relatório do dashboard.
+- Planilhas de julgamento humano (sem LLM avaliador): fidelidade, precisão das citações, relevância 1–5 por dois avaliadores, e um agregador (`src/rag/pontuar.py`).
 - Aceite: Hit@8 ≥ 0,80, MRR ≥ 0,50, fidelidade ≥ 0,80, citações ≥ 0,80, relevância média ≥ 4. MUST.
 
 ### 8. RF09 — preparo do SocraticChat e ajuste QLoRA · LOG-20 / #123

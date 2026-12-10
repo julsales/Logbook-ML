@@ -1,0 +1,14 @@
+itens do piloto com mais de um julgamento em judgements.jsonl: 0
+planilha do juiz igual ao último julgamento em judgements.jsonl: 60 de 60 []
+
+coluna                 concord.  A sim juiz sim
+consistente_gabarito        90%    90%      93%
+mesmo_conteudo              92%    98%      93%
+independente                98%    98%     100%
+resposta_unica              82%    90%      92%
+concorda_com_comando        85%    92%      90%
+nao_copia_texto             97%    97%     100%
+mantem_a_area               98%    98%     100%
+qualidade A   : {'1': 12, '2': 4, '3': 44}
+qualidade juiz: {'1': 15, '2': 18, '3': 27}
+questao_valida (regra completa): A 43/60, juiz 45/60; concordância bruta 70%

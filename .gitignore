@@ -9,6 +9,7 @@
 /data/rag-eval/
 /data/rag-annotation/
 /data/rag-run-*/
+/data/rag-queries*/
 /data/releases/*/*.gz
 /data/enem/.completo
 

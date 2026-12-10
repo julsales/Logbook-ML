@@ -4,6 +4,28 @@ Treino dos modelos de Machine Learning do [Logbook](https://github.com/Logbook-T
 
 Os dois modelos são o **modelo ENEM** (classificador `questao_valida`, que tira do quiz as questões derivadas inválidas) e o **modelo socrático** (Qwen3-1.7B ajustado com QLoRA). Os arquivos treinados não entram no git: são publicados no Hugging Face e o app baixa de lá.
 
+## Projeto
+
+**Solução:** Logbook, ambiente pessoal de aprendizagem local-first com inteligência artificial local.
+
+**Site do projeto (Google Sites):** <https://sites.google.com/cesar.school/p6-logbook/home>
+
+**Integrantes:**
+
+| Nome completo | Usuário do GitHub |
+| --- | --- |
+| Júlia Sales Novais | [@julsales](https://github.com/julsales) |
+| João Henrique de Oliveira | [@jhrvo0](https://github.com/jhrvo0) |
+| Luiz Felipe Andreto Nogueira | [@luizfnogueira](https://github.com/luizfnogueira) |
+| Thiago Costa Queiroz | [@tempzz7](https://github.com/tempzz7) |
+| Vinícius Ventura | [@vinivent](https://github.com/vinivent) |
+
+**Métricas do Projeto 6:** as do Quadro 2 da [proposta revisada](docs/Logbook_Revisao_SR1.pdf) (Grupo 5, Projeto 6). O dashboard mostra, na aba de cada componente, as que já têm resultado; o que falta está em [`docs/requisitos.md`](docs/requisitos.md#métricas-do-projeto-6).
+
+**Banco de dados.** O banco é SQLite, um arquivo, e não há serviço de banco separado no Docker Compose. O volume de dados da solução é pequeno (da ordem de centenas de inferências), e um serviço a mais só deixaria o `docker compose up --build` mais pesado. A decisão está no [ADR 0028](docs/decisions/0028-sqlite-is-the-database-no-postgres.md); trocar por Postgres depois muda só a URL de conexão e o serviço.
+
+**Sem sistema embarcado e sem MQTT.** A solução não tem sistema embarcado nem MQTT ([ADR 0005](docs/decisions/0005-course-specification-for-the-ml-project.md)). Os dados novos entram pela API de inferência (`POST /predict`) e pela pasta de entrada que a DAG `inferencia_enem` do Airflow lê.
+
 ## O que fica em cada repositório
 
 O Logbook se divide em dois repositórios da organização Logbook-Team ([ADR 0026 do Logbook](https://github.com/Logbook-Team/Logbook/blob/main/docs/decisions/0026-ml-training-lives-in-logbook-ml-the-app-runs-the-models.md)).
@@ -12,7 +34,7 @@ O Logbook se divide em dois repositórios da organização Logbook-Team ([ADR 00
 | --- | --- | --- |
 | O que é | O treino dos dois modelos que o app baixa | O app e tudo o que o app roda |
 | Linguagem | Python | Go e TypeScript |
-| Fica aqui | Dados e rotulagem, com o app de rotulagem. A geração em lote do dataset de treino, que é a fonte dos prompts de questões. Os comandos que só leem arquivos de resultado: a correção das planilhas do RAG (`src/rag/pontuar.py`) e o pacote do plano B da demonstração (`geracao.py planb`). O treino do classificador ENEM e do modelo socrático. A avaliação dos próprios modelos. O MLflow e o Model Registry. O dashboard. As DAGs do Airflow e a API de inferência que a disciplina exige. Notebooks e relatório. O Docker Compose. | O app desktop. As funções de ML dentro dele: download dos modelos, inferência do classificador (`internal/ml/validity`), questões do ENEM, modo socrático e as telas. O gerador de questões do próprio app (`internal/ml/derived`). O `cmd/logbook-ml`, os passos offline que precisam do código do app (`classify-features`, `enem-model-pack`, `rag-eval`, `bench`). |
+| Fica aqui | Dados e rotulagem, com o app de rotulagem. A geração em lote do dataset de treino, que é a fonte dos prompts de questões. Os comandos que só leem arquivos de resultado: o relatório de recuperação do RAG (`src/rag/relatorio.py`), a correção das planilhas do RAG (`src/rag/pontuar.py`) e o pacote do plano B da demonstração (`geracao.py planb`). O treino do classificador ENEM e do modelo socrático. A avaliação dos próprios modelos. O MLflow e o Model Registry. O dashboard. As DAGs do Airflow e a API de inferência que a disciplina exige. Notebooks e relatório. O Docker Compose. | O app desktop. As funções de ML dentro dele: download dos modelos, inferência do classificador (`internal/ml/validity`), questões do ENEM, modo socrático e as telas. O gerador de questões do próprio app (`internal/ml/derived`). O `cmd/logbook-ml`, os passos offline que precisam do código do app (`classify-features`, `enem-model-pack`, `rag-queries`, `rag-eval`, `bench`). |
 | Nunca tem | Código do Logbook: este repositório não importa nem depende dele | Código de treino, dados de treino, MLflow, dependências de ML em Python |
 
 Regra prática: se treina um modelo, mede um modelo sozinho ou só lê arquivos de resultado, é daqui. Se roda dentro do app, ou precisa do código do app para rodar, é do Logbook.
@@ -40,14 +62,14 @@ data/input/ -> atributos -> treino e busca -> avaliação -> MLflow -> Registry 
 | `treino` | baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out e teste 2024; grava `validity-report.json`, `validity-model.json` e `enem-eval.json` |
 | `filtro` | avaliação com e sem o modelo e Best-of-N, em `filtro-eval.json` |
 | `mlflow` | rodadas nos experimentos `baseline`, `comparacao`, `hiperparametros` e do modelo |
-| `registro` | registra a versão no Model Registry e tenta Staging (Production é decisão de uma pessoa); o mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela (ADR 0022) |
+| `registro` | registra a versão no Model Registry e tenta Staging (Production é decisão de uma pessoa; ADR 0022); o mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela |
 | `publicar` | só se todos os passos deram certo: troca os resultados de `data/` pelos desta execução |
 | `inferencia` | recarrega o modelo na API e manda os itens de teste para ela (só com `LOGBOOK_API_URL`, que o Compose define). A API serve a versão em Production: se ela lê outros atributos que os desta execução, o passo é pulado, não falha, até a promoção (ADR 0022) |
 
 - MLflow em http://127.0.0.1:5000 (banco e artefatos em `mlruns/`)
 - API de inferência em http://127.0.0.1:8000/docs
 - Airflow em http://127.0.0.1:8080 (a DAG `treino_enem` roda os mesmos passos, uma tarefa por passo)
-- Dashboard em http://127.0.0.1:8501, com quatro abas: **Dados** (os lotes de `data/input/` e o que o juiz rejeitou), **Treino** (baselines, busca de hiperparâmetros e o modelo escolhido), **Ganho** (com e sem o modelo e Best-of-N contra sorteio) e **Produção** (o treino ao vivo, a última execução completa, os serviços e as inferências que a API gravou). Modelo socrático, RAG, desempenho local e planilhas só aparecem quando há dados deles, e os cartões de metas ficam no fim da página. Tudo vem dos relatórios publicados em `data/`. Num clone novo a aba Produção mostra "nenhuma execução ainda" até o pipeline começar (assim que a API fica no ar).
+- Dashboard em http://127.0.0.1:8501, com quatro abas: **Dados** (os lotes de `data/input/` e o que o juiz rejeitou), **Treino** (baselines, busca de hiperparâmetros e o modelo escolhido), **Ganho** (com e sem o modelo e Best-of-N contra sorteio) e **Produção** (o treino ao vivo, a última execução completa, os serviços, o funcionamento da API (requisições, erros e latência) e as inferências que ela gravou). Modelo socrático, RAG, desempenho local e planilhas só aparecem quando há dados deles, e os cartões de metas ficam no fim da página. Tudo vem dos relatórios publicados em `data/`. Num clone novo a aba Produção mostra "nenhuma execução ainda" até o pipeline começar (assim que a API fica no ar).
 
 **Subir sem treinar.** O treino é o que mais demora. Para subir o dashboard, o MLflow, a API e o Airflow com os resultados e o modelo da **última execução**, sem treinar de novo:
 
@@ -56,7 +78,15 @@ docker compose up --build            # o padrão: treina e sobe tudo
 docker compose up --build no-training     # sobe dashboard, MLflow, API e Airflow SEM treinar, com a última execução
 ```
 
-São só comandos do Docker Compose, então valem igual no Windows (PowerShell), no macOS e no Linux. O `no-training` não puxa o pipeline. A variável também funciona: `TREINAR=0 docker compose up --build` sobe tudo e o pipeline só avisa que pulou o treino (ou ponha `TREINAR=0` no `.env`). O padrão continua sendo treinar (`TREINAR=1`). Com `TREINAR=0` nada em `data/` é trocado. Se ainda não houve nenhuma execução completa, os serviços sobem vazios. A DAG do Airflow e `python3 src/pipeline/run.py --passo X` não leem essa variável.
+São só comandos do Docker Compose, no macOS, no Linux e no Windows. No Windows há um passo antes, uma vez só (veja abaixo). O `no-training` não puxa o pipeline. A variável também funciona: `TREINAR=0 docker compose up --build` sobe tudo e o pipeline só avisa que pulou o treino (ou ponha `TREINAR=0` no `.env`). O padrão continua sendo treinar (`TREINAR=1`). Com `TREINAR=0` nada em `data/` é trocado. Se ainda não houve nenhuma execução completa, os serviços sobem vazios. A DAG do Airflow e `python3 src/pipeline/run.py --passo X` não leem essa variável.
+
+**Windows (PowerShell ou cmd).** O repositório é montado nos contêineres no mesmo caminho que tem na sua máquina, e um caminho `C:\...` não existe dentro de um contêiner Linux. Antes do primeiro `docker compose`, crie o arquivo `.env` na raiz do repositório com um caminho fixo:
+
+```powershell
+Add-Content .env "LOGBOOK_ML_CONTAINER_DIR=/work"
+```
+
+No Linux, no macOS e no WSL não defina essa variável. Um `mlruns/` criado com um caminho não serve com o outro, porque o MLflow grava o caminho dos artefatos no banco.
 
 **Trocar os dados.** Troque o que está em [`data/input/`](data/input/README.md) (uma pasta por lote, com `labelled.jsonl` e `base-questions.jsonl`) ou aponte outra pasta com `INPUT_DIR=data/meus-lotes docker compose up --build`, e rode o mesmo comando. Os atributos de embedding são calculados uma vez, quando o lote é criado, e ficam no `features.jsonl` do lote; o treino só os lê, então um lote que já os tem nunca chama o Ollama. Só itens sem eles precisam dele (veja abaixo). O pipeline para com uma mensagem se os rótulos misturarem silver e humanos.
 
@@ -97,7 +127,7 @@ Os contêineres rodam com o usuário 1000; se o seu id for outro, use `UID=$(id 
 
 **Do treino para o app.** O treino exporta o classificador como JSON (`data/validity-model.json`). No Logbook, `go run ./cmd/logbook-ml enem-model-pack` junta esse arquivo às questões do ENEM no modelo que o aluno baixa (`enem-model.json.gz`), e o app roda a inferência em Go. O Logbook testa que o Go dá o mesmo P(inválida) que o scikit-learn, com um arquivo gerado por `src/enem/paridade.py`.
 
-**Dados que vêm do Logbook.** Os passos que usam o código do app rodam no Logbook e escrevem aqui em `data/` (variável `LOGBOOK_ML_DATA`, por padrão `../Logbook-ML/data`): questões derivadas dos lotes antigos (`derive-*`; os novos saem de `src/geracao/`), planilhas e kappa da rotulagem (`label-*`), atributos (`classify-features` → `data/features.jsonl`) e as avaliações do app (`rag-eval`, `bench`). Este repositório só importa esses arquivos para o treino, o MLflow, o dashboard e o relatório. O guia de cada passo está em [`docs/README.md`](docs/README.md).
+**Dados que vêm do Logbook.** Os passos que usam o código do app rodam no Logbook e escrevem aqui em `data/` (variável `LOGBOOK_ML_DATA`, por padrão `../Logbook-ML/data`): questões derivadas dos lotes antigos (`derive-*`; os novos saem de `src/geracao/`), planilhas e kappa da rotulagem (`label-*`), atributos (`classify-features` → `data/features.jsonl`) e as avaliações do app (`rag-queries`, `rag-eval`, `bench`). Este repositório só importa esses arquivos para o treino, o MLflow, o dashboard e o relatório. O guia de cada passo está em [`docs/README.md`](docs/README.md).
 
 A estrutura segue a sugerida pela disciplina ([`docs/requisitos.md`](docs/requisitos.md)):
 
@@ -300,12 +330,18 @@ mlflow models serve -m "models:/logbook-enem-validade/Production" -p 5001 --env-
 
 **Notebooks.** [`notebooks/eda.ipynb`](notebooks/eda.ipynb) é a análise exploratória do dataset do ENEM (10 visualizações). [`notebooks/treino-enem.ipynb`](notebooks/treino-enem.ipynb) roda e explica `src/enem/treino.py`: baselines, quatro famílias com busca de hiperparâmetros, holdout em 2024, k-fold e leave-one-group-out agrupados, com e sem o modelo e exportação. Sem `data/features.jsonl` ele usa atributos aleatórios (só exemplo, sem valor de resultado). [`notebooks/registro-de-modelos.ipynb`](notebooks/registro-de-modelos.ipynb) segue as questões Q1 a Q8 da atividade. Enquanto não há treino real, ele roda em modo EXEMPLO, com um banco separado e dados fictícios. O CI (`.github/workflows/ci.yml`) executa o notebook e os testes Python.
 
-**Do Registry para a release.** O app baixa os modelos do Hugging Face, sempre fixado numa tag (`v1`, `v2`, ...). O que vira release é sempre a versão em Production:
+**Do Registry para a release (Hugging Face).** O app baixa os modelos diretamente de repositórios públicos do Hugging Face, sempre fixados em tag (`v1`, `v2`, ...) e checksum:
 
-```bash
-python3 src/mlflow/registry.py release enem
-```
+- **Promoção no MLflow:** o pipeline registra novas versões em `Staging` automaticamente (reutilizando a versão existente quando o SHA-256 não muda, ADR 0022). Promover para `Production` é sempre uma decisão humana (`python3 src/mlflow/registry.py promover enem <versao> Production`, exigindo rótulos humanos revisados — rótulos silver são bloqueados pela ADR 0015). Enquanto nenhuma versão estiver em `Production`, a API FastAPI usa automaticamente o `data/validity-model.json` do último treino como fallback.
+- **Publicação automática do modelo ENEM pelo GitHub Actions (recomendado para `v2+`):**
+  1. Em *Settings → Secrets and variables → Actions* deste repositório, configure:
+     - `HF_TOKEN`: token *Fine-grained* do Hugging Face com permissão **Write** em `julsales/logbook-enem-model`.
+     - `GH_PAT`: PAT *Fine-grained* do GitHub com permissão de leitura em `julsales/Logbook` (e *Contents: Write* + *Pull requests: Write* se quiser abrir o PR automático no app).
+  2. Em **Actions → Publish ENEM Model (Hugging Face) → Run workflow** (ou dando push numa tag `enem-v2`), informe a tag (`v2`), os juízes (`gemma4-e4b,qwen3-14b`) e, se quiser, marque `open_logbook_pr=true`. O workflow treina, empacota com `enem-model-pack`, sobe `enem-model.json.gz` com a tag no Hugging Face via `hf` e gera o novo `SHA-256`.
+- **Publicação manual na máquina (CLI `hf`, já autenticada via `hf auth login`):**
+  - **ENEM:** rode `python3 src/mlflow/registry.py release enem` (grava `data/releases/enem-<tag>/release.json` e imprime os comandos), empacote no `Logbook` com `go run ./cmd/logbook-ml enem-model-pack ...`, publique com `hf repos create julsales/logbook-enem-model --public --exist-ok`, `hf upload julsales/logbook-enem-model <arquivo> enem-model.json.gz` e `hf repos tag create julsales/logbook-enem-model <tag>`, e atualize `HFRevision` e o `SHA256` em `internal/ml/enemmodel/enemmodel.go` no `Logbook`.
+  - **Socrático (precisa de GPU local):** rode `./src/socratic/reproduzir.sh --publish --tag v2` (ou `src/socratic/export.sh --publish` + `hf repos tag create julsales/logbook-socratic-qwen3-1.7b <tag>`) e mantenha `socratic.Published = true` em `internal/ml/socratic/socratic.go` no `Logbook`.
 
-O comando pega o classificador da versão em Production e grava `data/releases/enem-<tag>/` com ele e o `release.json`, que é versionado no git. O arquivo junta a tag, a versão do Registry, a rodada do MLflow e o commit deste repositório. O comando também marca a versão no Registry com a tag. Ele **não envia nada**: só imprime os comandos, para você rodar com a sua conta: `enem-model-pack` no Logbook (monta o `enem-model.json.gz` e imprime o sha256), `hf upload` e `hf repos tag create`, e a linha a mudar em `internal/ml/enemmodel/enemmodel.go` no Logbook, onde ficam `HFRevision` e o sha256. Uma tag já preparada não é refeita. Para o socrático, o mesmo comando registra a versão e indica o `export.sh --publish`. O MLflow guarda o histórico e as versões. O dashboard continua mostrando as métricas offline contra a meta da proposta e as planilhas de rotulagem.
+Uma tag já preparada não é refeita. O MLflow guarda o histórico e as versões, e o dashboard continua mostrando as métricas offline contra a meta da proposta e as planilhas de rotulagem.
 
 Testes: `cd src/mlflow && python3 -m unittest`.

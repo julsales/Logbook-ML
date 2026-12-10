@@ -76,5 +76,26 @@ class SaudeTest(unittest.TestCase):
         self.assertTrue(detalhe)
 
 
+class MonitoramentoTest(unittest.TestCase):
+    DADOS = {"startedAt": "2026-12-08T10:00:00+00:00", "uptimeSeconds": 90, "requests": 13, "errors": 2, "routes": [
+        {"route": "/predict", "requests": 8, "errors": 2, "byStatus": {"200": 6, "422": 2},
+         "latencyMs": {"p50": 12.0, "p95": 40.0, "max": 55.0}},
+        {"route": "/best-of-n", "requests": 2, "errors": 0, "byStatus": {"200": 2},
+         "latencyMs": {"p50": 30.0, "p95": 90.0, "max": 90.0}},
+        {"route": "/predictions", "requests": 3, "errors": 0, "byStatus": {"200": 3},
+         "latencyMs": {"p50": 500.0, "p95": 900.0, "max": 900.0}}]}
+
+    def test_os_cartoes_contam_so_as_rotas_de_inferencia(self):
+        r = servicos.resumo_monitoramento(self.DADOS)
+        self.assertEqual((r["requisicoes"], r["erros"], r["taxaErro"]), (10, 2, 0.2))
+        self.assertEqual(r["p95"], 90.0)  # a pior das rotas de inferência, sem a listagem
+        self.assertEqual([x["Rota"] for x in r["rotas"]], ["/predict", "/best-of-n", "/predictions"])
+        self.assertEqual(r["rotas"][0]["Status"], "200: 6, 422: 2")
+
+    def test_api_recem_subida(self):
+        r = servicos.resumo_monitoramento({"uptimeSeconds": 1, "routes": []})
+        self.assertEqual((r["requisicoes"], r["erros"], r["taxaErro"], r["p95"], r["rotas"]), (0, 0, None, None, []))
+
+
 if __name__ == "__main__":
     unittest.main()

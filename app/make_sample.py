@@ -82,7 +82,19 @@ def main():
 
     # RF04: classificador
     def metrics(f1, p, r, auc, brier, n=144):
-        return {"n": n, "f1": f1, "precision": p, "recall": r, "prAuc": auc, "brier": brier}
+        # Matriz de confusão coerente com precisão e recall: a classe inválida é 52 em cada 144 questões.
+        pos = round(n * 52 / 144)
+        tp = round(r * pos)
+        barradas = round(tp / p) if p else 0
+        return {"n": n, "f1": f1, "precision": p, "recall": r, "prAuc": auc, "brier": brier,
+                "confusion": {"tp": tp, "fp": barradas - tp, "fn": pos - tp, "tn": n - pos - (barradas - tp)}}
+
+    def nota(c, treino, valida):
+        return {"params": f"C={c:g}", "cvF1Mean": valida, "cvF1Std": 0.04, "threshold": 0.41,
+                "trainF1Mean": treino, "trainRocAucMean": round(treino + 0.1, 2), "cvRocAucMean": round(valida + 0.03, 2)}
+
+    grade_c = [nota(0.01, 0.62, 0.60), nota(0.1, 0.69, 0.66), nota(1, 0.72, 0.68), nota(10, 0.78, 0.67)]
+    curva_pr = [(r / 20, round(0.36 + 0.64 * (1 - (r / 20) ** 1.8), 4)) for r in range(21)]
 
     dump("validity-report.json", {
         "devExamples": 600, "testExamples": 144, "folds": 5, "selected": "logistic", "synthetic": True,
@@ -94,14 +106,21 @@ def main():
              "test": metrics(0.50, 0.41, 0.64, 0.47, 0.22)},
             {"family": "logistic", "baseline": False, "params": "C=1", "threshold": 0.41, "cvF1Mean": 0.68,
              "cvF1Std": 0.04, "cv": metrics(0.68, 0.58, 0.83, 0.71, 0.17, 600),
-             "test": metrics(0.66, 0.55, 0.82, 0.69, 0.18), "beatsBaselines": True, "meetsRecall": True},
+             "test": metrics(0.66, 0.55, 0.82, 0.69, 0.18), "beatsBaselines": True, "meetsRecall": True,
+             "grid": grade_c},
             {"family": "knn", "baseline": False, "params": "k=15", "threshold": 0.38, "cvF1Mean": 0.63,
              "cvF1Std": 0.06, "cv": metrics(0.63, 0.52, 0.81, 0.64, 0.19, 600),
              "test": metrics(0.61, 0.50, 0.80, 0.62, 0.19), "beatsBaselines": True, "meetsRecall": True},
             {"family": "tree", "baseline": False, "params": "depth=4", "threshold": 0.35, "cvF1Mean": 0.60,
              "cvF1Std": 0.07, "cv": metrics(0.60, 0.49, 0.80, 0.58, 0.21, 600),
              "test": metrics(0.57, 0.46, 0.76, 0.55, 0.21), "beatsBaselines": True, "meetsRecall": False},
-        ]})
+        ],
+        "prCurve": {"family": "logistic", "params": "C=1", "n": 144, "prevalence": round(52 / 144, 4),
+                    "recall": [r for r, _ in curva_pr], "precision": [p for _, p in curva_pr]},
+        "validationCurves": {"family": "logistic", "params": "C=1", "curves": [{
+            "param": "C", "selected": 1.0, "values": [0.01, 0.1, 1.0, 10.0],
+            "trainF1": [g["trainF1Mean"] for g in grade_c], "valF1": [g["cvF1Mean"] for g in grade_c],
+            "trainRocAuc": [g["trainRocAucMean"] for g in grade_c], "valRocAuc": [g["cvRocAucMean"] for g in grade_c]}]}})
 
     # Modelo ENEM com e sem
     dump("enem-eval.json", {"split": "test", "classifier": "logistic C=1", "questions": 144, "invalid": 52,
@@ -148,8 +167,9 @@ def main():
     # RF08: RAG
     dump("rag-report.json", {
         "corpus_kind": "synthetic", "chat_model": "qwen3:1.7b", "embedding_model": "nomic-embed-text",
-        "enem": {"queries": 40, "hit_at_8": 0.85, "mrr": 0.58},
-        "general_chat": {"queries": 20, "hit_at_8": 0.80, "mrr": 0.47},
+        "relevance_basis": "derived-from-source",
+        "enem": {"queries": 40, "derived_relevance_queries": 40, "hit_at_8": 0.85, "mrr": 0.58},
+        "general_chat": {"queries": 20, "derived_relevance_queries": 20, "hit_at_8": 0.80, "mrr": 0.47},
         "human": {"answers": 20, "faithfulness_both_raters": 0.85, "citation_precision": 0.78,
                   "mean_relevance": 4.2}, "targets_met": False})
 
