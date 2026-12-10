@@ -186,7 +186,7 @@ def main(argv=None):
                 if f"{path.stem}.{flag}" in metrics:
                     tags["logbook.dados"] = "sintético" if (metrics[f"{path.stem}.{flag}"] == 1) == (flag == "synthetic") else "real"
             # Rótulos silver (veredito do verificador) só testam o pipeline: ficam marcados.
-            if data.get("labelSource"):
+            if isinstance(data, dict) and data.get("labelSource"):
                 tags["label_source"] = str(data["labelSource"])
             for k, v in params.items():
                 mlflow.log_param(k[:250], v[:6000])

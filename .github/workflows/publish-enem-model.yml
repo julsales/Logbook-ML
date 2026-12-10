@@ -58,29 +58,47 @@ jobs:
       - name: Resolver parâmetros da release
         id: cfg
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          IN_TAG: ${{ inputs.tag }}
+          IN_JUDGES: ${{ inputs.judges }}
+          IN_LOGBOOK_REF: ${{ inputs.logbook_ref }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+          IN_OPEN_PR: ${{ inputs.open_logbook_pr }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
             TAG="${GITHUB_REF_NAME#enem-}"
             JUDGES="gemma4-e4b,qwen3-14b"
             LOGBOOK_REF="main"
             DRY_RUN="false"
             OPEN_PR="false"
           else
-            TAG="${{ inputs.tag }}"
-            JUDGES="${{ inputs.judges }}"
-            LOGBOOK_REF="${{ inputs.logbook_ref }}"
-            DRY_RUN="${{ inputs.dry_run }}"
-            OPEN_PR="${{ inputs.open_logbook_pr }}"
+            TAG="$IN_TAG"
+            JUDGES="$IN_JUDGES"
+            LOGBOOK_REF="$IN_LOGBOOK_REF"
+            DRY_RUN="$IN_DRY_RUN"
+            OPEN_PR="$IN_OPEN_PR"
           fi
           if [[ ! "$TAG" =~ ^v[0-9]+([.-][0-9A-Za-z]+)*$ ]]; then
             echo "::error::Tag inválida '$TAG' (use algo como v1, v2, v2-rc1)."
             exit 1
           fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "judges=$JUDGES" >> "$GITHUB_OUTPUT"
-          echo "logbook_ref=$LOGBOOK_REF" >> "$GITHUB_OUTPUT"
-          echo "dry_run=$DRY_RUN" >> "$GITHUB_OUTPUT"
-          echo "open_pr=$OPEN_PR" >> "$GITHUB_OUTPUT"
+          if [[ ! "$JUDGES" =~ ^[A-Za-z0-9,._\ -]+$ ]]; then
+            echo "::error::Lista de juízes inválida."
+            exit 1
+          fi
+          if [[ ! "$LOGBOOK_REF" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::Referência do Logbook inválida."
+            exit 1
+          fi
+          {
+            echo "tag=$TAG"
+            echo "judges=$JUDGES"
+            echo "logbook_ref=$LOGBOOK_REF"
+            echo "dry_run=$DRY_RUN"
+            echo "open_pr=$OPEN_PR"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Checkout Logbook-ML
         uses: actions/checkout@v4
@@ -113,7 +131,7 @@ jobs:
       - name: Instalar dependências Python e hf CLI
         run: |
           python3 -m pip install --upgrade pip
-          pip install -r src/mlflow/requirements.txt "huggingface_hub>=1.0"
+          pip install -r src/mlflow/requirements.txt "huggingface_hub>=2.0"
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -161,7 +179,8 @@ jobs:
           ARGS=(-dir "$PWD/data/enem" -out "$PWD/_dist/enem-model.json.gz")
           FIRST=1
           for raw in "${JUIZES[@]}"; do
-            JUIZ="$(echo "$raw" | xargs)"
+            JUIZ="${raw#"${raw%%[![:space:]]*}"}"
+            JUIZ="${JUIZ%"${JUIZ##*[![:space:]]}"}"
             [ -z "$JUIZ" ] && continue
             if [ "$FIRST" -eq 1 ]; then
               ARGS+=(-classifier "$PWD/_dist/classifiers/$JUIZ.json")
@@ -170,6 +189,10 @@ jobs:
               ARGS+=(-judge-classifier "$PWD/_dist/classifiers/$JUIZ.json")
             fi
           done
+          if [ "$FIRST" -eq 1 ]; then
+            echo "::error::Nenhum juiz válido informado em 'judges'."
+            exit 1
+          fi
           (cd _logbook && go run ./cmd/logbook-ml enem-model-pack "${ARGS[@]}") | tee _dist/pack.log
           SHA="$(sha256sum _dist/enem-model.json.gz | awk '{print $1}')"
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
@@ -220,9 +243,10 @@ jobs:
             echo "::error::Secret HF_TOKEN não configurado em julsales/Logbook-ML."
             exit 1
           fi
+          mkdir -p _dist/hf_upload
+          cp _dist/README.md _dist/enem-model.json.gz _dist/hf_upload/
           hf repos create "$HF_REPO" --public --exist-ok
-          hf upload "$HF_REPO" _dist/README.md README.md --commit-message "docs: update model card for $TAG"
-          hf upload "$HF_REPO" _dist/enem-model.json.gz enem-model.json.gz --commit-message "release: publish ENEM model $TAG"
+          hf upload "$HF_REPO" _dist/hf_upload . --commit-message "release: publish ENEM model $TAG"
           hf repos tag create "$HF_REPO" "$TAG"
 
       - name: Abrir PR em julsales/Logbook com o novo SHA-256 (opcional)
@@ -246,9 +270,10 @@ jobs:
           tag, sha = sys.argv[1], sys.argv[2]
           p = Path("internal/ml/enemmodel/enemmodel.go")
           text = p.read_text(encoding="utf-8")
-          text = re.sub(r'HFRevision\s*=\s*"[^"]*"', f'HFRevision = "{tag}"', text, count=1)
-          text = re.sub(r'Published\s*=\s*HuggingFace\(HFRepo,\s*HFRevision,\s*"[^"]*"\)',
-                        f'Published = HuggingFace(HFRepo, HFRevision, "{sha}")', text, count=1)
+          text, n1 = re.subn(r'HFRevision\s*=\s*"[^"]*"', f'HFRevision = "{tag}"', text, count=1)
+          text, n2 = re.subn(r'Published\s*=\s*HuggingFace\(HFRepo,\s*HFRevision,\s*"[^"]*"\)',
+                             f'Published = HuggingFace(HFRepo, HFRevision, "{sha}")', text, count=1)
+          assert n1 == 1 and n2 == 1, f"unexpected enemmodel.go pattern matches: n1={n1}, n2={n2}"
           p.write_text(text, encoding="utf-8")
           PY
           git diff --stat

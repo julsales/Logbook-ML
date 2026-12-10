@@ -13,6 +13,8 @@ def matriz(c):
 
 def desenhar(relatorio, pasta):
     """Grava os PNGs que o relatório permite em `pasta` e devolve os caminhos."""
+    if not isinstance(relatorio, dict):
+        return []
     escolhido = next((r for r in relatorio.get("results") or []
                       if r.get("family") == relatorio.get("selected") and not r.get("baseline")), {})
     matrizes = [(titulo, (escolhido.get(chave) or {}).get("confusion"))

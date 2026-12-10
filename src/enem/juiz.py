@@ -175,7 +175,7 @@ def _decidir_cego(veredito, chave, copiou):
     corretas = []
     for letra in bruto_corretas:
         limpa = str(letra).strip().upper()
-        if limpa not in LETRAS:
+        if len(limpa) != 1 or limpa not in LETRAS:
             raise ValueError(f"letra inválida em corretas: {letra!r}")
         if limpa not in corretas:
             corretas.append(limpa)
@@ -202,8 +202,8 @@ def _decidir_cego(veredito, chave, copiou):
         "criterios": criterios, "concordaComComando": concorda, "mantemAArea": mantem_area,
         "copiaTexto": copia_final, "corretas": corretas, "qualidade": qualidade, "passes": passa,
         "motivo": "", "cego": True,
-        "confiancaUnica": float(veredito.get("confianca_unica", 0.5)),
-        "pInvalida": float(veredito.get("p_invalida", 0.5)),
+        "confiancaUnica": float(0.5 if veredito.get("confianca_unica") is None else veredito["confianca_unica"]),
+        "pInvalida": float(0.5 if veredito.get("p_invalida") is None else veredito["p_invalida"]),
     }
 
 

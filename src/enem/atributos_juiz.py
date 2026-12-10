@@ -65,6 +65,12 @@ def so_estudo(juizes):
     return len(juizes) > 1 or any(j not in JUIZES_LOCAIS for j in juizes)
 
 
+def suporta_raciocinio(juiz):
+    """True para famílias locais com modo de raciocínio (espelha `canReason` em Go)."""
+    ollama = JUIZES_LOCAIS.get(juiz, juiz).lower()
+    return ollama.startswith(("qwen3", "gemma4"))
+
+
 def nomes(juizes):
     """Um juiz: nomes sem o juiz (juiz_<campo>), para o app usar qualquer par; o juiz vai nos metadados do modelo.
     Painel (estudo): juiz_<juiz>_<campo>."""
@@ -92,10 +98,11 @@ def atributos(veredito, chave):
         return [0.0] * (len(CAMPOS) - 1) + [1.0]
     criterios = veredito.get("criterios") or {}
     corretas = veredito.get("corretas") or []
+    chave_norm = (chave or "").strip().upper()
     return [*(float(bool(criterios.get(c))) for c in CRITERIOS),
             float(bool(veredito.get("concordaComComando"))), float(bool(veredito.get("mantemAArea"))),
             float(bool(veredito.get("copiaTexto"))), (veredito.get("qualidade") or 0) / 3,
-            len(corretas) / 5, float(chave in corretas), 0.0]
+            len(corretas) / 5, float(chave_norm in corretas), 0.0]
 
 
 def versao_do_prompt(cego=False):

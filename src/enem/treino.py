@@ -238,17 +238,22 @@ def prior_por_grupo(dev, y_dev, teste, y_teste, folds, chaves=("area", "lote")):
             "testRocAuc": auc(y_teste, np.array([p(e) for e in teste]))}
 
 
-def limiar_por_aceite(proba, aceite=ACEITE_ALVO):
+def limiar_por_aceite(proba, aceite=None):
     """Limiar que aceita (P(inválida) < limiar) a fração `aceite` das questões."""
+    alvo = ACEITE_ALVO if aceite is None else aceite
     proba = np.asarray(proba, dtype=float)
     if len(proba) == 0:
         return 0.5
     # Com empates (kNN e árvores dão poucas probabilidades distintas), o quantil sozinho pode aceitar bem menos que o
-    # alvo: entre ele e o próximo valor acima, fica o limiar cuja taxa de aceite chega mais perto do alvo.
-    q = float(np.quantile(proba, min(max(aceite, 0.0), 1.0)))
+    # alvo: entre ele, o ponto médio e o próximo valor acima (sempre <= 1.0), fica o limiar mais perto do alvo.
+    q = float(np.quantile(proba, min(max(alvo, 0.0), 1.0)))
     acima = proba[proba > q]
-    candidatos = [q] + ([float(acima.min())] if len(acima) else [float(np.nextafter(q, np.inf))])
-    return min(candidatos, key=lambda t: abs(float(np.mean(proba < t)) - aceite))
+    if len(acima):
+        prox = float(acima.min())
+        candidatos = [q, (q + prox) / 2.0, prox]
+    else:
+        candidatos = [q, min(1.0, float(np.nextafter(q, np.inf)))]
+    return min(candidatos, key=lambda t: abs(float(np.mean(proba < t)) - alvo))
 
 
 def escolher_limiar(y, proba, recall_minimo=RECALL_ALVO, regra=None):

@@ -156,6 +156,10 @@ class Store:
                  predictor.label_source))
             return cur.lastrowid, agora
 
+    def count(self):
+        with self.lock, self._conn() as c:
+            return int(c.execute("SELECT COUNT(*) FROM predictions").fetchone()[0])
+
     def list(self, limit=50, offset=0):
         with self.lock, self._conn() as c:
             linhas = c.execute("SELECT id, created_at, item_id, features, p_invalid, invalid, model_source,"

@@ -343,8 +343,19 @@ def passo_atributos(ctx):
                                          f"rode python3 src/enem/juiz.py rotular e grave o judgements.jsonl ali")
                 vereditos.update(atributos_juiz.ler(arquivo))
             # O app precisa chamar o juiz do mesmo jeito que os vereditos de treino saíram (com ou sem raciocínio, cego ou não).
-            raciocinio[juiz] = all(v.get("pensar", True) for v in vereditos.values())
-            cego[juiz] = bool(vereditos) and all(v.get("cego", False) for v in vereditos.values())
+            if not vereditos:
+                raise ErroDePipeline(f"ATRIBUTOS_JUIZ pede o juiz {juiz}, mas não há nenhum veredito válido")
+            if atributos_juiz.suporta_raciocinio(juiz):
+                modos_pensar = {bool(v.get("pensar", True)) for v in vereditos.values()}
+                if len(modos_pensar) > 1:
+                    raise ErroDePipeline(f"os vereditos do juiz {juiz} misturam pensar=True e pensar=False")
+                raciocinio[juiz] = next(iter(modos_pensar))
+            else:
+                raciocinio[juiz] = False
+            modos_cego = {bool(v.get("cego", False)) for v in vereditos.values()}
+            if len(modos_cego) > 1:
+                raise ErroDePipeline(f"os vereditos do juiz {juiz} misturam modo cego e não cego")
+            cego[juiz] = next(iter(modos_cego))
             for linha in saida:
                 linha["features"] = list(linha["features"]) + atributos_juiz.atributos(
                     vereditos.get(linha["itemId"]), chaves.get(linha["itemId"]))
@@ -494,21 +505,6 @@ def regra_de_staging(client, run_id):
     return registry.rule("enem", "Staging", registry.run_metrics(client, "enem", run_id))
 
 
-def regra_de_production(client, run_id):
-    """(passa, motivo) da regra de Production do ENEM (só rótulos humanos; ADR 0015)."""
-    import registry
-
-    tags = client.get_run(run_id).data.tags
-    if registry.silver_bloqueia(tags, "Production"):
-        return False, "rótulos silver não entram em Production (ADR 0015)"
-    return registry.rule("enem", "Production", registry.run_metrics(client, "enem", run_id))
-
-
-def tem_production(client, nome):
-    """True se já existe alguma versão em Production no Model Registry."""
-    return any(v.current_stage == "Production" for v in client.search_model_versions(f"name='{nome}'"))
-
-
 def versao_com_o_modelo(client, nome, sha):
     """A versão do Registry que já guarda este mesmo validity-model.json, ou None."""
     for v in client.search_model_versions(f"name='{nome}'"):
@@ -549,26 +545,12 @@ def passo_registro(ctx):
         ok, motivo = regra_de_staging(client, run_id)
     estagio = "None"
     if ok:
-        if not tem_production(client, ENEM_MODEL):
-            ok_prod, motivo_prod = regra_de_production(client, run_id)
-            if ok_prod:
-                client.transition_model_version_stage(ENEM_MODEL, versao.version, "Production")
-                client.set_model_version_tag(ENEM_MODEL, versao.version, "regra_de_promocao", motivo_prod)
-                estagio, motivo = "Production", motivo_prod
-            else:
-                client.transition_model_version_stage(ENEM_MODEL, versao.version, "Staging")
-                client.set_model_version_tag(ENEM_MODEL, versao.version, "regra_de_promocao", motivo)
-                estagio = "Staging"
-        else:
-            client.transition_model_version_stage(ENEM_MODEL, versao.version, "Staging")
-            client.set_model_version_tag(ENEM_MODEL, versao.version, "regra_de_promocao", motivo)
-            estagio = "Staging"
+        client.transition_model_version_stage(ENEM_MODEL, versao.version, "Staging")
+        client.set_model_version_tag(ENEM_MODEL, versao.version, "regra_de_promocao", motivo)
+        estagio = "Staging"
     print(f"  {ENEM_MODEL} versão {versao.version}: {estagio if ok else 'sem estágio (' + motivo + ')'}")
-    if estagio == "Production":
-        print("  nenhuma versão estava em Production: primeira versão válida promovida automaticamente")
-    else:
-        print("  Production é decisão de uma pessoa: python3 src/mlflow/registry.py promover enem "
-              f"{versao.version} Production")
+    print("  Production é decisão de uma pessoa: python3 src/mlflow/registry.py promover enem "
+          f"{versao.version} Production")
     ctx["estado"]["registro"] = {"versao": versao.version, "estagio": estagio, "regra": motivo, "reutilizada": False}
     return ctx["estado"]["registro"]
 

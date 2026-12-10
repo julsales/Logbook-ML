@@ -40,7 +40,7 @@ data/input/ -> atributos -> treino e busca -> avaliação -> MLflow -> Registry 
 | `treino` | baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out e teste 2024; grava `validity-report.json`, `validity-model.json` e `enem-eval.json` |
 | `filtro` | avaliação com e sem o modelo e Best-of-N, em `filtro-eval.json` |
 | `mlflow` | rodadas nos experimentos `baseline`, `comparacao`, `hiperparametros` e do modelo |
-| `registro` | registra a versão no Model Registry; na 1ª execução válida com rótulos humanos promove automaticamente para `Production` (para a API já subir servindo), e nas seguintes vai para `Staging` (trocar `Production` continua sendo decisão humana); o mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela (ADR 0022) |
+| `registro` | registra a versão no Model Registry e tenta Staging (Production é decisão de uma pessoa; ADR 0022); o mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela |
 | `publicar` | só se todos os passos deram certo: troca os resultados de `data/` pelos desta execução |
 | `inferencia` | recarrega o modelo na API e manda os itens de teste para ela (só com `LOGBOOK_API_URL`, que o Compose define). A API serve a versão em Production: se ela lê outros atributos que os desta execução, o passo é pulado, não falha, até a promoção (ADR 0022) |
 
@@ -234,7 +234,7 @@ mlflow models serve -m "models:/logbook-enem-validade/Production" -p 5001 --env-
 
 **Do Registry para a release (Hugging Face).** O app baixa os modelos diretamente de repositórios públicos do Hugging Face, sempre fixados em tag (`v1`, `v2`, ...) e checksum:
 
-- **Promoção no MLflow:** na 1ª execução válida com rótulos humanos (quando ainda não existe ninguém em `Production`), o pipeline promove automaticamente para `Production` para que a API (`/predict`) e o dashboard já funcionem no primeiro `docker compose up --build`. Nas execuções seguintes, modelos novos entram em `Staging` para revisão; para trocar a versão em produção, rode `python3 src/mlflow/registry.py promover enem <versao> Production`.
+- **Promoção no MLflow:** o pipeline registra novas versões em `Staging` automaticamente (reutilizando a versão existente quando o SHA-256 não muda, ADR 0022). Promover para `Production` é sempre uma decisão humana (`python3 src/mlflow/registry.py promover enem <versao> Production`, exigindo rótulos humanos revisados — rótulos silver são bloqueados pela ADR 0015). Enquanto nenhuma versão estiver em `Production`, a API FastAPI usa automaticamente o `data/validity-model.json` do último treino como fallback.
 - **Publicação automática do modelo ENEM pelo GitHub Actions (recomendado para `v2+`):**
   1. Em *Settings → Secrets and variables → Actions* deste repositório, configure:
      - `HF_TOKEN`: token *Fine-grained* do Hugging Face com permissão **Write** em `julsales/logbook-enem-model`.

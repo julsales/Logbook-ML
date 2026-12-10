@@ -438,9 +438,9 @@ GLOSSARIO: dict[str, dict[str, str]] = {
         "o_que_e": "Conta os acertos e os erros do modelo escolhido, no limiar dele: das questões inválidas, quantas "
                    "ele barrou (verdadeiros positivos) e quantas deixou passar (falsos negativos); das válidas, "
                    "quantas liberou (verdadeiros negativos) e quantas barrou à toa (falsos positivos).",
-        "como_ler": "A linha de cima é o que de fato é inválido: quanto mais forte o quadrado de barradas, maior o "
-                    "recall. Quadrados de erro grandes mostram onde o modelo falha: falso negativo é questão ruim "
-                    "chegando ao aluno; falso positivo é questão boa descartada.",
+        "como_ler": "A linha de cima é o que é válido (liberadas = verdadeiros negativos; barradas = falsos "
+                    "positivos) e a linha de baixo é o que é inválido (barradas = verdadeiros positivos, onde "
+                    "quanto mais forte, maior o recall; liberadas = falsos negativos, questão ruim chegando ao aluno).",
     },
     "curva_pr": {
         "titulo": "Curva precisão × recall",

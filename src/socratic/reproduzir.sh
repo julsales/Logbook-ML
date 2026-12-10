@@ -44,6 +44,16 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+if [ -n "$TAG" ] && [ "$PUBLISH" -ne 1 ]; then
+  echo "erro: --tag exige --publish (ex.: ./src/socratic/reproduzir.sh --publish --tag $TAG)" >&2
+  exit 2
+fi
+
+if [ "$PUBLISH" -eq 1 ]; then
+  command -v hf >/dev/null 2>&1 || { echo "erro: --publish exige o CLI 'hf' instalado (pip install 'huggingface_hub>=2.0')." >&2; exit 1; }
+  hf auth whoami >/dev/null 2>&1 || { echo "erro: autentique no Hugging Face antes com 'hf auth login'." >&2; exit 1; }
+fi
+
 cat <<'WARN'
 ========================================================================
   AVISO: TREINAMENTO PESADO (Modelo Socrático Qwen3-1.7B QLoRA)
@@ -81,7 +91,9 @@ if [ "$YES" -ne 1 ]; then
 fi
 
 echo "==> [1/3] Conferindo dados de treino"
-if [ -f "src/socratic/gerar_dialogos.py" ]; then
+if [ "$USE_DOCKER" -eq 1 ] && [ ! -f "src/socratic/gerar_dialogos.py" ]; then
+  echo "  Modo --docker: preparação e plausibilidade rodarão dentro do contêiner treino-socratico."
+elif [ -f "src/socratic/gerar_dialogos.py" ]; then
   FALTANDO=()
   for PASTA in data/data/socratic-pt data/data/socratic-pt-busca data/data/socratic-en data/data/socratic-en-busca; do
     [ -f "$PASTA/train.jsonl" ] || FALTANDO+=("$PASTA")
@@ -96,27 +108,34 @@ if [ -f "src/socratic/gerar_dialogos.py" ]; then
       echo "  Traduzindo questões do ENEM para inglês (src/socratic/traduzir_enem.py)..."
       python3 src/socratic/traduzir_enem.py
     fi
-    echo "  Gerando diálogos bilíngues (notas e busca)..."
-    python3 src/socratic/gerar_dialogos.py --n 800
-    python3 src/socratic/gerar_dialogos.py --n 800 --busca
-    python3 src/socratic/gerar_dialogos.py --n 800 --idioma en
-    python3 src/socratic/gerar_dialogos.py --n 800 --idioma en --busca
+    echo "  Gerando diálogos bilíngues (notas e busca; 600 conversas-alvo por pasta)..."
+    python3 src/socratic/gerar_dialogos.py --n 600
+    python3 src/socratic/gerar_dialogos.py --n 600 --busca
+    python3 src/socratic/gerar_dialogos.py --n 600 --idioma en
+    python3 src/socratic/gerar_dialogos.py --n 600 --idioma en --busca
   else
     echo "  Todas as 4 pastas bilíngues já existem em data/data/socratic-*."
   fi
 else
   python3 src/socratic/prepare.py
-  python3 src/socratic/plausibility.py || true
+  python3 src/socratic/plausibility.py
 fi
 
 echo "==> [2/3] Treinando adaptador QLoRA (semente fixa 20261110)"
 if [ "$USE_DOCKER" -eq 1 ]; then
-  docker compose --profile gpu run --rm treino-socratico
+  if [ -f "src/socratic/gerar_dialogos.py" ]; then
+    docker compose --profile gpu run --rm treino-socratico \
+      python3 src/socratic/train.py \
+      --epochs 1 --lr 1e-4 --batch 4 --grad-accum 2 --max-len 2560 \
+      --lora-r 16 --lora-alpha 32 --lora-dropout 0.05 --eval-steps 100 --seed 20261110
+  else
+    docker compose --profile gpu run --rm treino-socratico
+  fi
 else
   if [ -f "src/socratic/gerar_dialogos.py" ]; then
     python3 src/socratic/train.py \
       --epochs 1 --lr 1e-4 --batch 4 --grad-accum 2 --max-len 2560 \
-      --lora-r 16 --lora-alpha 32 --lora-dropout 0.05 --seed 20261110
+      --lora-r 16 --lora-alpha 32 --lora-dropout 0.05 --eval-steps 100 --seed 20261110
   else
     python3 src/socratic/train.py --seed 20261110
   fi

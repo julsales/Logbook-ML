@@ -78,7 +78,7 @@ def create_app(predictor=None, store=None):
         return {"status": "ok", "modelLoaded": p is not None,
                 "modelSource": p.source if p else None, "modelVersion": p.version if p else None,
                 "featureNames": p.feature_names if p else None,
-                "predictions": len(get_store().list(limit=1_000_000))}
+                "predictions": get_store().count()}
 
     @app.post("/reload")
     def reload():
