@@ -123,7 +123,7 @@ class PipelineTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.dados = Path(self.tmp.name) / "data"
         self.entrada = self.dados / "input"
-        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR", "ATRIBUTOS_ERROS", "ATRIBUTOS_RESOLVEDOR")}
+        self.anterior = {k: os.environ.get(k) for k in ("DATA_DIR", "INPUT_DIR", "ATRIBUTOS_ERROS", "ATRIBUTOS_RESOLVEDOR", "ATRIBUTOS_JUIZ", "ATRIBUTOS_BASE")}
         os.environ["DATA_DIR"], os.environ["INPUT_DIR"] = str(self.dados), str(self.entrada)
         self.addCleanup(self.restaurar)
 
@@ -201,6 +201,47 @@ class PipelineTest(unittest.TestCase):
         linhas = {l["itemId"]: l["features"][42:] for l in ler(self.trab("t2") / "features.jsonl")}
         self.assertEqual(linhas[primeiro["itemId"]], [1.0, 1.0, 0.2, 0.0, 0.0])
         self.assertEqual(linhas[rotulos[1]["itemId"]][-1], 1.0)  # sem resposta guardada
+
+    def test_juizes_leem_os_vereditos_guardados_no_lote(self):
+        rotulos = copiar_lote(self.entrada / "a", sem_cache=False)
+        import atributos_juiz
+        os.environ["ATRIBUTOS_JUIZ"] = "qwen3-14b,llama-3.1-8b"
+        with self.assertRaisesRegex(run.ErroDePipeline, "qwen3-14b"):
+            run.executar(["dados", "atributos"], "t1", embutir=FalsoOllama())
+        primeiro = rotulos[0]
+        for juiz, qualidade in (("qwen3-14b", 3), ("llama-3.1-8b", 1)):
+            gravar(self.entrada / "a" / atributos_juiz.PASTA / f"{juiz}.jsonl",
+                   [{"itemId": primeiro["itemId"], "criterios": {c: True for c in atributos_juiz.CRITERIOS},
+                     "concordaComComando": True, "mantemAArea": True, "copiaTexto": False, "qualidade": qualidade,
+                     "corretas": [primeiro["derivedKey"]]}])
+        estado = run.executar(["dados", "atributos"], "t2", embutir=FalsoOllama())
+        nomes = (self.trab("t2") / "feature-names.txt").read_text(encoding="utf-8").split()
+        base_n = len(atributos_juiz.ATRIBUTOS_BASE_ENXUTOS)
+        self.assertEqual(nomes[:base_n], [n for n in nomes[:base_n] if n in atributos_juiz.ATRIBUTOS_BASE_ENXUTOS])
+        self.assertEqual(nomes[base_n:], atributos_juiz.nomes(["qwen3-14b", "llama-3.1-8b"]))
+        self.assertEqual(nomes[base_n], "juiz_qwen3_14b_consistente_gabarito")
+        linhas = {l["itemId"]: l["features"][base_n:] for l in ler(self.trab("t2") / "features.jsonl")}
+        n = len(atributos_juiz.CAMPOS)
+        self.assertEqual(linhas[primeiro["itemId"]][:n], [1.0] * 6 + [0.0, 1.0, 0.2, 1.0, 0.0])
+        self.assertAlmostEqual(linhas[primeiro["itemId"]][n + 7], 1 / 3)
+        self.assertEqual(linhas[rotulos[1]["itemId"]][n - 1], 1.0)  # sem veredito guardado
+        self.assertEqual(estado["atributos"]["juizes"], ["qwen3-14b", "llama-3.1-8b"])
+        # Com ATRIBUTOS_BASE=todos, mantém todos os 42 atributos de texto + embedding antes do juiz.
+        os.environ["ATRIBUTOS_BASE"] = "todos"
+        run.executar(["dados", "atributos"], "t3", embutir=FalsoOllama())
+        nomes_todos = (self.trab("t3") / "feature-names.txt").read_text(encoding="utf-8").split()
+        self.assertEqual(nomes_todos[42:], atributos_juiz.nomes(["qwen3-14b", "llama-3.1-8b"]))
+
+    def test_juiz_de_api_e_so_de_estudo(self):
+        import atributos_juiz
+        self.assertFalse(atributos_juiz.so_estudo(["llama-3.1-8b"]))
+        self.assertTrue(atributos_juiz.so_estudo(list(atributos_juiz.PAINEL)))  # o app chama um juiz só
+        self.assertTrue(atributos_juiz.so_estudo(["hy4-flash"]))
+        self.assertEqual(atributos_juiz.nomes(["llama-3.1-8b"])[0], "juiz_consistente_gabarito")
+        os.environ["ATRIBUTOS_JUIZ"] = "painel"
+        self.assertEqual(atributos_juiz.juizes_pedidos(), list(atributos_juiz.PAINEL))
+        os.environ["ATRIBUTOS_JUIZ"] = ""
+        self.assertEqual(atributos_juiz.juizes_pedidos(), [])
 
     def test_rodar_de_novo_nao_chama_o_ollama(self):
         copiar_lote(self.entrada / "a")

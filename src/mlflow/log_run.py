@@ -20,6 +20,7 @@ O banco é mlruns/mlflow.db (common.py); veja com src/mlflow/ui.sh.
 
 import argparse
 import json
+import tempfile
 import re
 import subprocess
 import sys
@@ -100,6 +101,9 @@ def summary_metrics(kind, base):
             out["cv_f1"] = float(selected.get("cvF1Mean", 0))
             out["supera_baselines"] = float(bool(selected.get("beatsBaselines")))
             out["atinge_recall"] = float(bool(selected.get("meetsRecall")))
+            if isinstance(selected.get("test", {}).get("rejectionRate"), (int, float)):
+                out["teste_aceite"] = 1.0 - float(selected["test"]["rejectionRate"])
+            out["limiar_por_aceite"] = float(report.get("thresholdRule") == "aceite")
     if kind in ("enem-train", "enem-eval"):
         ev = _read(base / "enem-eval.json") or {}
         for side, name in (("withModel", "com_modelo"), ("withoutModel", "sem_modelo")):
@@ -163,6 +167,7 @@ def main(argv=None):
     args = p.parse_args(argv)
 
     from common import setup  # só aqui, para os testes não dependerem do MLflow
+    from graficos import desenhar
 
     experiment, files = KINDS[args.kind]
     base = Path(args.dir)
@@ -181,12 +186,15 @@ def main(argv=None):
                 if f"{path.stem}.{flag}" in metrics:
                     tags["logbook.dados"] = "sintético" if (metrics[f"{path.stem}.{flag}"] == 1) == (flag == "synthetic") else "real"
             # Rótulos silver (veredito do verificador) só testam o pipeline: ficam marcados.
-            if data.get("labelSource"):
+            if isinstance(data, dict) and data.get("labelSource"):
                 tags["label_source"] = str(data["labelSource"])
             for k, v in params.items():
                 mlflow.log_param(k[:250], v[:6000])
             mlflow.log_metrics({k[:250]: v for k, v in metrics.items()})
             mlflow.log_artifact(str(path), "relatorios")
+            with tempfile.TemporaryDirectory() as tmp:
+                for imagem in desenhar(data, tmp):
+                    mlflow.log_artifact(str(imagem), "graficos")
         for extra in args.artifact:
             e = Path(extra)
             (mlflow.log_artifacts if e.is_dir() else mlflow.log_artifact)(str(e), e.name if e.is_dir() else "anexos")

@@ -40,7 +40,7 @@ data/input/ -> atributos -> treino e busca -> avaliação -> MLflow -> Registry 
 | `treino` | baselines e 6 famílias, grade, k-fold agrupado, leave-one-group-out e teste 2024; grava `validity-report.json`, `validity-model.json` e `enem-eval.json` |
 | `filtro` | avaliação com e sem o modelo e Best-of-N, em `filtro-eval.json` |
 | `mlflow` | rodadas nos experimentos `baseline`, `comparacao`, `hiperparametros` e do modelo |
-| `registro` | registra a versão no Model Registry e tenta Staging (Production é decisão de uma pessoa); o mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela (ADR 0022) |
+| `registro` | registra a versão no Model Registry e tenta Staging (Production é decisão de uma pessoa; ADR 0022); o mesmo modelo (mesmo SHA-256) reusa a versão que já existe, com o estágio dela |
 | `publicar` | só se todos os passos deram certo: troca os resultados de `data/` pelos desta execução |
 | `inferencia` | recarrega o modelo na API e manda os itens de teste para ela (só com `LOGBOOK_API_URL`, que o Compose define). A API serve a versão em Production: se ela lê outros atributos que os desta execução, o passo é pulado, não falha, até a promoção (ADR 0022) |
 
@@ -65,8 +65,12 @@ Só o pipeline, sem subir os serviços, e os testes:
 ```bash
 docker compose run --rm pipeline    # o mesmo que python3 src/pipeline/run.py
 docker compose run --rm testes      # testes Python e os notebooks
-docker compose --profile gpu run --rm treino-socratico   # modelo socrático (GPU NVIDIA + NVIDIA Container Toolkit)
+./src/socratic/reproduzir.sh        # reproduz o modelo socrático do zero (QLoRA -> GGUF Q4_K_M -> Ollama)
+./src/socratic/reproduzir.sh --docker  # mesma reprodução usando o contêiner GPU (NVIDIA Container Toolkit)
 ```
+
+> [!WARNING]
+> **Treinamento pesado (modelo socrático):** `./src/socratic/reproduzir.sh` exige **GPU NVIDIA** (≥ 6 GB de VRAM; ~3,9 GB de pico em QLoRA 4-bit), leva **~1h45 numa RTX 5060 Ti** e usa **~10–12 GB de disco** (o script avisa e pede confirmação antes de começar; use `--yes` para pular a confirmação ou `--publish` para enviar ao Hugging Face com `hf`). Se você só quer usar o modelo pronto, não precisa treinar: `ollama pull hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M`.
 
 **Sem Ollama por padrão.** `docker compose up --build` não sobe nem baixa o Ollama nem o `nomic-embed-text`: os dois lotes de `data/input/` já trazem os atributos de embedding, e uma máquina fraca treina sem calcular embedding nenhum. O Ollama só é preciso para um lote novo cujos itens ainda não têm `features.jsonl`. Se for o caso, o pipeline para cedo e diz quantos itens faltam; suba o Ollama uma vez (a imagem e o modelo, cerca de 270 MB, ficam em `data/model/ollama`) e rode de novo:
 
@@ -228,12 +232,18 @@ mlflow models serve -m "models:/logbook-enem-validade/Production" -p 5001 --env-
 
 **Notebooks.** [`notebooks/eda.ipynb`](notebooks/eda.ipynb) é a análise exploratória do dataset do ENEM (10 visualizações). [`notebooks/treino-enem.ipynb`](notebooks/treino-enem.ipynb) roda e explica `src/enem/treino.py`: baselines, quatro famílias com busca de hiperparâmetros, holdout em 2024, k-fold e leave-one-group-out agrupados, com e sem o modelo e exportação. Sem `data/features.jsonl` ele usa atributos aleatórios (só exemplo, sem valor de resultado). [`notebooks/registro-de-modelos.ipynb`](notebooks/registro-de-modelos.ipynb) segue as questões Q1 a Q8 da atividade. Enquanto não há treino real, ele roda em modo EXEMPLO, com um banco separado e dados fictícios. O CI (`.github/workflows/ci.yml`) executa o notebook e os testes Python.
 
-**Do Registry para a release.** O app baixa os modelos do Hugging Face, sempre fixado numa tag (`v1`, `v2`, ...). O que vira release é sempre a versão em Production:
+**Do Registry para a release (Hugging Face).** O app baixa os modelos diretamente de repositórios públicos do Hugging Face, sempre fixados em tag (`v1`, `v2`, ...) e checksum:
 
-```bash
-python3 src/mlflow/registry.py release enem
-```
+- **Promoção no MLflow:** o pipeline registra novas versões em `Staging` automaticamente (reutilizando a versão existente quando o SHA-256 não muda, ADR 0022). Promover para `Production` é sempre uma decisão humana (`python3 src/mlflow/registry.py promover enem <versao> Production`, exigindo rótulos humanos revisados — rótulos silver são bloqueados pela ADR 0015). Enquanto nenhuma versão estiver em `Production`, a API FastAPI usa automaticamente o `data/validity-model.json` do último treino como fallback.
+- **Publicação automática do modelo ENEM pelo GitHub Actions (recomendado para `v2+`):**
+  1. Em *Settings → Secrets and variables → Actions* deste repositório, configure:
+     - `HF_TOKEN`: token *Fine-grained* do Hugging Face com permissão **Write** em `julsales/logbook-enem-model`.
+     - `GH_PAT`: PAT *Fine-grained* do GitHub com permissão de leitura em `julsales/Logbook` (e *Contents: Write* + *Pull requests: Write* se quiser abrir o PR automático no app).
+  2. Em **Actions → Publish ENEM Model (Hugging Face) → Run workflow** (ou dando push numa tag `enem-v2`), informe a tag (`v2`), os juízes (`gemma4-e4b,qwen3-14b`) e, se quiser, marque `open_logbook_pr=true`. O workflow treina, empacota com `enem-model-pack`, sobe `enem-model.json.gz` com a tag no Hugging Face via `hf` e gera o novo `SHA-256`.
+- **Publicação manual na máquina (CLI `hf`, já autenticada via `hf auth login`):**
+  - **ENEM:** rode `python3 src/mlflow/registry.py release enem` (grava `data/releases/enem-<tag>/release.json` e imprime os comandos), empacote no `Logbook` com `go run ./cmd/logbook-ml enem-model-pack ...`, publique com `hf repos create julsales/logbook-enem-model --public --exist-ok`, `hf upload julsales/logbook-enem-model <arquivo> enem-model.json.gz` e `hf repos tag create julsales/logbook-enem-model <tag>`, e atualize `HFRevision` e o `SHA256` em `internal/ml/enemmodel/enemmodel.go` no `Logbook`.
+  - **Socrático (precisa de GPU local):** rode `./src/socratic/reproduzir.sh --publish --tag v2` (ou `src/socratic/export.sh --publish` + `hf repos tag create julsales/logbook-socratic-qwen3-1.7b <tag>`) e mantenha `socratic.Published = true` em `internal/ml/socratic/socratic.go` no `Logbook`.
 
-O comando pega o classificador da versão em Production e grava `data/releases/enem-<tag>/` com ele e o `release.json`, que é versionado no git. O arquivo junta a tag, a versão do Registry, a rodada do MLflow e o commit deste repositório. O comando também marca a versão no Registry com a tag. Ele **não envia nada**: só imprime os comandos, para você rodar com a sua conta: `enem-model-pack` no Logbook (monta o `enem-model.json.gz` e imprime o sha256), `huggingface-cli upload` e `huggingface-cli tag`, e a linha a mudar em `internal/ml/enemmodel/enemmodel.go` no Logbook, onde ficam `HFRevision` e o sha256. Uma tag já preparada não é refeita. Para o socrático, o mesmo comando registra a versão e indica o `export.sh --publish`. O MLflow guarda o histórico e as versões. O dashboard continua mostrando as métricas offline contra a meta da proposta e as planilhas de rotulagem.
+Uma tag já preparada não é refeita. O MLflow guarda o histórico e as versões, e o dashboard continua mostrando as métricas offline contra a meta da proposta e as planilhas de rotulagem.
 
 Testes: `cd src/mlflow && python3 -m unittest`.

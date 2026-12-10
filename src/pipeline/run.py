@@ -261,6 +261,13 @@ def com_resolvedor():
     return os.environ.get("ATRIBUTOS_RESOLVEDOR", "").strip().lower() in ("1", "sim", "true", "yes")
 
 
+def juizes():
+    """ATRIBUTOS_JUIZ=<juiz>[,<juiz>...] (ou 1/painel) acrescenta os vereditos guardados de juízes LLM
+    (src/enem/atributos_juiz.py, juizes/<juiz>.jsonl de cada lote). ADR 0029."""
+    import atributos_juiz
+    return atributos_juiz.juizes_pedidos()
+
+
 def passo_atributos(ctx):
     import atributos_lexicais as lexicais
     import embeddings
@@ -317,10 +324,48 @@ def passo_atributos(ctx):
             linha["features"] = list(linha["features"]) + resolvedor.atributos(respostas.get(linha["itemId"]),
                                                                               chaves.get(linha["itemId"]))
         nomes += list(resolvedor.NOMES_RESOLVEDOR)
+    pedidos = juizes()
+    if pedidos:
+        import atributos_juiz
+        if atributos_juiz.base_enxuta() and not com_flags_de_erro() and not com_resolvedor():
+            manter = [i for i, n in enumerate(nomes) if n in atributos_juiz.ATRIBUTOS_BASE_ENXUTOS]
+            nomes = [nomes[i] for i in manter]
+            for linha in saida:
+                linha["features"] = [linha["features"][i] for i in manter]
+        chaves = {r["itemId"]: r.get("derivedKey") for _, rotulos, _, _, _, _ in lotes for r in rotulos}
+        raciocinio, cego = {}, {}
+        for juiz in pedidos:
+            vereditos = {}
+            for lote, _, _, _, _, _ in lotes:
+                arquivo = lote.pasta / atributos_juiz.PASTA / f"{juiz}.jsonl"
+                if not arquivo.is_file():
+                    raise ErroDePipeline(f"ATRIBUTOS_JUIZ pede o juiz {juiz}, mas o lote {lote.nome} não tem {arquivo}: "
+                                         f"rode python3 src/enem/juiz.py rotular e grave o judgements.jsonl ali")
+                vereditos.update(atributos_juiz.ler(arquivo))
+            # O app precisa chamar o juiz do mesmo jeito que os vereditos de treino saíram (com ou sem raciocínio, cego ou não).
+            if not vereditos:
+                raise ErroDePipeline(f"ATRIBUTOS_JUIZ pede o juiz {juiz}, mas não há nenhum veredito válido")
+            if atributos_juiz.suporta_raciocinio(juiz):
+                modos_pensar = {bool(v.get("pensar", True)) for v in vereditos.values()}
+                if len(modos_pensar) > 1:
+                    raise ErroDePipeline(f"os vereditos do juiz {juiz} misturam pensar=True e pensar=False")
+                raciocinio[juiz] = next(iter(modos_pensar))
+            else:
+                raciocinio[juiz] = False
+            modos_cego = {bool(v.get("cego", False)) for v in vereditos.values()}
+            if len(modos_cego) > 1:
+                raise ErroDePipeline(f"os vereditos do juiz {juiz} misturam modo cego e não cego")
+            cego[juiz] = next(iter(modos_cego))
+            for linha in saida:
+                linha["features"] = list(linha["features"]) + atributos_juiz.atributos(
+                    vereditos.get(linha["itemId"]), chaves.get(linha["itemId"]))
+        nomes += atributos_juiz.nomes(pedidos)
     gravar_jsonl(ctx["trabalho"] / "features.jsonl", saida)
     (ctx["trabalho"] / "feature-names.txt").write_text("\n".join(nomes) + "\n", encoding="utf-8", newline="\n")
     ctx["estado"]["atributos"] = {"itens": len(saida), "colunas": len(nomes), "flagsDeErro": com_flags_de_erro(),
-                                  "resolvedor": com_resolvedor(),
+                                  "resolvedor": com_resolvedor(), "juizes": pedidos,
+                                  "juizRaciocinio": raciocinio if pedidos else {},
+                                  "juizCego": cego if pedidos else {},
                                   "embeddingCalculados": calculados,
                                   "featuresSha256": sha256(ctx["trabalho"] / "features.jsonl")}
     return ctx["estado"]["atributos"]
@@ -344,6 +389,24 @@ def passo_treino(ctx):
     if ctx.get("rapido"):
         argumentos += ["--sem-aninhada", "--n-boot", "0"]
     treino.main(argumentos)
+    juiz_do_modelo = None
+    if (ctx["estado"].get("atributos") or {}).get("juizes"):
+        import atributos_juiz
+        juizes_usados = ctx["estado"]["atributos"]["juizes"]
+        e_cego = len(juizes_usados) == 1 and (ctx["estado"]["atributos"].get("juizCego") or {}).get(juizes_usados[0], False)
+        juiz_do_modelo = atributos_juiz.metadados(juizes_usados, cego=e_cego)
+        if juiz_do_modelo:
+            juiz_do_modelo["raciocinio"] = (ctx["estado"]["atributos"].get("juizRaciocinio") or {}).get(
+                juiz_do_modelo["nome"], True)
+    # O app lê daqui qual juiz local chamar, com qual prompt, e de que regra saiu o limiar (ADR 0029).
+    modelo = json.loads((d / "validity-model.json").read_text(encoding="utf-8"))
+    relatorio = json.loads((d / "validity-report.json").read_text(encoding="utf-8"))
+    for chave in ("thresholdRule", "acceptRateTarget"):
+        if relatorio.get(chave) is not None:
+            modelo[chave] = relatorio[chave]
+    if juiz_do_modelo:
+        modelo["juiz"] = juiz_do_modelo
+    (d / "validity-model.json").write_text(json.dumps(modelo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rodada = pasta_da_rodada(ctx)
     rodada.mkdir(parents=True, exist_ok=True)
     for nome in ("validity-report.json", "validity-model.json", "enem-eval.json", "feature-names.txt"):
@@ -472,9 +535,12 @@ def passo_registro(ctx):
     if sha:
         client.set_model_version_tag(ENEM_MODEL, versao.version, TAG_SHA, sha)
     atributos = ctx["estado"].get("atributos") or {}
-    if atributos.get("flagsDeErro") or atributos.get("resolvedor"):
-        # O app não calcula as flags de erro nem chama o resolvedor (ADR 0025, 0026): modelo só de estudo.
-        ok, motivo = False, "atributos só de estudo (ATRIBUTOS_ERROS/ATRIBUTOS_RESOLVEDOR), o app não os calcula"
+    import atributos_juiz
+    if atributos.get("flagsDeErro") or atributos.get("resolvedor") or atributos_juiz.so_estudo(atributos.get("juizes") or []):
+        # O app não calcula as flags de erro nem chama o resolvedor ou um juiz de API (ADR 0025, 0026, 0029):
+        # modelo só de estudo. Juízes locais (Ollama) o app chama, então esses modelos seguem a regra de Staging.
+        ok, motivo = False, ("atributos só de estudo (ATRIBUTOS_ERROS/ATRIBUTOS_RESOLVEDOR ou juiz de API), "
+                             "o app não os calcula")
     else:
         ok, motivo = regra_de_staging(client, run_id)
     estagio = "None"

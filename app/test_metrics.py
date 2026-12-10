@@ -313,6 +313,124 @@ class GruposDeAtributosTest(unittest.TestCase):
         self.assertIn("Quase todo o sinal vem dos atributos de embedding", frases)
 
 
+class JuizesTest(unittest.TestCase):
+    def test_tabela_de_juizes_ordena_pela_cv_e_marca_api(self):
+        j = lambda nome, cv, local: {"juiz": nome, "local": local, "cvRocAuc": cv, "testRocAuc": 0.6, "testRocAucIc": [0.5, 0.7],
+                                     "dev": {"aceita": 0.8, "invalidasServidas": 0.35, "invalidasSemFiltro": 0.4,
+                                             "invalidasEntreRejeitadas": 0.6}, "teste": {"aceita": 0.9}}
+        linhas = metrics.tabela_de_juizes({"juizes": [j("llama-3.1-8b", 0.5, True), j("hy4-flash", 0.7, False)]})
+        self.assertEqual([x["juiz"] for x in linhas], ["hy4-flash", "llama-3.1-8b"])
+        self.assertEqual((linhas[0]["local"], linhas[0]["aceitaDev"], linhas[0]["invalidasServidasDev"]), (False, 80, 35))
+        self.assertEqual(metrics.tabela_de_juizes(None), [])
+
+    def test_grupo_do_juiz_tem_rotulo_e_frase(self):
+        rel = {"featureGroups": {"family": "knn", "params": "k=5", "groups": [
+            {"key": k, "columns": c, "cvRocAuc": v, "testRocAuc": v, "byBatch": {}}
+            for k, c, v in (("embeddings", 8, 0.5), ("lexicais", 34, 0.5), ("juiz", 11, 0.6), ("todos", 53, 0.6))]}}
+        c = metrics.grupos_de_atributos(rel)
+        self.assertIn("só juiz (11)", [g["rotulo"] for g in c["grupos"]])
+        self.assertIn("juiz local sozinhos", " ".join(metrics.leitura_dos_grupos(c)))
+
+
+def relatorio_com_diagnosticos(com_novos=True):
+    """Um relatório do treino com o modelo escolhido (árvore) e um baseline; sem as chaves novas, é um relatório antigo."""
+    def metricas(f1, confusao):
+        m = {"n": 20, "f1": f1, "precision": 0.5, "recall": 0.8, "prAuc": 0.6, "brier": 0.2}
+        return {**m, "confusion": confusao} if com_novos else m
+
+    def nota(params, treino, valid):
+        g = {"params": params, "cvF1Mean": valid, "cvF1Std": 0.02, "threshold": 0.4}
+        return {**g, "trainF1Mean": treino, "trainRocAucMean": 0.95, "cvRocAucMean": 0.7} if com_novos else g
+
+    rel = {"selected": "decision_tree", "results": [
+        {"family": "majority", "baseline": True, "params": "prior", "grid": [], "cvF1Mean": 0.0,
+         "cv": metricas(0.0, {"tp": 0, "fp": 0, "fn": 8, "tn": 12}),
+         "test": {"n": 20, "f1": 0.0, "precision": 0.0, "recall": 0.0}},
+        {"family": "decision_tree", "baseline": False, "params": "max_depth=4,min_leaf=5", "cvF1Mean": 0.60,
+         "cv": metricas(0.6, {"tp": 6, "fp": 4, "fn": 2, "tn": 8}),
+         "test": metricas(0.62, {"tp": 7, "fp": 6, "fn": 1, "tn": 6}),
+         "grid": [nota("max_depth=2,min_leaf=5", 0.55, 0.52), nota("max_depth=4,min_leaf=5", 0.90, 0.60),
+                  nota("max_depth=6,min_leaf=5", 0.99, 0.55)]}]}
+    if com_novos:
+        rel["prCurve"] = {"family": "decision_tree", "params": "max_depth=4,min_leaf=5", "prevalence": 0.4, "n": 20,
+                          "recall": [0.0, 0.5, 1.0], "precision": [1.0, 0.7, 0.4]}
+        rel["validationCurves"] = {"family": "decision_tree", "params": "max_depth=4,min_leaf=5", "curves": [
+            {"param": "max_depth", "selected": 4.0, "values": [2.0, 4.0, 6.0], "trainF1": [0.55, 0.9, 0.99],
+             "valF1": [0.52, 0.6, 0.55], "trainRocAuc": [0.8, 0.95, 0.95], "valRocAuc": [0.7, 0.7, 0.7]}]}
+    return rel
+
+
+class DiagnosticosDoTreinoTest(unittest.TestCase):
+    def test_matrizes_de_confusao_do_modelo_escolhido_na_cv_e_no_teste(self):
+        m = metrics.matrizes_de_confusao(relatorio_com_diagnosticos())
+        self.assertEqual(m["familia"], "decision_tree")
+        self.assertEqual(m["cv"], {"tp": 6, "fp": 4, "fn": 2, "tn": 8})
+        self.assertEqual(m["teste"], {"tp": 7, "fp": 6, "fn": 1, "tn": 6})
+
+    def test_relatorio_antigo_sem_as_chaves_novas_nao_quebra(self):
+        antigo = relatorio_com_diagnosticos(com_novos=False)
+        self.assertIsNone(metrics.matrizes_de_confusao(antigo))
+        self.assertIsNone(metrics.curva_pr(antigo))
+        self.assertIsNone(metrics.treino_x_validacao(antigo))
+        self.assertEqual(metrics.leitura_do_ajuste(metrics.treino_x_validacao(antigo)), [])
+        for vazio in (None, {}, {"results": []}, {"selected": "x", "results": [{"family": "x"}]}):
+            self.assertIsNone(metrics.matrizes_de_confusao(vazio))
+            self.assertIsNone(metrics.curva_pr(vazio))
+            self.assertIsNone(metrics.treino_x_validacao(vazio))
+        # a tabela de comparação e a grade continuam funcionando com o relatório antigo
+        self.assertEqual(len(metrics.comparacao_de_modelos(antigo)), 2)
+        self.assertEqual(len(metrics.grade_de_hiperparametros(antigo)), 3)
+
+    def test_matriz_parcial_ou_malformada_vira_none_so_naquela_parte(self):
+        rel = relatorio_com_diagnosticos()
+        rel["results"][1]["cv"]["confusion"] = {"tp": 1}
+        m = metrics.matrizes_de_confusao(rel)
+        self.assertIsNone(m["cv"])
+        self.assertIsNotNone(m["teste"])
+
+    def test_curva_pr_traz_a_curva_do_modelo_e_o_ponto_de_cada_baseline(self):
+        c = metrics.curva_pr(relatorio_com_diagnosticos())
+        self.assertEqual((c["recall"], c["precisao"], c["prevalencia"]), ([0.0, 0.5, 1.0], [1.0, 0.7, 0.4], 0.4))
+        self.assertEqual(c["modelo"], {"recall": 0.8, "precisao": 0.5})
+        self.assertEqual([(b["familia"], b["recall"], b["precisao"]) for b in c["baselines"]], [("majority", 0.0, 0.0)])
+
+    def test_curva_pr_vazia_ou_torta_e_ignorada(self):
+        rel = relatorio_com_diagnosticos()
+        rel["prCurve"] = {"recall": [], "precision": [], "prevalence": 0.0}
+        self.assertIsNone(metrics.curva_pr(rel))
+        rel["prCurve"] = {"recall": [0.0, 1.0], "precision": [1.0]}
+        self.assertIsNone(metrics.curva_pr(rel))
+
+    def test_treino_x_validacao_traz_a_curva_e_a_lacuna_da_configuracao_escolhida(self):
+        tv = metrics.treino_x_validacao(relatorio_com_diagnosticos())
+        self.assertEqual((tv["familia"], len(tv["curvas"])), ("decision_tree", 1))
+        c = tv["curvas"][0]
+        self.assertEqual((c["param"], c["rotulo"], c["valores"]), ("max_depth", "profundidade máxima", [2.0, 4.0, 6.0]))
+        self.assertEqual(c["treinoF1"], [0.55, 0.9, 0.99])
+        self.assertAlmostEqual(tv["escolhida"]["lacuna"], 0.30)
+
+    def test_leitura_do_ajuste_diz_sobreajuste_quando_a_diferenca_e_grande(self):
+        frases = " ".join(metrics.leitura_do_ajuste(metrics.treino_x_validacao(relatorio_com_diagnosticos())))
+        self.assertIn("0,90", frases)
+        self.assertIn("0,60", frases)
+        self.assertIn("sobreajuste", frases)
+        self.assertIn("profundidade máxima", frases)
+
+    def test_leitura_do_ajuste_diz_que_generaliza_quando_a_diferenca_e_pequena(self):
+        rel = relatorio_com_diagnosticos()
+        rel["results"][1]["grid"][1]["trainF1Mean"] = 0.62
+        frases = " ".join(metrics.leitura_do_ajuste(metrics.treino_x_validacao(rel)))
+        self.assertIn("A diferença é pequena", frases)
+        self.assertNotIn("sobreajuste", frases)
+
+    def test_grade_com_notas_de_treino_sem_curvas_ainda_da_a_lacuna(self):
+        rel = relatorio_com_diagnosticos()
+        del rel["validationCurves"]
+        tv = metrics.treino_x_validacao(rel)
+        self.assertEqual(tv["curvas"], [])
+        self.assertEqual(len(metrics.leitura_do_ajuste(tv)), 2)
+
+
 class GanhoTest(unittest.TestCase):
     def test_ganho_principal_em_pontos_percentuais(self):
         filtro = {"bestOfN": {"all": {"baseQuestions": 71, "randomPickValid": 0.726, "bestPickValid": 0.817,

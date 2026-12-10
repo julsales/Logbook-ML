@@ -36,3 +36,4 @@ Decisions about the app itself (screens, downloads, Socratic mode, RAG evaluatio
 | [0025](0025-error-type-flags-are-opt-in-and-training-only.md) | Error-type flags are opt-in and training-only | 2026-12-08 | Accepted |
 | [0026](0026-the-llm-solver-signal-is-a-study-feature.md) | The LLM solver signal is a study feature | 2026-12-08 | Accepted |
 | [0027](0027-lote-py-labels-are-cleaned-against-the-inep-rubric-by-blind-review.md) | The lote-py labels are cleaned against the Inep rubric by blind review | 2026-12-08 | Accepted |
+| [0029](0029-the-filter-reads-a-local-llm-judge-paired-with-the-generator.md) | The filter reads a local LLM judge paired with the generator | 2026-12-08 | Accepted |

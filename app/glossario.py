@@ -33,6 +33,13 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                     "quais atributos fazem diferença, 4 mostra os ajustes testados e 5 mostra o modelo que venceu e onde "
                     "ele foi registrado.",
     },
+    "aba_juizes": {
+        "titulo": "Juízes",
+        "o_que_e": "Esta aba compara os juízes de IA que dão o veredito de cada questão gerada. O filtro do app usa o "
+                   "veredito de um juiz local, de outra família que o gerador, como atributo do modelo (ADR 0029).",
+        "como_ler": "Compare cada juiz com a linha de \"só a área\": um juiz só serve se passar dela no teste 2024 e "
+                    "também na validação cruzada. Juízes de API e o juiz sem raciocínio aparecem só para estudo.",
+    },
     "aba_ganho": {
         "titulo": "Ganho",
         "o_que_e": "Esta aba responde se o modelo ajuda o aluno: compara as questões que chegariam a ele com o "
@@ -425,6 +432,32 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                    "curva precisão × recall).",
         "como_ler": "Maior é melhor. Um modelo que chuta tem PR-AUC perto da proporção de inválidas; acima disso, "
                     "ele separa as classes.",
+    },
+    "matriz_de_confusao": {
+        "titulo": "Matriz de confusão",
+        "o_que_e": "Conta os acertos e os erros do modelo escolhido, no limiar dele: das questões inválidas, quantas "
+                   "ele barrou (verdadeiros positivos) e quantas deixou passar (falsos negativos); das válidas, "
+                   "quantas liberou (verdadeiros negativos) e quantas barrou à toa (falsos positivos).",
+        "como_ler": "A linha de cima é o que é válido (liberadas = verdadeiros negativos; barradas = falsos "
+                    "positivos) e a linha de baixo é o que é inválido (barradas = verdadeiros positivos, onde "
+                    "quanto mais forte, maior o recall; liberadas = falsos negativos, questão ruim chegando ao aluno).",
+    },
+    "curva_pr": {
+        "titulo": "Curva precisão × recall",
+        "o_que_e": "Mostra o que acontece com a precisão quando o limiar do modelo muda e o recall sobe. Cada ponto "
+                   "da curva é um limiar. Os baselines só dizem sim ou não, então aparecem como um ponto cada. A "
+                   "linha tracejada é o que um chute acertaria: a proporção de inválidas no teste.",
+        "como_ler": "Quanto mais a curva fica no canto superior direito, melhor. Se a curva do modelo passa acima dos "
+                    "pontos dos baselines e da linha do chute, ele separa as classes; perto da linha, não.",
+    },
+    "treino_x_validacao": {
+        "titulo": "Treino × validação (sobreajuste)",
+        "o_que_e": "Compara a nota do modelo nas questões em que ele treinou com a nota nas questões de fora do "
+                   "fold, que ele nunca viu, para cada valor de um hiperparâmetro (por exemplo, a profundidade da "
+                   "árvore).",
+        "como_ler": "Treino alto e validação baixa é sobreajuste: o modelo decorou o treino. Duas notas baixas "
+                    "indicam um modelo simples demais. O melhor ponto é onde a nota de validação é mais alta, não "
+                    "onde a do treino é.",
     },
     "roc_auc": {
         "titulo": "ROC-AUC",

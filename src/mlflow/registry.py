@@ -13,6 +13,7 @@ Segue o fluxo da atividade de versionamento da disciplina:
 
 Regras de promoção (metas de docs/specs/ml-track.md):
   ENEM      Staging:    supera os baselines no teste 2024 e recall da classe inválida ≥ 0,80
+                        (com o limiar pela taxa de aceite, ADR 0029: aceita ao menos metade no teste)
             Production: além disso, serve menos questões inválidas com o modelo do que sem
   socrático Staging:    plausibilidade do SocraticChat ≥ 0,60
             Production: além disso, avaliação com e sem com McNemar p < 0,05 a favor do modelo
@@ -37,6 +38,7 @@ import argparse
 import hashlib
 import json
 import re
+import shlex
 import shutil
 import sys
 from pathlib import Path
@@ -62,8 +64,11 @@ def rule(model, stage, metrics):
     """Devolve (passou, motivo) para levar uma versão ao estágio."""
     m = metrics
     if model == "enem":
-        checks = [("supera os baselines no teste 2024", m.get("supera_baselines") == 1),
-                  ("recall da classe inválida ≥ 0,80", m.get("atinge_recall") == 1)]
+        checks = [("supera os baselines no teste 2024", m.get("supera_baselines") == 1)]
+        if m.get("limiar_por_aceite") == 1:  # ADR 0029: o limiar sai da taxa de aceite, não do recall
+            checks.append(("aceita ao menos metade das questões no teste 2024", (m.get("teste_aceite") or 0) >= 0.5))
+        else:
+            checks.append(("recall da classe inválida ≥ 0,80", m.get("atinge_recall") == 1))
         if stage == "Production":
             com, sem = m.get("invalidas_servidas_com_modelo"), m.get("invalidas_servidas_sem_modelo")
             checks.append(("serve menos inválidas com o modelo do que sem",
@@ -153,9 +158,10 @@ def prepare_release(mlflow, client, model, tag=None):
         info["file"] = target.name
         info["url"] = f"https://huggingface.co/{repo}/resolve/{tag}/{target.name}"
         commands = [
-            f"# no Logbook: go run ./cmd/logbook-ml enem-model-pack -classifier {classifier.resolve()} -out {target.resolve()}",
-            f"huggingface-cli upload {repo} {target.resolve()} {target.name}",
-            f"huggingface-cli tag {repo} {tag}",
+            f"# no Logbook: go run ./cmd/logbook-ml enem-model-pack -classifier {shlex.quote(str(classifier.resolve()))} -out {shlex.quote(str(target.resolve()))}",
+            f"hf repos create {shlex.quote(repo)} --public --exist-ok",
+            f"hf upload {shlex.quote(repo)} {shlex.quote(str(target.resolve()))} {shlex.quote(target.name)}",
+            f"hf repos tag create {shlex.quote(repo)} {shlex.quote(tag)}",
             f'# no Logbook: enemmodel.HFRevision = "{tag}" e '
             f'enemmodel.Published = HuggingFace(HFRepo, HFRevision, "<sha256 que o enem-model-pack imprimir>")',
         ]
@@ -163,7 +169,7 @@ def prepare_release(mlflow, client, model, tag=None):
         info["ollama"] = f"hf.co/{repo}:Q4_K_M"
         commands = [
             "src/socratic/export.sh --publish   # GGUF desta rodada (adaptador em data/model/socratic)",
-            f"huggingface-cli tag {repo} {tag}",
+            f"hf repos tag create {shlex.quote(repo)} {shlex.quote(tag)}",
             "# no Logbook: socratic.Published = true",
         ]
     info["commands"] = commands
