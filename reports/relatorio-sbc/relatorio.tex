@@ -190,8 +190,8 @@ classificador:
   \origemPiloto{} mantidos do piloto, \origemPre{} de pré-rótulos revisados, \origemCorrigido{} corrigidos na revisão e
   \origemEscopo{} marcados fora do escopo do ENEM. Por transparência: trata-se de rótulos \textbf{assistidos por IA e
   arbitrados por uma pessoa}, não de duplo-cego humano completo.
-\item \textbf{Juízes locais como atributos de entrada (Seção~\ref{sec:metodo}):} modelos locais (\cod{gemma4:e4b},
-  \cod{qwen3:14b}, \cod{llama3.1:8b}) rodam sobre cada questão para produzir os 11 atributos \cod{juiz\_*} que
+\item \textbf{Juízes locais como atributos de entrada (Seção~\ref{sec:metodo}):} modelos abertos compatíveis com execução local no Ollama (\cod{gemma4:e4b}, rodado localmente, além de
+  \cod{qwen3:14b} e \cod{llama3.1:8b}, executados por API no comparativo) avaliam cada questão para produzir os 11 atributos \cod{juiz\_*} que
   alimentam o classificador; eles nunca definem o rótulo de verdade-terreno.
 \end{itemize}
 

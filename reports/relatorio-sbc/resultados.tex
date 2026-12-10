@@ -15,9 +15,9 @@ Os resultados têm duas procedências, que mantemos separadas:
 \subsection{O que os atributos de texto informam}
 
 Com os \nAtributos{} atributos de texto, o ROC-AUC é \adrTextoCv{} na validação cruzada e \adrTextoTeste{} no teste,
-contra \priorTeste{} do prior que só conhece a área (ADR 0027). Em uma rodada salva, o mesmo modelo escolhido, treinado
-só com os 8 atributos de \emph{embedding}, fica em \grupoEmbCv{} (CV) e \grupoEmbTeste{} (teste); só com os léxicos, em
-\grupoLexCv{} e \grupoLexTeste{}. Uma curva de aprendizado com 25\% a 100\% do desenvolvimento, feita com a versão
+contra \priorTeste{} do prior que só conhece a área (ADR 0027). Nas ablações por grupo de atributos, os 8 atributos de \emph{embedding} isolados ficam em \grupoEmbCv{} (CV) e
+\grupoEmbTeste{} (teste, rodada completa); já os 6 atributos enxutos de área e cópia ficam em \grupoLexCv{} e
+\grupoLexTeste{}. Uma curva de aprendizado com 25\% a 100\% do desenvolvimento, feita com a versão
 anterior dos rótulos, ficou plana entre 0{,}51 e 0{,}54, o que indica que mais itens com os mesmos atributos não
 bastariam. O erro dominante é de sentido (Seção~\ref{sec:eda}), e o texto sozinho traz pouca informação sobre ele.
 
@@ -96,7 +96,7 @@ Três leituras, em ordem de importância.
 \textbf{Referência para o F1.} Barrar \emph{todas} as questões dá F1 de \trivialFCv{} no desenvolvimento e
 \trivialFTeste{} no teste. Sob a regra antiga de recall $\geq 0{,}80$ (\cod{juiz-qwen}), o limiar acaba rejeitando
 quase todas as questões para alcançar esse piso; já sob a regra de aceite de 80\% (Tabela~\ref{tab:familias}), as
-famílias operam em um ponto seletivo (rejeição de ~20--25\%), com precisão bem acima da prevalência. A regra de
+famílias operam em um ponto seletivo (rejeição de 20\% a 33\%), com precisão bem acima da prevalência. A regra de
 similaridade (F1 \regraF{}, ROC-AUC \regraAuc{}, medida na base completa com \emph{embeddings}) é uma referência
 simples, e superá-la não basta para indicar sinal.
 
