@@ -208,6 +208,9 @@ services:
     volumes:
       - .:${PWD}
     environment:
+      HOME: /tmp
+      USER: logbook-ml
+      GIT_PYTHON_REFRESH: quiet
       HF_HOME: ${PWD}/data/model/huggingface
     deploy:
       resources:

@@ -210,7 +210,7 @@ def planilha(caminho_planilha, caminho_chave, cenarios, linhas, semente):
     folha = [["cenario", "area", "enunciado", "aluno", "resposta_a", "resposta_b", "nota_a", "nota_b"]]
     chave = [["cenario", "a", "b"]]
     for linha in linhas:
-        a, b, ma, mb = linha["withReply"], linha["withoutReply"], "with", "without"
+        a, b, ma, mb = av._PENSAMENTO.sub("", linha["withReply"]).strip(), av._PENSAMENTO.sub("", linha["withoutReply"]).strip(), "with", "without"
         if rng.randrange(2):
             a, b, ma, mb = b, a, mb, ma
         folha.append([linha["questionId"], linha["area"], enunciados[linha["questionId"]], linha["studentMessage"], a, b, "", ""])

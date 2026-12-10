@@ -425,10 +425,10 @@ def main(argv=None, cliente=None):
 
     registros = [json.loads(l) for l in saida.read_text(encoding="utf-8").splitlines() if l.strip()]
     ids = sorted({r["id"] for r in registros})
-    rng = random.Random(args.semente)
     # Split determinístico por hash do ID para que todas as pastas bilíngues
     # (notas/busca × pt/en) atribuam a mesma questão ao mesmo split sem vazamento.
-    val_ids = {qid for qid in ids if int(hashlib.sha256(f"{args.semente}:{qid}".encode()).hexdigest(), 16) % 10 == 0}
+    limiar_val = max(0, min(1000, int(round(args.validacao * 1000))))
+    val_ids = {qid for qid in ids if int(hashlib.sha256(f"{args.semente}:{qid}".encode()).hexdigest(), 16) % 1000 < limiar_val}
     if not val_ids and len(ids) > 1:
         val_ids = {min(ids, key=lambda q: hashlib.sha256(f"{args.semente}:{q}".encode()).hexdigest())}
     n_val = len(val_ids)

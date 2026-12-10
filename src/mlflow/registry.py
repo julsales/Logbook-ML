@@ -118,7 +118,7 @@ def run_metrics(client, model, run_id):
                 for k in chaves:
                     if f"metrics.{k}" in fonte.columns:
                         val = fonte.iloc[0][f"metrics.{k}"]
-                        if val == val:  # ignora NaN
+                        if val is not None and val == val:  # ignora None/NaN
                             metrics[k] = val
     return metrics
 

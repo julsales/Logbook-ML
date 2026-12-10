@@ -219,7 +219,7 @@ def _e_rotulo(abre, letra, fecha, resto):
 def _revela(q, visivel, dobrado):
     # Remove marcadores Markdown e preserva o verbo "é" como "eh" antes de remover acentos,
     # evitando falsos positivos com a letra E e permitindo detectar "**Answer:** C)".
-    limpo = re.sub(r'[*_`"]+', "", visivel)
+    limpo = re.sub(r"""[*_`"'‘’“”]+""", "", visivel)
     limpo = re.sub(r"(?i)\bé\b", "eh", limpo)
     texto = _sem_acento(limpo)
     for m in _LETRA.finditer(texto):
@@ -354,7 +354,7 @@ def planilha_cega(caminho_planilha, caminho_chave, cenarios, linhas, semente, me
     planilha = [["cenario", "area", "enunciado", "aluno", "resposta_a", "resposta_b", "nota_a", "nota_b"]]
     chave = [["cenario", "a", "b"]]
     for linha in linhas:
-        a, b, ma, mb = linha["withReply"], linha["withoutReply"], "with", "without"
+        a, b, ma, mb = _PENSAMENTO.sub("", linha["withReply"]).strip(), _PENSAMENTO.sub("", linha["withoutReply"]).strip(), "with", "without"
         if rng.randrange(2):
             a, b, ma, mb = b, a, mb, ma
         planilha.append([linha["questionId"], linha["area"], enunciados[linha["questionId"]], mensagem_aluno, a, b, "", ""])

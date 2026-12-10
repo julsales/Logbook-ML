@@ -26,7 +26,7 @@ def to_prompt_completion(conversations):
             if m["role"] == "assistant":
                 prompts.append(messages[:i])
                 completions.append([m])
-    return {"prompt": prompts, "completion": completions}
+    return {"prompt": prompts, "completion": completions, "chat_template_kwargs": [{"enable_thinking": False}] * len(prompts)}
 
 
 def main():
@@ -80,10 +80,11 @@ def main():
         "train": [f"{d}/train.jsonl" for d in args.data],
         "validation": [f"{d}/validation.jsonl" for d in args.data]})
     for split_name in ("train", "validation"):
-        if "questionId" in data[split_name].column_names:
-            leaked = [qid for qid in data[split_name]["questionId"] if str(qid).startswith("2024-")]
-            if leaked:
-                raise SystemExit(f"erro: vazamento de questões de avaliação 2024 em {split_name}: {leaked[:3]}")
+        for col in ("id", "questionId"):
+            if col in data[split_name].column_names:
+                leaked = [qid for qid in data[split_name][col] if str(qid).startswith("2024-")]
+                if leaked:
+                    raise SystemExit(f"erro: vazamento de questões de avaliação 2024 em {split_name}: {leaked[:3]}")
     # Um exemplo por pergunta do tutor: o prompt é a conversa até ali e a
     # perda cai só na pergunta (completion), não nas falas do aluno.
     data = data.map(lambda batch: to_prompt_completion(batch["messages"]), batched=True,
@@ -125,7 +126,6 @@ def main():
         per_device_train_batch_size=args.batch, per_device_eval_batch_size=args.batch,
         gradient_accumulation_steps=args.grad_accum, gradient_checkpointing=True,
         max_length=args.max_len, completion_only_loss=True,
-        chat_template_kwargs={"enable_thinking": False},
         bf16=True, eval_strategy="steps", eval_steps=args.eval_steps,
         save_strategy="steps", save_steps=args.eval_steps * 2, logging_steps=10,
         max_steps=args.max_steps, optim=args.optim, save_total_limit=1,
