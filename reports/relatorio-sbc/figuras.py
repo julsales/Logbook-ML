@@ -244,7 +244,7 @@ def fig_auc_configs(treinos):
     ax.annotate("prior por área", (prior, -0.8), fontsize=7, ha="left", xytext=(3, 0), textcoords="offset points")
     ax.axvline(0.5, color=CINZA, ls=":", lw=0.9)
     ax.axhline(len(ADRS) - 0.5, color="#e4e3df", lw=0.8)
-    rotulos = [a[0] for a in ADRS] + [f"texto + área + {CONFIGS[n]}" for n in rodadas]
+    rotulos = [a[0] for a in ADRS] + [f"área/cópia + {CONFIGS[n]}" for n in rodadas]
     ax.set_yticks(range(total), rotulos)
     ax.set_ylim(total - 0.4, -1.1)
     ax.set_xlim(0.38, 0.86)
@@ -410,6 +410,10 @@ def macros(d, treinos):
     rodadas = [treinos[n] for n in CONFIGS if n in treinos]
     escolhidos = [t["escolhido"]["rocAuc"] for t in rodadas]
     m["selTesteMin"], m["selTesteMax"] = br(min(escolhidos)), br(max(escolhidos))
+    lr_teste = [familia(t, "logistic_regression")["test"]["rocAuc"] for t in rodadas]
+    lr_cv = [familia(t, "logistic_regression")["cv"]["rocAuc"] for t in rodadas]
+    m["aucTesteLrMax"] = br(max(lr_teste))
+    m["aucCvLrMin"], m["aucCvLrMax"] = br(min(lr_cv)), br(max(lr_cv))
     devs = [t["escolhido"]["devRocAuc"] for t in rodadas]
     cvs = [selecionado(t)["cv"]["rocAuc"] for t in rodadas]
     m["devMin"], m["devMax"], m["cvMin"], m["cvMax"] = br(min(devs)), br(max(devs)), br(min(cvs)), br(max(cvs))
@@ -556,8 +560,7 @@ def main():
     tabela_grade(treinos["painel"], AQUI / "tabela-grade.tex")
     tabela_configs(treinos, AQUI / "tabela-configs.tex")
 
-    linhas = ["% Gerado por figuras.py a partir de resultados/. Não edite à mão: rode o script de novo.",
-              "% Todos os resultados de classificação são provisórios até os pull requests pendentes entrarem."]
+    linhas = ["% Gerado por figuras.py a partir de resultados/. Não edite à mão: rode o script de novo."]
     m = macros(d, treinos)
     componentes(d["outros"], m, AQUI)
     m["gemmaTeste"] = str(d["lote"]["juizes"]["gemma-3-12b"]["test"]["n"])

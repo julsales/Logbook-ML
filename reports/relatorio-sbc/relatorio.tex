@@ -43,7 +43,7 @@ Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius Ve
   pipeline (MLflow, Airflow, API, dashboard, Docker Compose) around a validity filter for multiple-choice questions
   derived from the ENEM exam. With \nItens{} AI-assisted labels, text features alone carry little information about
   semantic errors (2024 ROC-AUC \adrTextoTeste{}, against \priorTeste{} for an area-only prior). The verdict of an LLM
-  judge carries what text lacks (ROC-AUC up to \aucTesteLrPainel{}; \selTesteMin{} to \selTesteMax{} for the
+  judge carries what text lacks (ROC-AUC up to \aucTesteLrMax{}; \selTesteMin{} to \selTesteMax{} for the
   cross-validated choice), with a gain inside the confidence interval of the 70 test items.
 \end{abstract}
 
@@ -52,7 +52,7 @@ Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius Ve
   reprodutível (MLflow, Airflow, API, dashboard e Docker Compose) em torno de um filtro de validade para questões
   derivadas do ENEM. Com \nItens{} itens de rótulos assistidos por IA, atributos de texto trazem pouca informação
   sobre erros de sentido (ROC-AUC de 2024: \adrTextoTeste{}, contra \priorTeste{} de um prior por área). O veredito de
-  um juiz, outro modelo de linguagem, traz o que falta ao texto (ROC-AUC até \aucTesteLrPainel{}; \selTesteMin{} a
+  um juiz, outro modelo de linguagem, traz o que falta ao texto (ROC-AUC até \aucTesteLrMax{}; \selTesteMin{} a
   \selTesteMax{} no modelo escolhido pela validação cruzada), com ganho dentro do intervalo de confiança dos 70 itens de
   teste.
 \end{resumo}
@@ -397,9 +397,11 @@ Cenário & Ajustado & Base & McNemar $p$ \\
 \end{tabular}
 \end{table}
 
-Esses números são otimistas: as mesmas regras automáticas filtraram os dados de treino e pontuam o modelo. A nota
-pedagógica cega, dada por duas pessoas, é o critério de promoção e ainda não foi preenchida. O
-modelo não foi publicado, e o modo socrático do aplicativo continua com a instrução atual.
+Esses números são otimistas: as mesmas regras automáticas filtraram os dados de treino e pontuam o modelo. A versão
+\cod{v1} já foi publicada no Hugging Face (\url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b}) para
+download opcional via Ollama no aplicativo (que mantém o \emph{fallback} automático para a instrução atual quando o
+modelo não está instalado); a promoção a \emph{Production} no \emph{Model Registry} ainda aguarda a conclusão da nota
+pedagógica cega dada por duas pessoas.
 
 \section{Arquitetura e MLOps}\label{sec:mlops}
 
@@ -446,11 +448,10 @@ API, lê os itens novos da caixa de entrada, chama \cod{/predict} e move o arqui
 diagnóstico em experimentos separados para baselines, comparação entre famílias, hiperparâmetros (uma rodada por
 configuração) e o modelo escolhido. O \emph{Model Registry} reaproveita a versão quando o modelo não muda (mesmo
 SHA-256). A ida para \emph{Staging} exige superar os baselines no teste e atender à regra de limiar (taxa de aceite ou
-recall); a ida para \emph{Production} exige ainda rótulos humanos revisados (rótulos \emph{silver} são bloqueados pela
-ADR~0015) e que o filtro sirva menos questões inválidas do que não filtrar. Na primeira execução válida com rótulos
-humanos --- quando ainda não há nenhuma versão em \emph{Production} --- o pipeline promove a versão automaticamente para
-que a API já suba servindo; nas execuções seguintes, novas versões entram em \emph{Staging} até aprovação manual.
-Modelos com atributos que o aplicativo não sabe calcular ficam sem estágio. Vale notar que essa regra de promoção
+recall); a ida para \emph{Production} é sempre decisão de uma pessoa (ADR~0022), exige rótulos humanos revisados
+(rótulos \emph{silver} são bloqueados pela ADR~0015) e que o filtro sirva menos questões inválidas do que não filtrar.
+Enquanto nenhuma versão estiver em \emph{Production}, a API usa o \cod{validity-model.json} do último treino como
+\emph{fallback}. Modelos com atributos que o aplicativo não sabe calcular ficam sem estágio. Vale notar que essa regra de promoção
 consulta o teste a cada versão; ele não escolhe o modelo, mas, lido muitas vezes, perde parte do valor de conjunto nunca
 visto.
 
@@ -519,8 +520,9 @@ painel é, no teste, quase um painel de três.
 largura de cerca de 0{,}3 em ROC-AUC e não distinguem configurações próximas. Comparamos várias configurações no mesmo
 teste sem correção para comparações múltiplas.
 
-\textbf{Validade externa.} Há um único gerador, só questões de texto, em português. Os juízes foram executados por API,
-e o mesmo modelo quantizado no computador do estudante pode responder diferente. Nada foi avaliado com estudantes.
+\textbf{Validade externa.} Há um único gerador, só questões de texto, em português. Com exceção do Gemma 4 E4B
+(executado localmente via Ollama), os demais juízes do comparativo foram executados por API, e o mesmo modelo
+quantizado no computador do estudante pode responder diferente. Nada foi avaliado com estudantes.
 
 \section{Conclusão e trabalhos futuros}
 

@@ -31,8 +31,9 @@ resolve bem a prova, embora não que julgue bem um item defeituoso.
 
 A Tabela~\ref{tab:juizes} trata o veredito de cada juiz como classificador, sem treino. Usados diretamente, os juízes
 concordam só em parte com os rótulos: os de 8 bilhões de parâmetros barram muito e acertam menos da metade do que
-barram; os dois mais lenientes (Qwen3 e hy4) deixam passar a maioria dos inválidos; o Gemma cobre só parte do lote.
-O veredito tem mais valor quando um classificador aprende a pesá-lo, o que é o uso da próxima subseção.
+barram; os mais lenientes (Qwen3 14B, Gemma 4 E4B cego e hy4-flash) deixam passar parte dos inválidos, mas com maior
+precisão; e o Gemma 3 12B cobre apenas parte do lote ($n=198$, 8 no teste). O veredito tem mais valor quando um
+classificador aprende a pesá-lo, o que é o uso da próxima subseção.
 
 \begin{table}[ht]
 \centering
@@ -93,9 +94,11 @@ Rodada & Atrib. & Escolhido & AUC CV & AUC teste [IC] & AUC $-$ prior [IC] & F1 
 Três leituras, em ordem de importância.
 
 \textbf{Referência para o F1.} Barrar \emph{todas} as questões dá F1 de \trivialFCv{} no desenvolvimento e
-\trivialFTeste{} no teste. As famílias ficam em patamar próximo: a métrica principal, combinada com a exigência
-de recall $\geq 0{,}80$, leva o limiar a rejeitar a maior parte das questões. A regra de similaridade (F1 \regraF{},
-ROC-AUC \regraAuc{}) é uma referência simples, e superá-la não basta para indicar sinal.
+\trivialFTeste{} no teste. Sob a regra antiga de recall $\geq 0{,}80$ (\cod{juiz-qwen}), o limiar acaba rejeitando
+quase todas as questões para alcançar esse piso; já sob a regra de aceite de 80\% (Tabela~\ref{tab:familias}), as
+famílias operam em um ponto seletivo (rejeição de ~20--25\%), com precisão bem acima da prevalência. A regra de
+similaridade (F1 \regraF{}, ROC-AUC \regraAuc{}, medida na base completa com \emph{embeddings}) é uma referência
+simples, e superá-la não basta para indicar sinal.
 
 \textbf{O modelo escolhido, frente ao prior.} Nas cinco rodadas o ROC-AUC de teste do escolhido (Random Forest em
 todas, graças à seleção por Brier sobre a base enxuta) vai de \selTesteMin{} a \selTesteMax{}, superando o prior por
@@ -105,12 +108,13 @@ no teste.
 
 \textbf{Outros modelos têm ROC-AUC maior no teste.} A Regressão Logística chega a
 \aucTesteLrLlama{} (Llama), \aucTesteLrGemmaQuatro{} (Gemma 4 E4B), \aucTesteLrQwen{} (Qwen3) e \aucTesteLrPainel{}
-(painel) no teste. Na validação cruzada, porém, ela fica entre \aucCvLrLlama{} e \aucCvLrPainel{} e não foi a
-escolhida; tomar esses valores como resultado seria selecionar o modelo no teste. Eles reforçam o diagnóstico do
-ablativo ``área + juiz'' do ADR 0029 (\adrMinistralTeste{} a \adrPainelTeste{}): com poucos atributos limpos, modelos
-lineares regularizados e florestas rasas generalizam bem melhor do que árvores profundas ou KNN.
+(painel) no teste (até \aucTesteLrMax{}). Na validação cruzada, porém, ela fica entre \aucCvLrMin{} e \aucCvLrMax{} e
+não foi a escolhida por Brier; tomar esses valores como resultado seria selecionar o modelo no teste. Eles reforçam o
+diagnóstico do ablativo ``área + juiz'' do ADR 0029 (\adrMinistralTeste{} a \adrPainelTeste{}): com poucos atributos
+limpos, modelos lineares regularizados e florestas rasas generalizam bem melhor do que árvores profundas ou KNN.
 
-A execução com o juiz Llama foi repetida horas depois e reproduziu as mesmas métricas.
+A reprodutibilidade determinística do pipeline foi conferida ao repetir o treino com a mesma semente sobre o mesmo lote,
+reproduzindo métricas idênticas.
 
 \subsection{Matriz de confusão e ponto de operação}
 
@@ -132,10 +136,11 @@ operação do filtro.
 \caption{Curvas precisão $\times$ recall da classe inválida no teste}\label{fig:pr}
 \end{figure}
 
-Nessa rodada (\cod{juiz-qwen-aceite}, promovida a \emph{Staging}), a proporção de inválidas entre as questões servidas
-cai de \filtroSem{} sem o filtro para \filtroCom{} com ele (\filtroServidas{} de \nTeste{} questões servidas). A
-parcela de válidas servidas sobe \filtroGanho{} (IC 95\% \filtroGanhoIc{}); o filtro bloqueia \filtroBloqueadas{} das
-inválidas e mantém \filtroValidasMantidas{} das válidas.
+Nessa rodada (\cod{juiz-qwen-aceite}, registrada em \emph{Staging} e promovida manualmente a \emph{Production} no
+\emph{Model Registry}), a proporção de inválidas entre as questões servidas cai de \filtroSem{} sem o filtro para
+\filtroCom{} com ele (\filtroServidas{} de \nTeste{} questões servidas). A parcela de válidas servidas sobe
+\filtroGanho{} (IC 95\% \filtroGanhoIc{}); o filtro bloqueia \filtroBloqueadas{} das inválidas e mantém
+\filtroValidasMantidas{} das válidas.
 
 \FloatBarrier
 \subsection{Sobreajuste, estabilidade e hiperparâmetros}
@@ -153,9 +158,9 @@ um recuo expressivo de sobreajuste frente às rodadas anteriores com 53 atributo
 há indício de subajuste. As curvas treino $\times$ validação por hiperparâmetro também são geradas e registradas pelo
 pipeline.
 
-\textbf{Estabilidade.} O desvio entre \emph{folds} (0{,}05 a 0{,}08 de F1) é maior que a diferença entre
-configurações (Figura~\ref{fig:sobreajuste}b). A CV aninhada fica um pouco abaixo da CV simples, como esperado, e o
-\emph{leave-one-group-out} concorda com o k-fold: a conclusão não depende da partição.
+\textbf{Estabilidade.} O desvio entre \emph{folds} (0{,}07 a 0{,}16 de F1 na Tabela~\ref{tab:familias}) é maior que a
+diferença entre configurações (Figura~\ref{fig:sobreajuste}b). A CV aninhada fica um pouco abaixo da CV simples, como
+esperado, e o \emph{leave-one-group-out} concorda com o k-fold: a conclusão não depende da partição.
 
 \textbf{Hiperparâmetros.} A Tabela~\ref{tab:grade} resume a busca na rodada do painel. Em todas as famílias a faixa de
 F1 da grade é estreita, e as diferenças ficam abaixo do desvio entre \emph{folds}; a escolha entre configurações tem
@@ -175,6 +180,8 @@ Família & Config. & F1 CV (mín.--máx.) & Escolhida & Limiar \\
 \end{table}
 
 \textbf{Consequência para o registro de modelos.} A regra de \emph{Staging} baseada em recall $\geq 0{,}80$ seria
-satisfeita pela rodada do juiz Llama, que barra \rejSelLlama{} das questões, sem distinguir um filtro seletivo de um que
-barra quase tudo. Por isso adotamos a regra pela taxa de aceite (aceitar ao menos metade no teste, ADR~0029), sob a
-qual a versão com rótulos humanos revisados foi promovida a \emph{Production} no \emph{Model Registry}.
+satisfeita pela rodada \cod{juiz-qwen}, que barra \rejSelQwen{} das questões, sem distinguir um filtro seletivo de um
+que barra quase tudo. Por isso adotamos a regra pela taxa de aceite (aceitar ao menos metade no teste, ADR~0029), sob a
+qual o modelo com rótulos humanos revisados passou no gate de \emph{Staging} e foi promovido manualmente a
+\emph{Production} no \emph{Model Registry} (com empacotamento da versão \cod{v1} no Hugging Face ao lado do classificador
+\cod{gemma4:e4b}).
