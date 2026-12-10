@@ -1,4 +1,7 @@
-# Logbook ML
+<p align="center">
+  <img src="docs/logo.png" alt="" width="180">
+</p>
+<h1 align="center">Logbook ML</h1>
 
 Treino dos modelos de Machine Learning do [Logbook](https://github.com/Logbook-Team/Logbook): dados, treino dos dois modelos preditivos que o app baixa, avaliação dos modelos, MLflow, Airflow, API de inferência e dashboard das métricas. Este repositório não depende do código do app; tudo o que o app executa fica em Go no Logbook (inferência, download, empacotamento e avaliações do RAG/chat/desempenho local, que escrevem os resultados em `data/` daqui).
 
