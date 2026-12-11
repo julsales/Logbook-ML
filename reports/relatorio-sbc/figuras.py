@@ -438,6 +438,34 @@ def macros(d, treinos):
         "filtroServidas": str(f["served"]), "filtroGanho": br(f["gain"]), "filtroGanhoIc": intervalo(f["ci95"]["gain"]),
         "filtroValidasMantidas": pct(f["validKept"], 0), "filtroBloqueadas": pct(f["invalidBlocked"], 0),
     })
+    g4 = treinos["juiz-gemma4"]
+    fg4 = g4["filtro"]
+    m.update({
+        "gemmaFiltroCom": pct(1 - fg4["validServedWith"]),
+        "gemmaFiltroServidas": str(fg4["served"]),
+        "gemmaFiltroGanhoPp": br(100 * fg4["gain"], 1),
+        "gemmaFiltroValidasMantidas": pct(fg4["validKept"], 0),
+        "gemmaFiltroBloqueadas": pct(fg4["invalidBlocked"], 0),
+    })
+    bon = (g4.get("bestOfN") or {}).get("all")
+    if bon:
+        mat = g4["bestOfN"].get("matematica") or {}
+        m.update({
+            "bonBases": str(bon["baseQuestions"]),
+            "bonMediaCand": br(bon["meanCandidates"], 1),
+            "bonSorteio": pct(bon["randomPickValid"]),
+            "bonEscolha": pct(bon["bestPickValid"]),
+            "bonGanhoPp": f"{100 * bon['bestPickGain']:+.1f}".replace(".", "{,}"),
+            "bonGanhoIcPp": "[" + "; ".join(f"{100 * x:+.1f}".replace(".", "{,}") for x in bon["ci95"]["bestPickGain"]) + "]",
+            "bonReserva": pct(bon["fallbackRate"]),
+            "bonComReserva": pct(bon["validWithFallback"]),
+            "bonComReservaPp": f"{100 * bon['withFallbackGain']:+.1f}".replace(".", "{,}"),
+            "bonComReservaIcPp": "[" + "; ".join(f"{100 * x:+.1f}".replace(".", "{,}") for x in bon["ci95"]["withFallbackGain"]) + "]",
+            "bonMatSorteio": pct(mat["randomPickValid"]),
+            "bonMatEscolha": pct(mat["bestPickValid"]),
+            "bonMatGanhoPp": f"{100 * mat['bestPickGain']:+.1f}".replace(".", "{,}"),
+            "bonMatIcPp": "[" + "; ".join(f"{100 * x:+.1f}".replace(".", "{,}") for x in mat["ci95"]["bestPickGain"]) + "]",
+        })
     return m
 
 
@@ -483,6 +511,26 @@ def tabela_configs(treinos, caminho):
             f"{br(v['rocAuc'])} {intervalo(v['ic95'])}",
             f"{br(v['deltaPrior'])} {intervalo(v['deltaPriorIc95'])}",
             br(sel["test"]["f1"]), pct(sel["test"]["rejectionRate"], 0)]) + r" \\")
+    caminho.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+
+
+def tabela_bestofn(t, caminho):
+    bon = t.get("bestOfN") or {}
+    escopos = [("all", "Todas as áreas"), ("linguagens", "Linguagens"), ("humanas", "Humanas"),
+               ("natureza", "Ciências da Natureza"), ("matematica", "Matemática")]
+    linhas = []
+    for idx, (chave, rotulo) in enumerate(escopos):
+        b = bon.get(chave)
+        if not b:
+            continue
+        ganho = f"{100 * b['bestPickGain']:+.1f}".replace(".", "{,}")
+        ganho_fb = f"{100 * b['withFallbackGain']:+.1f}".replace(".", "{,}")
+        linhas.append(" & ".join([
+            rotulo, str(b["baseQuestions"]), br(b["meanCandidates"], 1),
+            pct(b["randomPickValid"]), pct(b["bestPickValid"]), ganho,
+            pct(b["fallbackRate"]), pct(b["validWithFallback"]), ganho_fb]) + r" \\")
+        if idx == 0:
+            linhas.append(r"\midrule")
     caminho.write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
 
@@ -559,6 +607,8 @@ def main():
     tabela_familias(treinos["painel"], AQUI / "tabela-familias-painel.tex")
     tabela_grade(treinos["painel"], AQUI / "tabela-grade.tex")
     tabela_configs(treinos, AQUI / "tabela-configs.tex")
+    if "juiz-gemma4" in treinos and treinos["juiz-gemma4"].get("bestOfN"):
+        tabela_bestofn(treinos["juiz-gemma4"], AQUI / "tabela-bestofn.tex")
 
     linhas = ["% Gerado por figuras.py a partir de resultados/. Não edite à mão: rode o script de novo."]
     m = macros(d, treinos)

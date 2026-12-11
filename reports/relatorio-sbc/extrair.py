@@ -79,12 +79,14 @@ def extrair(nome, pasta, proba_exportado):
     q = lambda v: [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
 
     filtro = pasta / "filtro-eval.json"
+    filtro_json = json.loads(filtro.read_text(encoding="utf-8")) if filtro.exists() else None
     quando = datetime.datetime.fromtimestamp((pasta / "validity-report.json").stat().st_mtime, datetime.timezone.utc)
     return {
         "nome": nome, "rodada": pasta.name, "gravadoEm": quando.strftime("%Y-%m-%dT%H:%MZ"),
         "nAtributos": len(linhas[0]["features"]), "relatorio": relatorio,
         "priorTeste": auc(y, prior),
-        "filtro": json.loads(filtro.read_text(encoding="utf-8"))["scopes"]["all"] if filtro.exists() else None,
+        "filtro": filtro_json["scopes"]["all"] if filtro_json else None,
+        "bestOfN": filtro_json.get("bestOfN") if filtro_json else None,
         "escolhido": {"rocAuc": auc(y, p), "ic95": q(aucs), "deltaPrior": auc(y, p) - auc(y, prior),
                       "deltaPriorIc95": q(deltas), "devRocAuc": auc(y_dev, p_dev), "prCurve": curva_pr(y, p)},
     }

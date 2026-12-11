@@ -118,7 +118,7 @@ A reprodutibilidade determinística do pipeline foi conferida ao repetir o trein
 reproduzindo métricas idênticas.
 
 \FloatBarrier
-\subsection{Matriz de confusão e ponto de operação}
+\subsection{Matriz de confusão e ponto de operação}\label{sec:op}
 
 \begin{figure}[ht]
 \centering
@@ -142,7 +142,34 @@ Nessa rodada (\cod{juiz-qwen-aceite}, registrada em \emph{Staging} e promovida m
 \emph{Model Registry}), a proporção de inválidas entre as questões servidas cai de \filtroSem{} sem o filtro para
 \filtroCom{} com ele (\filtroServidas{} de \nTeste{} questões servidas). A parcela de válidas servidas sobe
 \filtroGanho{} (IC 95\% \filtroGanhoIc{}); o filtro bloqueia \filtroBloqueadas{} das inválidas e mantém
-\filtroValidasMantidas{} das válidas.
+\filtroValidasMantidas{} das válidas. Na rodada padrão atual com o juiz local cego (\cod{juiz-gemma4}, exibida na última
+execução do dashboard), o filtro serve \gemmaFiltroServidas{} de \nTeste{} questões, reduzindo as inválidas servidas de
+\filtroSem{} para \gemmaFiltroCom{} (+\gemmaFiltroGanhoPp{}~p.p. de válidas), mantendo \gemmaFiltroValidasMantidas{} das
+válidas e bloqueando \gemmaFiltroBloqueadas{} das inválidas.
+
+\textbf{Ganho em \emph{Best-of-N} (uso no aplicativo).} No aplicativo, o filtro não atua apenas item a item: ele ranqueia
+as candidatas geradas para cada questão base (menor $P(\text{inválida})$) e recorre à questão original do ENEM quando
+nenhuma passa do limiar (ADR~0016). A Tabela~\ref{tab:bestofn} resume essa avaliação na rodada \cod{juiz-gemma4} sobre as
+\bonBases{} questões base do teste de 2024 (média de \bonMediaCand{} candidatas por base). Como muitas bases de teste
+têm poucas candidatas, o ranqueamento puro empata com o sorteio no agregado (\bonSorteio{} $\to$ \bonEscolha{}, ganho de
+\bonGanhoPp{}~p.p., IC 95\% \bonGanhoIcPp{}~p.p.), embora já some \bonMatGanhoPp{}~p.p. em Matemática (\bonMatSorteio{}
+$\to$ \bonMatEscolha{}, IC 95\% \bonMatIcPp{}~p.p.). O ganho prático aparece quando o filtro barra as piores candidatas
+e usa a original como reserva (\bonReserva{} das bases), elevando a taxa de válidas servidas de \bonSorteio{} para
+\bonComReserva{} (\bonComReservaPp{}~p.p., IC 95\% \bonComReservaIcPp{}~p.p.).
+
+\begin{table}[ht]
+\centering
+\caption{Avaliação \emph{Best-of-N} no teste 2024 (\cod{juiz-gemma4}, Random Forest, 36 questões base)}\label{tab:bestofn}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Escopo & Bases & Cand./base & Sorteio & Escolha & Ganho (p.p.) & Reserva & Com reserva & Ganho c/ res. \\
+\midrule
+\linhas{tabela-bestofn}
+\bottomrule
+\end{tabular}
+\end{table}
 
 \FloatBarrier
 \subsection{Sobreajuste, estabilidade e hiperparâmetros}

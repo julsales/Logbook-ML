@@ -60,6 +60,8 @@ Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius de
 
 \section{Introdução}
 
+\noindent\textbf{Aviso.} Este relatório refere-se exclusivamente à disciplina de \textbf{Aprendizado de Máquina} do Projeto~6; \textbf{Sistemas Embarcados} (bem como coleta por \emph{hardware} ou protocolo MQTT) \textbf{não foram utilizados} no projeto: é o \textbf{Logbook-ML} que comunica novos itens via HTTP pela API de inferência e pelo Airflow (ADR~0005), enquanto o aplicativo \textbf{Logbook} apenas baixa os modelos publicados e executa a inferência localmente.
+
 Gerar questões é um jeito barato de transformar o material de estudo em prática de recuperação. Com um modelo de
 linguagem pequeno rodando no próprio computador, porém, a questão gerada pode ter o gabarito errado, duas
 alternativas defensáveis ou um comando que não depende do texto. Por isso é preciso filtrar o item antes de entregá-lo ao estudante.
@@ -132,6 +134,7 @@ Airflow e API de inferência & Duas DAGs; API em FastAPI & \ref{sec:mlops} \\
 Dashboard integrado & Streamlit, lendo relatórios e a API & \ref{sec:mlops} \\
 Docker Compose em um comando & \cod{docker compose up -{}-build}; banco em arquivo (SQLite) & \ref{sec:mlops} \\
 Entrada de dados novos & API de inferência (HTTP) e caixa de entrada lida pelo Airflow & \ref{sec:mlops} \\
+Sistema embarcado e MQTT & Não utilizado no projeto (fora do escopo; dados entram via API HTTP) & Intro., \ref{sec:mlops} \\
 Recuperação RAG & Submodelo de \emph{embeddings} locais (\cod{nomic-embed-text}), Hit@8 e MRR no ENEM e no chat & \ref{sec:rag} \\
 
 \bottomrule
@@ -367,8 +370,10 @@ por questão base de 2024 e servir a de menor probabilidade de ser inválida. A 
 modelo foi treinado com rótulos de um juiz de IA e a avaliação usou o mesmo tipo de juiz; ele só mostra que o
 mecanismo de seleção reproduz o juiz. A própria checagem do juiz mostra o quanto o rótulo depende de quem julga: em 40
 candidatas, um segundo modelo (GLM) concordou com o principal com kappa \realKappaOutro{} e foi substituído por outro (DeepSeek),
-que chegou a \realKappaDeepseek{}; o principal, repetido em 30, chegou a \realKappaRepetido{}. Na data da medição, o aplicativo ainda filtrava item
-a item, sem \emph{Best-of-N}.
+que chegou a \realKappaDeepseek{}; o principal, repetido em 30, chegou a \realKappaRepetido{}. A avaliação atualizada do
+\emph{Best-of-N} sobre os rótulos revisados do teste de 2024 está na Seção~\ref{sec:op} (Tabela~\ref{tab:bestofn}); o
+aplicativo \textbf{Logbook} já implementa essa escolha entre $N$ candidatas com reserva da questão original do ENEM
+(ADR~0016).
 
 \subsection{Recuperação do RAG}\label{sec:rag}
 
