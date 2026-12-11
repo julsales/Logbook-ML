@@ -139,48 +139,6 @@ def metric_table(section_prefix: str, *chaves: str) -> None:
         st.markdown("\n\n".join([glossario.texto("tabela_metas"), *(glossario.texto(c) for c in chaves)]))
 
 
-AJUDA_SECAO = {
-    "Geração": "formato e diversidade das questões geradas pela IA",
-    "Rotulagem": "concordância entre dois avaliadores no piloto (κ ≥ 0,60)",
-    "Classificador": "o modelo que barra questões inválidas, avaliado no teste 2024",
-    "Modelo ENEM": "o que muda para o aluno com e sem o modelo",
-    "Modelo socrático": "turnos válidos, vazamento e idioma (nota cega humana pendente)",
-    "RAG": "busca no ENEM e nas anotações (julgamento humano das respostas pendente)",
-    "Execução": "tempo de resposta na máquina de teste",
-}
-
-
-# A parte das metas que pertence a cada aba opcional: some junto com a aba quando ela não tem dados.
-SECAO_DA_ABA = {"socratic": "Modelo socrático", "rag": "RAG", "bench": "Execução"}
-
-
-def tiles(ocultas: tuple[str, ...] = ()) -> None:
-    st.markdown("### Metas")
-    st.caption("Cada cartão resume uma parte do projeto: verde = atingidas, vermelho = abaixo da meta e cinza = "
-               "avaliação humana ainda pendente. Os detalhes de cada parte estão nas abas acima.")
-    html = ["<div class='lb-tiles'>"]
-    for section in dict.fromkeys(m.section for m in BOARD.metrics if not m.section.startswith(ocultas)):
-        items = [m for m in BOARD.metrics if m.section == section and m.status != metrics.INFO]
-        met = sum(m.status == metrics.OK for m in items)
-        fail = sum(m.status == metrics.FAIL for m in items)
-        miss = sum(m.status == metrics.MISSING for m in items)
-        total = max(len(items), 1)
-        bar = "".join(f"<span style='width:{100 * n / total:.1f}%;background:{c}'></span>"
-                      for n, c in ((met, OK_C), (fail, BAD_C), (miss, BORDER)) if n)
-        partes = []
-        if fail:
-            partes.append(f"{fail} abaixo da meta")
-        if miss:
-            partes.append(f"{miss} pendente" if miss == 1 else f"{miss} pendentes")
-        detail = " · ".join(partes) if partes else "todas as metas"
-        ajuda = next((h for k, h in AJUDA_SECAO.items() if section.startswith(k)), "")
-        html.append(f"<div class='lb-tile' title='{ajuda}'><div class='k'>{section}</div><div class='v'>{met}/{len(items)}</div>"
-                    f"<div class='s'>metas atingidas · {detail}</div><div class='s'>{ajuda}</div>"
-                    f"<div class='lb-bar'>{bar}</div></div>")
-    html.append("</div>")
-    st.markdown("".join(html), unsafe_allow_html=True)
-
-
 # ---------------------------------------------------------------- abas
 
 
@@ -1037,6 +995,3 @@ ABAS += [OPCIONAIS[k] for k in OPCIONAIS if k in com_dados]
 for tab, (_, fn) in zip(st.tabs([nome for nome, _ in ABAS]), ABAS):
     with tab:
         fn()
-
-st.divider()
-tiles(tuple(SECAO_DA_ABA[k] for k in SECAO_DA_ABA if k not in com_dados))
