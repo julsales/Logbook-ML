@@ -35,7 +35,7 @@ barram; os mais lenientes (Qwen3 14B, Gemma 4 E4B cego e hy4-flash) deixam passa
 precisão; e o Gemma 3 12B cobre apenas parte do lote ($n=198$, 8 no teste). O veredito tem mais valor quando um
 classificador aprende a pesá-lo, o que é o uso da próxima subseção.
 
-\begin{table}[!htbp]
+\begin{table}[H]
 \centering
 \caption{Veredito direto de cada juiz contra os rótulos (positivo = inválida)}\label{tab:juizes}
 \footnotesize
@@ -56,7 +56,7 @@ baseline e as seis famílias na rodada com o painel de quatro juízes (regra de 
 resume as cinco rodadas salvas (incluindo o Gemma 4 E4B local em modo cego). A Figura~\ref{fig:auc-configs} reúne os
 ROC-AUC de teste de todas as configurações.
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \caption{Painel de juízes: baseline e famílias ($\star$ = escolhida por menor Brier na CV; limiar por aceite)}\label{tab:familias}
 \scriptsize
@@ -72,7 +72,7 @@ Modelo & F1 CV & F1 aninh. & F1 LOGO & AUC CV & Prec. & Recall & F1 & PR-AUC & A
 \end{tabular}
 \end{table}
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \caption{Modelo escolhido pela CV em cada rodada salva, com IC de 95\% no teste}\label{tab:configs}
 \scriptsize
@@ -86,7 +86,7 @@ Rodada & Atrib. & Escolhido & AUC CV & AUC teste [IC] & AUC $-$ prior [IC] & F1 
 \end{tabular}
 \end{table}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figuras/res-auc-configs}
 \caption{ROC-AUC no teste: rodadas registradas em ADR (losangos) e rodadas salvas}\label{fig:auc-configs}
@@ -118,7 +118,7 @@ reproduzindo métricas idênticas.
 \FloatBarrier
 \subsection{Matriz de confusão e ponto de operação}\label{sec:op}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figuras/res-confusao}
 \caption{Matrizes de confusão do modelo escolhido, na CV (fora do \emph{fold}) e no teste}\label{fig:confusao}
@@ -130,7 +130,7 @@ A Figura~\ref{fig:confusao} mostra o custo prático. Com a regra de recall (\cod
 prevalência de 34,3\%) e recall de \recSelAceite{}. A Figura~\ref{fig:pr} confirma o ganho de precisão na faixa de
 operação do filtro.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.75\textwidth]{figuras/res-pr}
 \caption{Curvas precisão $\times$ recall da classe inválida no teste}\label{fig:pr}
@@ -155,7 +155,7 @@ $\to$ \bonMatEscolha{}, IC 95\% \bonMatIcPp{}~p.p.). O ganho prático aparece qu
 e usa a original como reserva (\bonReserva{} das bases), elevando a taxa de válidas servidas de \bonSorteio{} para
 \bonComReserva{} (\bonComReservaPp{}~p.p., IC 95\% \bonComReservaIcPp{}~p.p.).
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \caption{Avaliação \emph{Best-of-N} no teste 2024 (\cod{juiz-gemma4}, Random Forest, 36 questões base)}\label{tab:bestofn}
 \scriptsize
@@ -172,7 +172,7 @@ Escopo & Bases & Cand./base & Sorteio & Escolha & Ganho (p.p.) & Reserva & Com r
 \FloatBarrier
 \subsection{Sobreajuste, estabilidade e hiperparâmetros}
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{figuras/res-sobreajuste}
 \caption{(a) ROC-AUC no treino, na validação e no teste; (b) F1 de CV de toda a grade}\label{fig:sobreajuste}
@@ -193,7 +193,7 @@ esperado, e o \emph{leave-one-group-out} concorda com o k-fold: a conclusão nã
 F1 da grade é estreita, e as diferenças ficam abaixo do desvio entre \emph{folds}; a escolha entre configurações tem
 pouco efeito aqui, e é pouco provável que uma busca maior mude a conclusão.
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \caption{Busca em grade (painel de juízes)}\label{tab:grade}
 \footnotesize

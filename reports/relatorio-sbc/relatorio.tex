@@ -12,6 +12,7 @@
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage[section]{placeins}
+\usepackage{float}
 \usepackage[hidelinks]{hyperref}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit}
@@ -117,7 +118,7 @@ descarregamento de VRAM para continuar cabendo no computador do estudante (detal
 especificação da disciplina, divulgada depois, trouxe de volta Airflow, API de inferência, Docker Compose e dashboard
 técnico. A Tabela~\ref{tab:requisitos} mostra onde cada exigência é tratada.
 
-\begin{table}[!htbp]
+\begin{table}[H]
 \centering
 \caption{Atendimento à especificação da disciplina}\label{tab:requisitos}
 \footnotesize
@@ -224,7 +225,7 @@ Regressão Logística e KNN usam padronização (\cod{StandardScaler}) ajustada 
 
 \subsection{O ENEM de texto}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figuras/eda-composicao}
 \caption{Questões só de texto por edição e área (a) e parcela que depende de imagem (b)}\label{fig:composicao}
@@ -235,7 +236,7 @@ antigas. A edição de 2016 é maior porque a fonte traz as duas aplicações. A
 menos de 4\% (até 2017) para 25\% a 34\% (de 2022 em diante). O salto coincide com a troca de fonte, então edição e
 fonte estão confundidas: não dá para separar mudança da prova de diferença de marcação.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figuras/eda-tamanho}
 \caption{Tamanho do enunciado por área (a) e no desenvolvimento e no teste (b)}\label{fig:tamanho}
@@ -246,7 +247,7 @@ apoio (Figura~\ref{fig:tamanho}a); a cauda longa justifica o logaritmo. Desenvol
 (medianas de 111 e 106 palavras), o que indica que, nesse aspecto, 2024 representa o treino
 (Figura~\ref{fig:tamanho}b).
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figuras/eda-atalhos}
 \caption{Atalhos nas questões originais: letra do gabarito (a) e tamanho da alternativa certa (b)}\label{fig:atalhos}
@@ -259,7 +260,7 @@ ou pelo tamanho não funciona; um classificador das derivadas não deveria encon
 \FloatBarrier
 \subsection{As questões derivadas rotuladas}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figuras/eda-rotulos}
 \caption{Taxa de itens inválidos por área (a) e critérios violados pelos itens inválidos (b)}\label{fig:rotulos}
@@ -269,13 +270,13 @@ A classe inválida é minoritária, mas não rara (\pctInvalidos{}), e varia por
 Natureza (maior) (Figura~\ref{fig:rotulos}a). O erro dominante é a falta de resposta única, em \nRespostaUnica{} dos
 \nInvalidos{} itens inválidos (Figura~\ref{fig:rotulos}b; um item pode violar mais de um critério). Esse é um erro de \emph{sentido}: para percebê-lo é preciso resolver a questão, o que um segundo modelo pode fazer.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figuras/eda-atributos}
 \caption{Quatro atributos de texto em itens válidos e inválidos, com o ROC-AUC de cada um}\label{fig:atributos}
 \end{figure}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figuras/eda-auc-atributos}
 \caption{Distribuição do ROC-AUC univariado dos \nAtributos{} atributos de texto}\label{fig:auc-atributos}
@@ -385,7 +386,7 @@ dele. Fidelidade, precisão das citações e relevância das respostas~\cite{es2
 não foi feito.
 % PENDENTE: julgamento das respostas por dois avaliadores.
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \caption{Recuperação, com consultas sintéticas}\label{tab:rag}
 \small
@@ -409,7 +410,7 @@ pico de \socVram{}~GB de VRAM, perda de validação \socPerda{}). Um turno é v�
 e responde no idioma do estudante. A Tabela~\ref{tab:socratico} compara com o modelo base em 60 cenários de 2024, com
 temperatura zero e o teste de McNemar exato~\cite{mcnemar1947}.
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \caption{Turnos socráticos válidos em 60 cenários (pontuação automática)}\label{tab:socratico}
 \small
@@ -430,7 +431,7 @@ pedagógica cega dada por duas pessoas.
 
 \section{Arquitetura e MLOps}\label{sec:mlops}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[font=\scriptsize, node distance=4mm and 5mm,
   caixa/.style={draw, rounded corners=1.5pt, align=center, minimum height=9mm, text width=29mm},
@@ -565,7 +566,7 @@ depois da limpeza e é menor com os rótulos que um integrante deu sozinho no pi
 inflação possa chegar a 0{,}05 a 0{,}10 de ROC-AUC; ela não foi medida, e só rótulos humanos independentes a
 resolvem.
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering
 \caption{Kappa entre o veredito direto de cada juiz e três versões dos rótulos}\label{tab:vies}
 \small
