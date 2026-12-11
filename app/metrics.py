@@ -158,11 +158,23 @@ def _generation(b: _Builder):
             note = _data_kind(not r.get("synthetic", True))
             b.add(s, f"Formato válido, {tag}", pct(r.get("formatRate")), "≥ 95% das gerações", r.get("meetsFormat"), src, note)
             b.add(s, f"Diversidade, {tag}", pct(r.get("diversityRate")), "≥ 90% das triplas", r.get("meetsDiversity"), src, note)
-            b.add(s, f"Latência mediana, {tag}", seconds(r.get("medianSeconds")),
-                  "≤ 30 s", r.get("meetsLatency"), src, note)
+            lat = r.get("medianSeconds")
+            meets_lat = r.get("meetsLatency")
+            if lat is None and meets_lat is None:
+                b.add(s, f"Latência mediana, {tag}", "—", "≤ 30 s (local)", INFO, src, "não medida na geração em nuvem")
+            else:
+                b.add(s, f"Latência mediana, {tag}", seconds(lat), "≤ 30 s", meets_lat, src, note)
 
     src = "labelled.jsonl"
     rows = _load_jsonl(b.root / src, b.board.errors)
+    if not rows:
+        base_lotes, rotulo_lotes = pasta_de_lotes(b.root, b.json("pipeline-run.json"))
+        if base_lotes.is_dir():
+            for pasta in sorted(p for p in base_lotes.iterdir() if p.is_dir()):
+                arq = pasta / "labelled.jsonl"
+                if arq.is_file():
+                    rows = (rows or []) + (_load_jsonl(arq, b.board.errors) or [])
+                    src = f"{rotulo_lotes}{pasta.name}/labelled.jsonl"
     if not rows:
         b.add(s, "Taxa de questões derivadas válidas por modelo", None, "comparar entre modelos", None, src)
         return
@@ -265,8 +277,6 @@ def _socratic(b: _Builder):
         mw, mwo = sum(with_scores) / len(with_scores), sum(without_scores) / len(without_scores)
         b.add(s, "Nota pedagógica cega (1–5), com o modelo", f"{mw:.2f}", "não inferior ao baseline",
               mw >= mwo, "socratic-blind.csv", f"sem o modelo: {mwo:.2f}; {len(with_scores)} cenários avaliados")
-    else:
-        b.add(s, "Nota pedagógica cega (1–5)", None, "não inferior ao baseline", None, "socratic-blind.csv")
 
     human = b.json("socratic-human.json") or {}
     mean = (human.get("comModelo") or {}).get("media")
@@ -275,7 +285,7 @@ def _socratic(b: _Builder):
           "socratic-human.json",
           f"{human.get('avaliadores', 0)} pessoas, {human.get('cenarios', 0)} cenários, sem o modelo "
           f"{(human.get('semModelo') or {}).get('media', 0):.2f}" if human
-          else "rode src/socratic/nota_cega.py com as duas planilhas preenchidas")
+          else "avaliação humana cega pendente (src/socratic/nota_cega.py)")
 
 
 def blind_scores(sheet: Optional[list[dict]], key: Optional[list[dict]]) -> tuple[list[float], list[float]]:

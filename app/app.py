@@ -140,12 +140,12 @@ def metric_table(section_prefix: str, *chaves: str) -> None:
 
 
 AJUDA_SECAO = {
-    "Geração": "metas da geração de questões; o relatório vem do gerador antigo, por isso aparece vazio",
-    "Rotulagem": "as duas pessoas rotulando; precisa das planilhas preenchidas",
+    "Geração": "formato e diversidade das questões geradas pela IA",
+    "Rotulagem": "concordância entre dois avaliadores no piloto (κ ≥ 0,60)",
     "Classificador": "o modelo que barra questões inválidas, avaliado no teste 2024",
     "Modelo ENEM": "o que muda para o aluno com e sem o modelo",
-    "Modelo socrático": "o tutor que pergunta em vez de dar a resposta",
-    "RAG": "a busca nas anotações do aluno",
+    "Modelo socrático": "turnos válidos, vazamento e idioma (nota cega humana pendente)",
+    "RAG": "busca no ENEM e nas anotações (julgamento humano das respostas pendente)",
     "Execução": "tempo de resposta na máquina de teste",
 }
 
@@ -156,9 +156,8 @@ SECAO_DA_ABA = {"socratic": "Modelo socrático", "rag": "RAG", "bench": "Execuç
 
 def tiles(ocultas: tuple[str, ...] = ()) -> None:
     st.markdown("### Metas")
-    st.caption("Cada cartão é uma parte do projeto. O número é quantas das metas dela já foram **atingidas**; a barra "
-               "mostra verde = atingidas, vermelho = não atingidas e cinza = ainda **sem dados** (essa avaliação "
-               "ainda não rodou). Os detalhes de cada parte estão nas abas acima.")
+    st.caption("Cada cartão resume uma parte do projeto: verde = atingidas, vermelho = abaixo da meta e cinza = "
+               "avaliação humana ainda pendente. Os detalhes de cada parte estão nas abas acima.")
     html = ["<div class='lb-tiles'>"]
     for section in dict.fromkeys(m.section for m in BOARD.metrics if not m.section.startswith(ocultas)):
         items = [m for m in BOARD.metrics if m.section == section and m.status != metrics.INFO]
@@ -168,7 +167,12 @@ def tiles(ocultas: tuple[str, ...] = ()) -> None:
         total = max(len(items), 1)
         bar = "".join(f"<span style='width:{100 * n / total:.1f}%;background:{c}'></span>"
                       for n, c in ((met, OK_C), (fail, BAD_C), (miss, BORDER)) if n)
-        detail = f"{fail} não atingiu · {miss} sem dados" if (fail or miss) else "todas as metas"
+        partes = []
+        if fail:
+            partes.append(f"{fail} abaixo da meta")
+        if miss:
+            partes.append(f"{miss} pendente" if miss == 1 else f"{miss} pendentes")
+        detail = " · ".join(partes) if partes else "todas as metas"
         ajuda = next((h for k, h in AJUDA_SECAO.items() if section.startswith(k)), "")
         html.append(f"<div class='lb-tile' title='{ajuda}'><div class='k'>{section}</div><div class='v'>{met}/{len(items)}</div>"
                     f"<div class='s'>metas atingidas · {detail}</div><div class='s'>{ajuda}</div>"
