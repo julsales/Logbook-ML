@@ -470,6 +470,14 @@ def grafico_confusao(rep: dict) -> None:
             show(fig)
     st.caption("Inválida barrada = acerto. Inválida liberada = questão ruim chega ao aluno. "
                "Válida barrada = boa questão descartada à toa.")
+    if rep.get("thresholdRule") == "aceite":
+        alvo = rep.get("acceptRateTarget") or 0.8
+        cv = mc.get("cv")
+        cv_prec = (cv["tp"] / (cv["tp"] + cv["fp"])) if cv and (cv["tp"] + cv["fp"]) else None
+        extra_prec = f" (precisão de {fmt_pct(cv_prec)} na CV)" if cv_prec is not None else ""
+        st.caption(f"Como o limiar é calibrado para aceitar cerca de {alvo:.0%} das questões no desenvolvimento, o filtro "
+                   f"atua como uma peneira seletiva: barra só os casos mais suspeitos{extra_prec} para não descartar "
+                   "boas questões em excesso — por isso o recall e o F1 ficam propositalmente mais baixos.")
 
 
 def grafico_pr(rep: dict) -> None:
@@ -555,24 +563,50 @@ def tab_treino() -> None:
                         ("Configs", len(grade))]
 
         st.markdown("#### 1. Resumo do modelo escolhido")
+        prior_cv = (rep.get("priorBaseline") or {}).get("cvRocAuc")
+        sinal_v = "—"
+        sinal_s = "vencedor na CV"
+        if escolhido:
+            if escolhido["cvRocAuc"] is not None:
+                sinal_v = f"ROC-AUC {fmt_num(escolhido['cvRocAuc'])}"
+                partes_sinal = []
+                if escolhido["cvPrecisao"] is not None:
+                    partes_sinal.append(f"Precisão {fmt_pct(escolhido['cvPrecisao'])}")
+                if escolhido["cvBrier"] is not None:
+                    partes_sinal.append(f"Brier {fmt_num(escolhido['cvBrier'], 3)}")
+                if prior_cv is not None:
+                    partes_sinal.append(f"prior {fmt_num(prior_cv)}")
+                sinal_s = " · ".join(partes_sinal) or f"F1 CV {fmt_num(escolhido['cv'])}"
+            elif escolhido["cv"] is not None:
+                sinal_v = f"F1 CV {fmt_num(escolhido['cv'])}"
+                sinal_s = "validação cruzada agrupada"
+        total_itens = (run or {}).get("itens", rep.get("devExamples", 0) + rep.get("testExamples", 0))
+        n_cols = atributos.get("colunas")
         st.markdown(stat_html([
             ("Modelo escolhido", selecionado_nome,
-             f"{escolhido['params']} · F1 CV {fmt_num(escolhido['cv'])}" if escolhido and escolhido["cv"] is not None else "vencedor na CV"),
-            ("Questões", str((run or {}).get("itens", rep.get("devExamples", 0) + rep.get("testExamples", 0))),
-             f"{rep.get('devExamples', '—')} dev · {rep.get('testExamples', '—')} teste 2024 · {rep.get('folds', 5)} dobras"),
-            ("Atributos por questão", str(atributos.get("colunas", "—")), descrever_atributos(rep, atributos)),
+             escolhido["params"] if escolhido and escolhido["params"] else "vencedor na CV"),
+            ("Sinal na validação (CV)", sinal_v, sinal_s),
+            ("Base e atributos",
+             f"{total_itens} · {n_cols} atrib." if n_cols is not None else str(total_itens),
+             f"{rep.get('devExamples', '—')} dev · {rep.get('testExamples', '—')} teste · {descrever_atributos(rep, atributos)}"),
             ("Model Registry", f"v{registro.get('versao', '—')} · {registro.get('estagio', '—')}",
              " · ".join(f"{n} {v}" for n, v in experimentos)),
         ]), unsafe_allow_html=True)
         link = servicos.mlflow_url()
         if link:
             st.caption(f"Histórico completo de rodadas disponível no MLflow em {link.replace('mlflow:5000', 'localhost:5000')}.")
-        explicar("modelo_escolhido", "divisao_dev_teste", "atributos", "dobras", "cv_agrupada",
+        explicar("modelo_escolhido", "roc_auc", "brier", "divisao_dev_teste", "atributos", "dobras", "cv_agrupada",
                  "model_registry", "mlflow", titulo="Entenda o resumo do treino e o registro")
 
         st.markdown("#### 2. Comparação de modelos e baselines")
-        st.caption("Baselines são as réguas mínimas de comparação. A escolha usa o **F1 da classe inválida** "
-                   "na validação cruzada agrupada; o teste 2024 entra só como relatório final.")
+        usa_brier = any(x["cvBrier"] is not None for x in tabela if not x["baseline"])
+        if usa_brier:
+            st.caption("Baselines são as réguas mínimas de comparação. A escolha usa o menor **Brier score** na validação "
+                       "cruzada agrupada (com desempate por ROC-AUC e PR-AUC) para priorizar probabilidades bem "
+                       "calibradas; o teste 2024 entra só como relatório final.")
+        else:
+            st.caption("Baselines são as réguas mínimas de comparação. A escolha usa a validação cruzada agrupada; "
+                       "o teste 2024 entra só como relatório final.")
         nomes = [("◆ " if x["escolhido"] else "") + nome_familia(x["familia"]) for x in tabela]
         c1, c2 = st.columns(2)
         with c1:
@@ -608,8 +642,12 @@ def tab_treino() -> None:
                 "Modelo": ("◆ " if x["escolhido"] else "") + nome_familia(x["familia"]),
                 "Tipo": "baseline" if x["baseline"] else "modelo",
                 "Melhor configuração": x["params"] or "—",
+                "ROC-AUC CV": fmt_num(x["cvRocAuc"]),
+                "Precisão CV": fmt_pct(x["cvPrecisao"]),
+                "Brier CV": fmt_num(x["cvBrier"], 3),
                 "F1 CV": fmt_num(x["cv"]), "± desvio": fmt_num(x["cvDesvio"]),
                 "F1 LOGO": fmt_num(x["logo"]), "F1 CV aninhada": fmt_num(x["aninhada"]),
+                "ROC-AUC teste": fmt_num(x["testeRocAuc"]),
                 "F1 teste 2024": fmt_num(x["teste"]), "Recall teste": fmt_num(x["recall"]),
                 "Configurações testadas": x["configuracoes"]} for x in tabela]),
                 hide_index=True, use_container_width=True)
@@ -693,19 +731,54 @@ def tab_ganho() -> None:
     st.markdown("#### Best-of-N: escolha do modelo no app")
     if principal:
         ic = principal["ic95"]
-        st.markdown(stat_html([
-            ("Best-of-N contra sorteio", f"{pp(principal['pp'])} p.p.",
-             " · ".join(([f"IC 95%: {pp(ic[0])} a {pp(ic[1])} p.p."] if ic else [])
-                        + ([f"{principal['bases']} questões-base"] if principal["bases"] else []))),
-            ("Candidata sorteada", fmt_pct(principal["sorteio"]), "válidas sem o modelo escolher"),
-            ("Candidata escolhida", fmt_pct(principal["escolha"]), "válidas com o modelo escolhendo"),
-        ]), unsafe_allow_html=True)
+        fb_val = principal.get("comFallback")
+        fb_pp = principal.get("ganhoComFallbackPp")
+        fb_rate = principal.get("fallback")
+        media_cand = principal.get("mediaCandidatas")
+        if fb_val is not None and fb_pp is not None:
+            detalhe_app = [f"{pp(fb_pp)} p.p. sobre o sorteio"]
+            if fb_rate is not None:
+                detalhe_app.append(f"usa a original em {fmt_pct(fb_rate)}")
+            detalhe_sorteio = []
+            if principal["bases"]:
+                detalhe_sorteio.append(f"{principal['bases']} questões-base")
+            if media_cand is not None:
+                detalhe_sorteio.append(f"média de {fmt_num(media_cand, 1)} candidatas/base")
+            detalhe_puro = [f"{pp(principal['pp'])} p.p. sem reserva"]
+            if ic:
+                detalhe_puro.append(f"IC 95%: {pp(ic[0])} a {pp(ic[1])} p.p.")
+            st.markdown(stat_html([
+                ("Válidas no fluxo do app", fmt_pct(fb_val), " · ".join(detalhe_app)),
+                ("Sem o modelo (sorteio)", fmt_pct(principal["sorteio"]), " · ".join(detalhe_sorteio) or "sem filtro nem reserva"),
+                ("Só ranqueando candidatas", fmt_pct(principal["escolha"]), " · ".join(detalhe_puro)),
+            ]), unsafe_allow_html=True)
+        else:
+            st.markdown(stat_html([
+                ("Best-of-N contra sorteio", f"{pp(principal['pp'])} p.p.",
+                 " · ".join(([f"IC 95%: {pp(ic[0])} a {pp(ic[1])} p.p."] if ic else [])
+                            + ([f"{principal['bases']} questões-base"] if principal["bases"] else []))),
+                ("Candidata sorteada", fmt_pct(principal["sorteio"]), "válidas sem o modelo escolher"),
+                ("Candidata escolhida", fmt_pct(principal["escolha"]), "válidas com o modelo escolhendo"),
+            ]), unsafe_allow_html=True)
     else:
         empty("avaliação de Best-of-N ainda não gerada pelo pipeline")
 
     if rows:
+        melhor_area = max((r for r in rows if r["escopo"] in metrics.AREA_NOME and r["ganho"] is not None),
+                          key=lambda r: r["ganho"], default=None)
+        nota_cand = ""
+        if principal and principal.get("mediaCandidatas") is not None and principal.get("bases"):
+            nota_cand = (f" Como o teste 2024 tem {principal['bases']} questões-base com média de "
+                         f"{fmt_num(principal['mediaCandidatas'], 1)} candidatas por base, muitas bases têm pouca margem "
+                         "para ranqueamento puro — o ganho prático aparece principalmente quando o filtro barra as piores "
+                         "e recorre à questão original")
+            if melhor_area and melhor_area["ganho"] > 0.05:
+                nota_cand += (f" (e em {nome_escopo(melhor_area['escopo'])}, o ranqueamento sozinho já soma "
+                              f"{pp(100 * melhor_area['ganho'])} p.p.).")
+            else:
+                nota_cand += "."
         st.caption("Para cada questão-base há N candidatas; o modelo escolhe a de menor chance de ser inválida e, "
-                   "se ela ainda passar do limiar, o app recorre à questão original do ENEM.")
+                   "se ela ainda passar do limiar, o app recorre à questão original do ENEM." + nota_cand)
         todos = [r for r in rows if r["escopo"] in ("all", "linguagens", "humanas", "natureza", "matematica")] or rows
         fig = go.Figure()
         for i, (key, label) in enumerate((("sorteio", "candidata sorteada"), ("escolha", "candidata escolhida"),
@@ -744,9 +817,13 @@ def tab_ganho() -> None:
             fig.update_yaxes(range=[0, max(wo["invalidRate"], w["invalidRate"], 0.05) * 1.25])
             show(fig)
         with c2:
+            queda_pp = 100 * (wo["invalidRate"] - w["invalidRate"])
             st.markdown(stat_html([("Válidas mantidas", fmt_pct(enem["validKept"]), "boas questões preservadas pelo filtro"),
                                    ("Inválidas bloqueadas", fmt_pct(enem["invalidBlocked"]), f"de {enem['invalid']} inválidas no teste")]),
                         unsafe_allow_html=True)
+            if queda_pp > 0:
+                st.caption(f"Reduz as inválidas servidas de {fmt_pct(wo['invalidRate'])} para {fmt_pct(w['invalidRate'])} "
+                           f"(-{fmt_num(queda_pp, 1)} p.p.), preservando {fmt_pct(enem['validKept'])} das boas questões.")
         explicar("com_sem_modelo", "validas_mantidas", "invalidas_bloqueadas", titulo="Como ler o filtro direto")
     metric_table("Modelo ENEM")
 

@@ -33,8 +33,8 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     "aba_ganho": {
         "titulo": "Ganho",
-        "o_que_e": "Mede no teste de 2024 o quanto o filtro melhora a taxa de questões válidas entregues ao aluno, em Best-of-N e no filtro direto.",
-        "como_ler": "Quanto maior o ganho sobre o sorteio — com intervalo de confiança acima de zero — mais consistente é a ajuda do modelo.",
+        "o_que_e": "Mede no teste de 2024 o efeito prático do filtro nas questões entregues ao aluno: no fluxo completo do app (Best-of-N com reserva da questão original) e no filtro direto.",
+        "como_ler": "Compare o fluxo do app e a candidata escolhida com o sorteio sem filtro; com poucas questões-base no teste, o intervalo de confiança mostra a margem de incerteza.",
     },
     "aba_producao": {
         "titulo": "Produção",
@@ -388,7 +388,9 @@ GLOSSARIO: dict[str, dict[str, str]] = {
         "titulo": "F1 da classe inválida",
         "o_que_e": "Uma nota de 0 a 1 que junta precisão e recall das questões inválidas (é a média harmônica das "
                    "duas). Ela cai tanto se o modelo deixa passar inválidas quanto se barra válidas à toa.",
-        "como_ler": "Maior é melhor; 1 seria perfeito. É a métrica usada para escolher o modelo.",
+        "como_ler": "Maior é melhor; 1 seria perfeito. Quando o limiar é conservador (aceitando ~80% das questões "
+                    "para não descartar boas questões), o recall fica limitado de propósito e o F1 fica menor mesmo "
+                    "com precisão alta — leia junto com ROC-AUC, precisão e Brier.",
     },
     "precisao": {
         "titulo": "Precisão",
@@ -512,8 +514,9 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     "modelo_escolhido": {
         "titulo": "Modelo escolhido",
-        "o_que_e": "A família e a configuração com o maior F1 médio na validação cruzada agrupada do "
-                   "desenvolvimento, entre os modelos que não são baseline. É ele que vai para o app.",
+        "o_que_e": "A família e a configuração selecionadas na validação cruzada agrupada do desenvolvimento, entre "
+                   "os modelos que não são baseline, pelo menor Brier score (melhor calibração e separação de "
+                   "probabilidades, com desempate por ROC-AUC e PR-AUC). É ele que vai para o app.",
         "como_ler": "A escolha nunca olha o teste 2024. Depois de escolhido, o teste verifica se ele supera os "
                     "baselines e atende ao critério de limiar configurado na execução (taxa de aceite ou recall mínimo).",
     },
@@ -583,9 +586,9 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     "ganho_pp": {
         "titulo": "Ganho em pontos percentuais (p.p.)",
-        "o_que_e": "A diferença entre duas porcentagens, em pontos. Aqui: válidas com a candidata escolhida menos "
-                   "válidas com a sorteada.",
-        "como_ler": "Exemplo: de 70% para 80% é um ganho de +10 p.p. (e não de 10%). Positivo = o modelo ajuda.",
+        "o_que_e": "A diferença entre duas porcentagens, em pontos — tanto no ranqueamento puro (candidata escolhida "
+                   "menos sorteada) quanto no fluxo completo do app (com a questão original como reserva menos sorteada).",
+        "como_ler": "Exemplo: de 64% para 72% é um ganho de +8,0 p.p. (e não de 8%). Positivo = o modelo ajuda.",
     },
     "ic95": {
         "titulo": "Intervalo de confiança de 95% (IC 95%)",

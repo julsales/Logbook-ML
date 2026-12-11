@@ -474,13 +474,19 @@ class DiagnosticosDoTreinoTest(unittest.TestCase):
 
 class GanhoTest(unittest.TestCase):
     def test_ganho_principal_em_pontos_percentuais(self):
-        filtro = {"bestOfN": {"all": {"baseQuestions": 71, "randomPickValid": 0.726, "bestPickValid": 0.817,
-                                      "bestPickGain": 0.091, "ci95": {"bestPickGain": [0.018, 0.165]}},
+        filtro = {"bestOfN": {"all": {"baseQuestions": 71, "meanCandidates": 2.4, "randomPickValid": 0.726,
+                                      "bestPickValid": 0.817, "bestPickGain": 0.091,
+                                      "validWithFallback": 0.90, "withFallbackGain": 0.174, "fallbackRate": 0.15,
+                                      "ci95": {"bestPickGain": [0.018, 0.165], "withFallbackGain": [0.05, 0.25]}},
                               "humanas": {"bestPickGain": 0.5}}}
         g = metrics.ganho_principal(filtro)
         self.assertAlmostEqual(g["pp"], 9.1)
         self.assertEqual([round(x, 1) for x in g["ic95"]], [1.8, 16.5])
         self.assertEqual((g["sorteio"], g["escolha"], g["bases"]), (0.726, 0.817, 71))
+        self.assertAlmostEqual(g["comFallback"], 0.90)
+        self.assertAlmostEqual(g["ganhoComFallbackPp"], 17.4)
+        self.assertAlmostEqual(g["fallback"], 0.15)
+        self.assertAlmostEqual(g["mediaCandidatas"], 2.4)
 
     def test_sem_relatorio_ou_sem_escopo_all(self):
         self.assertIsNone(metrics.ganho_principal(None))

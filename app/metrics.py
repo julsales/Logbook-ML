@@ -610,18 +610,22 @@ def grade_de_hiperparametros(relatorio: Optional[dict]) -> list[dict]:
 
 
 def comparacao_de_modelos(relatorio: Optional[dict]) -> list[dict]:
-    """A tabela baseline × modelos: F1 da classe inválida em CV, LOGO, CV aninhada e teste 2024."""
+    """A tabela baseline × modelos: métricas da classe inválida em CV, LOGO, CV aninhada e teste 2024."""
     out = []
     selecionado = (relatorio or {}).get("selected")
     for r in (relatorio or {}).get("results") or []:
+        cv = r.get("cv") or {}
         teste = r.get("test") or {}
         out.append({
             "familia": r["family"], "baseline": bool(r.get("baseline")),
             "escolhido": (not r.get("baseline")) and r["family"] == selecionado,
             "params": r.get("params", ""), "cv": r.get("cvF1Mean"), "cvDesvio": r.get("cvF1Std"),
+            "cvRocAuc": cv.get("rocAuc") if cv.get("rocAuc") is not None else r.get("cvRocAucMean"),
+            "cvPrecisao": cv.get("precision"), "cvRecall": cv.get("recall"), "cvBrier": cv.get("brier"),
             "logo": (r.get("logo") or {}).get("f1"), "aninhada": (r.get("nestedCv") or {}).get("f1Mean"),
             "teste": teste.get("f1"), "recall": teste.get("recall"), "precisao": teste.get("precision"),
-            "prAuc": teste.get("prAuc"), "configuracoes": len(r.get("grid") or []),
+            "prAuc": teste.get("prAuc"), "testeRocAuc": teste.get("rocAuc"), "testeBrier": teste.get("brier"),
+            "configuracoes": len(r.get("grid") or []),
         })
     return out
 
@@ -789,14 +793,27 @@ def leitura_do_ajuste(tv: Optional[dict]) -> list[str]:
 
 
 def ganho_principal(filtro: Optional[dict]) -> Optional[dict]:
-    """O número da aba Ganho: Best-of-N contra sorteio no escopo "all" de filtro-eval.json, em pontos
-    percentuais, com o intervalo de 95% quando houver. None sem o relatório."""
+    """Os números principais da aba Ganho no escopo "all" de filtro-eval.json: Best-of-N puro e com reserva
+    da questão original do ENEM, em pontos percentuais e com intervalos de 95% quando houver."""
     b = ((filtro or {}).get("bestOfN") or {}).get("all")
     if not b or b.get("bestPickGain") is None:
         return None
-    ic = (b.get("ci95") or {}).get("bestPickGain")
-    return {"pp": 100 * b["bestPickGain"], "ic95": [100 * x for x in ic] if ic and len(ic) == 2 else None,
-            "sorteio": b.get("randomPickValid"), "escolha": b.get("bestPickValid"), "bases": b.get("baseQuestions")}
+    ci = b.get("ci95") or {}
+    ic = ci.get("bestPickGain")
+    ic_fb = ci.get("withFallbackGain")
+    fb_gain = b.get("withFallbackGain")
+    return {
+        "pp": 100 * b["bestPickGain"],
+        "ic95": [100 * x for x in ic] if ic and len(ic) == 2 else None,
+        "sorteio": b.get("randomPickValid"),
+        "escolha": b.get("bestPickValid"),
+        "bases": b.get("baseQuestions"),
+        "comFallback": b.get("validWithFallback"),
+        "ganhoComFallbackPp": 100 * fb_gain if fb_gain is not None else None,
+        "ic95ComFallback": [100 * x for x in ic_fb] if ic_fb and len(ic_fb) == 2 else None,
+        "fallback": b.get("fallbackRate"),
+        "mediaCandidatas": b.get("meanCandidates"),
+    }
 
 
 def _tem_conteudo(path: Path) -> bool:
