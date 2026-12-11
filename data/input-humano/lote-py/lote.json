@@ -1,8 +1,8 @@
 {
-  "nome": "Lote revisado humano (gerador Python)",
-  "descricao": "Questões derivadas geradas pelo script Python (Qwen3 14B) e revisadas segundo a rubrica do Inep (ADR 0024 e ADR 0027), com vereditos dos juízes locais guardados em juizes/.",
-  "gerador": "gerador em Python deste repositório (src/geracao)",
-  "modelo": "Qwen3 14B (qwen/qwen3-14b)",
+  "nome": "Lote revisado por pessoas",
+  "descricao": "Questões derivadas geradas com o Qwen3 14B e revisadas segundo a rubrica do Inep, acompanhadas dos vereditos dos juízes locais.",
+  "gerador": "gerador em Python do projeto",
+  "modelo": "Qwen3 14B",
   "filtro_previo": "revisão contra a rubrica do Inep (sem mistura com rótulos automáticos)",
-  "juiz": "revisão humana (ADR 0024/0027); juízes locais avaliados em lote-py/juizes/"
+  "juiz": "revisão humana e juízes locais"
 }

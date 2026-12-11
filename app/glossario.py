@@ -18,75 +18,55 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     # ------------------------------------------------------------ abertura de cada aba
     "aba_dados": {
         "titulo": "Dados",
-        "o_que_e": "Esta aba mostra as questões usadas no treino: quantas são, de quais questões do ENEM elas "
-                   "saíram e em que pontos o juiz de IA encontrou problemas. Também mostra o andamento das "
-                   "planilhas que as pessoas preenchem à mão.",
-        "como_ler": "Os gráficos somam todos os lotes como um conjunto só. Leia como um retrato do que existe para "
-                    "treinar, não como uma comparação entre geradores.",
+        "o_que_e": "Mostra os lotes usados no treino, os critérios que mais reprovam por área e o andamento da rotulagem humana.",
+        "como_ler": "Os gráficos consolidam todos os lotes ativos como um retrato único dos dados disponíveis para treinar.",
     },
     "aba_treino": {
         "titulo": "Treino",
-        "o_que_e": "Esta aba conta como o modelo que barra questões ruins foi escolhido: quais dados ele lê, "
-                   "com que réguas mínimas (baselines) ele foi comparado, quais tipos de modelo foram testados e "
-                   "com que ajustes.",
-        "como_ler": "Siga as seções na ordem: 1 mostra os dados, 2 compara modelos com as réguas mínimas, 3 mostra "
-                    "quais atributos fazem diferença, 4 mostra os ajustes testados e 5 mostra o modelo que venceu e onde "
-                    "ele foi registrado.",
+        "o_que_e": "Mostra o modelo escolhido para barrar questões ruins, como ele se compara aos baselines, quais grupos de atributos pesam e os ajustes testados.",
+        "como_ler": "Comece pelo resumo do modelo vencedor no topo e aprofunde na comparação, nos atributos e nas curvas de ajuste.",
     },
     "aba_juizes": {
         "titulo": "Juízes",
-        "o_que_e": "Esta aba compara os juízes de IA que dão o veredito de cada questão gerada. O filtro do app usa o "
-                   "veredito de um juiz local, de outra família que o gerador, como atributo do modelo (ADR 0029).",
-        "como_ler": "Compare cada juiz com a linha de \"só a área\": um juiz só serve se passar dela no teste 2024 e "
-                    "também na validação cruzada. Juízes de API e o juiz sem raciocínio aparecem só para estudo.",
+        "o_que_e": "Compara os juízes de IA que avaliam cada questão gerada, cujo veredito local entra como atributo do filtro.",
+        "como_ler": "Um juiz só agrega valor se superar a linha de referência (só a área) na validação cruzada e no teste 2024.",
     },
     "aba_ganho": {
         "titulo": "Ganho",
-        "o_que_e": "Esta aba responde se o modelo ajuda o aluno: compara as questões que chegariam a ele com o "
-                   "modelo filtrando e sem o modelo. Tudo é medido nas questões de 2024, que o treino nunca viu.",
-        "como_ler": "Quanto maior a parte de questões válidas servidas com o modelo, comparada com sem ele, mais o "
-                    "modelo ajuda. O intervalo de confiança diz o quanto esse ganho pode variar.",
+        "o_que_e": "Mede no teste de 2024 o quanto o filtro melhora a taxa de questões válidas entregues ao aluno, em Best-of-N e no filtro direto.",
+        "como_ler": "Quanto maior o ganho sobre o sorteio — com intervalo de confiança acima de zero — mais consistente é a ajuda do modelo.",
     },
     "aba_producao": {
         "titulo": "Produção",
-        "o_que_e": "Esta aba mostra o que está rodando agora: a execução do pipeline (a sequência automática de "
-                   "passos que lê os dados, treina e publica o modelo), os serviços no ar e as respostas que a "
-                   "API já deu.",
-        "como_ler": "Se uma execução falhar, os números das outras abas continuam sendo os da última execução "
-                    "completa: nada pela metade é publicado.",
+        "o_que_e": "Acompanha o status ao vivo do pipeline, o resumo da última execução completa, a saúde dos serviços e as inferências da API.",
+        "como_ler": "Se uma execução falhar, as demais abas preservam a última rodada concluída sem publicar nada pela metade.",
     },
     "aba_socratic": {
         "titulo": "Modelo socrático",
-        "o_que_e": "O tutor socrático ajuda o aluno fazendo perguntas em vez de dar a resposta pronta. Esta aba "
-                   "compara o tutor com o modelo ajustado e sem ele, nos mesmos cenários do ENEM 2024.",
-        "como_ler": "O modelo ajuda se ele faz mais turnos válidos (pergunta, não entrega a resposta e fala "
-                    "português) e se a diferença passa no teste estatístico.",
+        "o_que_e": "Compara o tutor ajustado com o modelo base nos cenários do ENEM 2024, medindo perguntas válidas e vazamento de resposta.",
+        "como_ler": "O ajuste vale a pena quando aumenta turnos válidos sem vazar respostas e passa no teste estatístico.",
     },
     "aba_rag": {
         "titulo": "RAG",
-        "o_que_e": "RAG é a busca nas anotações do próprio aluno: antes de responder, o app procura os trechos "
-                   "das anotações que tratam do assunto e responde com base neles.",
-        "como_ler": "As métricas dizem se a busca acha o trecho certo e se as respostas são fiéis ao que as "
-                    "anotações dizem.",
+        "o_que_e": "Avalia se a busca nas anotações do aluno recupera o trecho certo e se as respostas permanecem fiéis às fontes.",
+        "como_ler": "Compare Hit@8, MRR e o julgamento humano com as linhas tracejadas de meta.",
     },
     "aba_bench": {
         "titulo": "Desempenho local",
-        "o_que_e": "Quanto tempo o modelo leva para responder na máquina de teste, rodando no próprio computador.",
-        "como_ler": "Menos segundos é melhor. A meta vale para a mediana.",
+        "o_que_e": "Mede o tempo de resposta do modelo rodando localmente na máquina de teste.",
+        "como_ler": "Menos segundos é melhor; as metas se aplicam à mediana.",
     },
     "aba_planilhas": {
         "titulo": "Planilhas",
-        "o_que_e": "Os arquivos crus que alimentam as outras abas, um de cada vez, para conferir e baixar.",
-        "como_ler": "Use o filtro para achar uma questão pelo texto ou pelo código e o botão para baixar a "
-                    "tabela em CSV (abre em qualquer planilha).",
+        "o_que_e": "Exibe as tabelas brutas usadas pelo painel para inspeção direta e exportação.",
+        "como_ler": "Filtre por texto ou código e use o botão para baixar o recorte em CSV.",
     },
     # ------------------------------------------------------------ Dados
     "lote": {
         "titulo": "Lote",
-        "o_que_e": "Uma leva de questões geradas pela IA de uma vez, guardada na pasta de entrada do pipeline (por "
-                   "padrão `data/input-humano/`). Cada lote traz as questões derivadas, as questões do ENEM de onde "
-                   "elas saíram e o veredito de cada uma.",
-        "como_ler": "A tabela de lotes diz só quantas questões cada lote tem e quem as gerou e julgou. Os números "
+        "o_que_e": "Uma leva de questões geradas pela IA de uma vez, guardada na pasta de entrada do pipeline. "
+                   "Cada lote traz as questões derivadas, as questões do ENEM de onde elas saíram e o veredito de cada uma.",
+        "como_ler": "A tabela de lotes diz só quantas questões cada lote tem e quem as gerou e avaliou. Os números "
                     "de um lote não servem para comparar com outro: cada lote mistura gerador, modelo, filtro "
                     "prévio e tamanho de amostra diferentes.",
     },
@@ -268,15 +248,12 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     # ------------------------------------------------------------ Treino
     "atributos": {
-        "titulo": "Atributos (34 + 8)",
-        "o_que_e": "Os números que o modelo lê de cada questão; ele não lê o texto diretamente. São 8 atributos de "
-                   "embedding e tamanho (um embedding transforma o texto em números para medir o quanto dois "
-                   "textos se parecem): 6 medem semelhanças de texto entre partes da questão (comando, resposta "
-                   "marcada, alternativas e a questão-base) e 2 medem o tamanho da pergunta e da resposta. Os outros 34 são lexicais, "
-                   "contados direto nas palavras: como o comando termina, se tem negação (\"exceto\"), o tamanho "
-                   "e a repetição das alternativas, o quanto a resposta copia o texto, a posição do gabarito e a área.",
-        "como_ler": "Mais atributos não quer dizer modelo melhor. Eles só descrevem a questão; quem decide o que "
-                    "importa é o treino.",
+        "titulo": "Atributos",
+        "o_que_e": "Os números que o modelo lê de cada questão (ele não lê o texto diretamente). Conforme a configuração "
+                   "da execução, os atributos podem combinar sinais lexicais (tamanho, formato, repetições, negações "
+                   "e área), embeddings de semelhança entre partes da questão e os campos do veredito de um juiz local.",
+        "como_ler": "Mais atributos não quer dizer modelo melhor. A quantidade exata usada aparece no resumo da aba "
+                    "Treino, e a seção de grupos de atributos mostra quais sinais realmente ajudam.",
     },
     "dobras": {
         "titulo": "Dobras (folds)",
@@ -339,13 +316,12 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     "grupos_de_atributos": {
         "titulo": "Grupos de atributos",
-        "o_que_e": "O mesmo modelo escolhido, treinado de novo três vezes: só com os 8 atributos de embedding, só com os "
-                   "34 lexicais e com os 42 juntos. Cada barra é o ROC-AUC fora do treino, medido na validação cruzada "
-                   "(que nunca separa questões da mesma questão-base) e no teste de 2024. É só um relatório: o modelo "
-                   "exportado continua sendo o de 42 atributos.",
-        "como_ler": "Compare as barras de cada grupo com 0,5 (chute) e com a dos 42 juntos. Se os lexicais sozinhos "
-                    "chegam perto dos 42, os embeddings não estão acrescentando nada. Os embeddings pedem o Ollama e "
-                    "horas de cálculo numa máquina fraca; os lexicais saem do texto na hora.",
+        "o_que_e": "O mesmo modelo escolhido, treinado de novo com subconjuntos separados dos atributos ativos na "
+                   "execução (como só lexicais, só embeddings, só veredito do juiz local e todos juntos). Cada barra "
+                   "é o ROC-AUC fora do treino, medido na validação cruzada agrupada e no teste de 2024. É só um "
+                   "diagnóstico: o modelo exportado não muda.",
+        "como_ler": "Compare cada grupo com 0,5 (chute) e com o conjunto completo. Se um grupo sozinho empata com "
+                    "todos juntos, os demais atributos acrescentam pouco sinal.",
     },
     "auc_por_lote": {
         "titulo": "ROC-AUC dentro de cada lote",
@@ -423,8 +399,9 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     "recall": {
         "titulo": "Recall (sensibilidade)",
         "o_que_e": "Das questões inválidas que existiam, a parte que o modelo pegou.",
-        "como_ler": "Maior é melhor. A meta do filtro é 0,80: pegar pelo menos 8 de cada 10 inválidas. Exemplo: "
-                    "havia 20 inválidas e ele pegou 16, recall 0,80.",
+        "como_ler": "Maior é melhor. Quando o limiar é calibrado por recall mínimo, a meta é 0,80 (pegar pelo menos "
+                    "8 de cada 10 inválidas); quando o limiar é definido pela taxa de aceite no desenvolvimento, o "
+                    "recall é acompanhado como diagnóstico informativo.",
     },
     "pr_auc": {
         "titulo": "PR-AUC",
@@ -474,11 +451,12 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     "limiar": {
         "titulo": "Limiar (threshold)",
-        "o_que_e": "O ponto de corte da chance de inválida: acima dele a questão é barrada. É escolhido na validação "
-                   "cruzada como o de melhor F1 entre os que mantêm o recall em pelo menos 0,80. Os baselines usam "
-                   "0,5 fixo.",
+        "o_que_e": "O ponto de corte da chance de inválida: acima dele a questão é barrada. Conforme a regra da "
+                   "execução, ele é calibrado na validação cruzada pela taxa de aceite desejada no desenvolvimento "
+                   "(por exemplo, deixar passar cerca de 80% das questões) ou pelo melhor F1 mantendo um recall "
+                   "mínimo (como 0,80). Os baselines usam 0,5 fixo.",
         "como_ler": "Limiar baixo barra mais (pega mais inválidas, mas joga fora mais válidas); limiar alto barra "
-                    "menos.",
+                    "menos e preserva mais questões geradas.",
     },
     "teste_2024": {
         "titulo": "Teste 2024",
@@ -536,15 +514,16 @@ GLOSSARIO: dict[str, dict[str, str]] = {
         "titulo": "Modelo escolhido",
         "o_que_e": "A família e a configuração com o maior F1 médio na validação cruzada agrupada do "
                    "desenvolvimento, entre os modelos que não são baseline. É ele que vai para o app.",
-        "como_ler": "A escolha nunca olha o teste 2024. Depois de escolhido, o teste diz se ele bate os baselines "
-                    "e se atinge o recall de 0,80.",
+        "como_ler": "A escolha nunca olha o teste 2024. Depois de escolhido, o teste verifica se ele supera os "
+                    "baselines e atende ao critério de limiar configurado na execução (taxa de aceite ou recall mínimo).",
     },
     "model_registry": {
         "titulo": "Versão e estágio no Model Registry",
         "o_que_e": "O Model Registry do MLflow guarda cada modelo treinado com um número de versão. O pipeline "
-                   "tenta pôr a versão nova em Staging (aprovada para teste) se ela bater os baselines e tiver "
-                   "recall de pelo menos 0,80 no teste 2024; Production é decisão de uma pessoa.",
-        "como_ler": "\"None\" quer dizer que a versão foi registrada, mas não passou na regra para Staging.",
+                   "promove a versão nova para Staging (aprovada para teste) quando ela supera os baselines e atende "
+                   "ao critério de limiar da execução no teste 2024 (taxa de aceite esperada ou recall mínimo); "
+                   "Production é sempre decisão de uma pessoa.",
+        "como_ler": "\"None\" quer dizer que a versão foi registrada, mas não passou na regra de promoção para Staging.",
     },
     "mlflow": {
         "titulo": "MLflow",
@@ -576,8 +555,10 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     "invalidas_bloqueadas": {
         "titulo": "Inválidas bloqueadas",
-        "o_que_e": "Das questões inválidas, a parte que o modelo barrou. É o recall, no teste 2024.",
-        "como_ler": "Maior é melhor. A meta do filtro é pelo menos 80%.",
+        "o_que_e": "Das questões inválidas, a parte que o modelo barrou. É o recall, medido no teste 2024.",
+        "como_ler": "Maior é melhor. Quando o limiar é calibrado por recall mínimo, busca-se pelo menos 80%; "
+                    "quando calibrado pela taxa de aceite, mostra quantas inválidas o filtro barra preservando o "
+                    "volume de questões entregues.",
     },
     "best_of_n": {
         "titulo": "Best-of-N",
@@ -622,10 +603,10 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     },
     "passos_pipeline": {
         "titulo": "Passos do pipeline",
-        "o_que_e": "dados (confere os lotes) → atributos (calcula os 34 + 8 números de cada questão) → treino "
-                   "(baselines, famílias, validação e teste) → filtro (com e sem o modelo e Best-of-N) → mlflow "
-                   "(grava as rodadas) → registro (Model Registry) → publicar (troca os resultados) → inferencia "
-                   "(manda as questões de teste para a API, quando ela existe).",
+        "o_que_e": "dados (confere os lotes) → atributos (calcula os sinais lexicais, embeddings e/ou veredito do "
+                   "juiz local de cada questão) → treino (baselines, famílias, validação e teste) → filtro (com e "
+                   "sem o modelo e Best-of-N) → mlflow (grava as rodadas) → registro (Model Registry) → publicar "
+                   "(troca os resultados) → inferencia (manda as questões de teste para a API, quando ela existe).",
         "como_ler": "✓ = passo terminou bem; ✗ = falhou (o motivo aparece ao lado). Os segundos mostram onde o "
                     "tempo foi gasto.",
     },
@@ -685,7 +666,7 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     "nota_cega": {
         "titulo": "Nota pedagógica cega",
         "o_que_e": "Duas pessoas dão nota de 1 a 5 às duas respostas de cada cenário sem saber qual veio do modelo; "
-                   "uma chave separada, que fica fora do git, desfaz a mistura depois (src/socratic/nota_cega.py).",
+                   "uma chave separada, mantida fora do repositório, desfaz a mistura depois.",
         "como_ler": "Maior é melhor. A meta é a média do modelo ser pelo menos 3,5 e as duas pessoas darem ao modelo "
                     "média maior que à resposta sem ele.",
     },
