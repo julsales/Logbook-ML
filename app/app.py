@@ -182,20 +182,22 @@ def tiles(ocultas: tuple[str, ...] = ()) -> None:
 
 def tab_dados() -> None:
     pergunta("De onde vêm as questões e o que o juiz rejeitou?", "aba_dados")
-    lotes = metrics.load_lotes(DATA_ROOT)
+    _, rotulo_pasta = metrics.pasta_de_lotes(DATA_ROOT, R["pipeline"])
+    lotes = metrics.load_lotes(DATA_ROOT, R["pipeline"])
     for l in lotes:
         l["nome"], l["pasta"] = metrics.sem_silver(l["nome"]), metrics.sem_silver(l["pasta"])
-    st.markdown("#### Lotes de questões geradas pela IA")
-    st.caption("São as pastas de `data/input/`: o que o pipeline lê para treinar. Cada lote traz as questões derivadas "
+    st.markdown("#### Lote de questões geradas pela IA" if len(lotes) == 1 else "#### Lotes de questões geradas pela IA")
+    st.caption(f"Lido de `{rotulo_pasta}`: o que o pipeline usa para treinar. Cada lote traz as questões derivadas "
                "(geradas a partir de questões do ENEM) e o veredito de cada uma.")
     if not lotes:
-        empty("nenhum lote em data/input/ (coloque lá uma pasta com as questões rotuladas e base-questions.jsonl)")
+        empty(f"nenhum lote em {rotulo_pasta} (coloque lá uma pasta com as questões rotuladas e base-questions.jsonl)")
     else:
         total = sum(l["itens"] for l in lotes)
         invalidos = sum(l["invalidos"] for l in lotes)
+        origem_lotes = (f"{lotes[0]['nome']} <small>({lotes[0]['pasta']})</small>" if len(lotes) == 1
+                        else " · ".join(f"{l['nome']} <small>({l['pasta']})</small>" for l in lotes))
         st.markdown(stat_html([
-            ("Lotes", str(len(lotes)), " · ".join(f"{l['nome']} <small>({l['pasta']})</small>" for l in lotes)),
-            ("Questões derivadas", str(total), "somando os lotes"),
+            ("Questões derivadas", str(total), origem_lotes),
             ("Questões-base do ENEM", str(sum(l["bases"] for l in lotes)), "de onde as derivadas saíram"),
             ("Inválidas", f"{invalidos / total:.0%}" if total else "—",
              f"{invalidos} de {total}: é a classe que o modelo aprende a barrar"),
@@ -204,7 +206,7 @@ def tab_dados() -> None:
         if regra:
             explicar(f"regra_do_rotulo_{regra}".lower())
         explicar("lote", "questao_base", "questao_derivada", "questao_invalida")
-        st.markdown("#### Os dois lotes" if len(lotes) == 2 else "#### Os lotes")
+        st.markdown("#### O lote" if len(lotes) == 1 else ("#### Os dois lotes" if len(lotes) == 2 else "#### Os lotes"))
         for l in lotes:
             if l["descricao"]:
                 st.markdown(f"**{l['nome']}** <small>({l['pasta']})</small>: {metrics.sem_silver(l['descricao'])}",
@@ -224,11 +226,15 @@ def tab_dados() -> None:
             for b in l["idsBase"]:
                 contagem[b] = contagem.get(b, 0) + 1
         comuns = sum(1 for n in contagem.values() if n > 1)
-        st.caption(f"O treino usa os lotes juntos: {total} questões derivadas, "
-                   f"{sum(l['dev'] for l in lotes)} de desenvolvimento e {sum(l['teste'] for l in lotes)} de teste. "
-                   + (f"As questões-base quase não se repetem entre os lotes: {comuns} em comum, "
-                      f"{len(contagem)} distintas no total. " if len(lotes) > 1 else "")
-                   + "A tabela mostra só tamanho e origem; os gráficos abaixo somam todos os lotes como um conjunto só.")
+        if len(lotes) == 1:
+            st.caption(f"O treino usa este lote: {total} questões derivadas, "
+                       f"{sum(l['dev'] for l in lotes)} de desenvolvimento e {sum(l['teste'] for l in lotes)} de teste.")
+        else:
+            st.caption(f"O treino usa os lotes juntos: {total} questões derivadas, "
+                       f"{sum(l['dev'] for l in lotes)} de desenvolvimento e {sum(l['teste'] for l in lotes)} de teste. "
+                       f"As questões-base quase não se repetem entre os lotes: {comuns} em comum, "
+                       f"{len(contagem)} distintas no total. "
+                       "A tabela mostra só tamanho e origem; os gráficos abaixo somam todos os lotes como um conjunto só.")
         if {l["pasta"] for l in lotes} == {"go-sem-filtro", "python-filtrado"}:
             explicar("lotes_do_repositorio", "lote", "gerador", "juiz_ia")
         else:
@@ -781,7 +787,7 @@ def tab_producao() -> None:
         empty("pipeline-run.json (docker compose up --build, ou python3 src/pipeline/run.py)")
     else:
         lotes = run.get("lotes") or []
-        nomes = {l["pasta"]: l["nome"] for l in metrics.load_lotes(DATA_ROOT)}  # nome legível do lote.json
+        nomes = {l["pasta"]: l["nome"] for l in metrics.load_lotes(DATA_ROOT, run)}  # nome legível do lote.json
         st.markdown(stat_html([
             ("Execução", run.get("rodada", "—"), run.get("inicio", "")),
             ("Itens", f"{run.get('itens', 0)}",

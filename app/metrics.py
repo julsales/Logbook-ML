@@ -497,9 +497,57 @@ def somar_lotes(lotes: list[dict]) -> dict:
             "invalidos": sum(v["invalidos"] for v in por_area.values()), "porArea": por_area}
 
 
-def load_lotes(root: Path) -> list[dict]:
-    """Os lotes de entrada do pipeline (root/input/<lote>/labelled.jsonl ou labelled-silver.jsonl), resumidos."""
-    base = Path(root) / "input"
+def _tem_lotes(pasta: Path) -> bool:
+    if not pasta.is_dir():
+        return False
+    return any(
+        (sub / n).is_file()
+        for sub in pasta.iterdir()
+        if sub.is_dir()
+        for n in ("labelled.jsonl", "labelled-silver.jsonl")
+    )
+
+
+def pasta_de_lotes(root: Path, pipeline: dict | None = None) -> tuple[Path, str]:
+    """Resolve a pasta de lotes usada pelo pipeline dentro de root (com fallback para input-humano / input).
+
+    Retorna (caminho_em_disco, rotulo_para_tela). Como o dashboard monta ./data em /data, caminhos
+    gravados em pipeline-run.json (ex.: "data/input-humano" ou "/repo/data/input-humano") são
+    remapeados para a subpasta equivalente em root quando ela existe.
+    """
+    raiz = Path(root)
+    entrada = str((pipeline or {}).get("entrada") or "").strip()
+    if entrada:
+        partes = [p for p in Path(entrada.replace("\\", "/")).parts if p not in ("", "/", ".")]
+        candidatos: list[Path] = []
+        if "data" in partes:
+            idx = len(partes) - 1 - partes[::-1].index("data")
+            rel = partes[idx + 1:]
+            if rel:
+                candidatos.append(raiz.joinpath(*rel))
+        elif partes:
+            candidatos.append(raiz.joinpath(*partes))
+            candidatos.append(raiz / partes[-1])
+        direto = Path(entrada)
+        if direto.is_absolute():
+            candidatos.append(direto)
+        for cand in candidatos:
+            if _tem_lotes(cand):
+                try:
+                    rotulo = f"data/{cand.relative_to(raiz).as_posix()}/"
+                except ValueError:
+                    rotulo = entrada.rstrip("/") + "/"
+                return cand, rotulo
+    for sub in ("input-humano", "input"):
+        cand = raiz / sub
+        if _tem_lotes(cand):
+            return cand, f"data/{sub}/"
+    return raiz / "input-humano", "data/input-humano/"
+
+
+def load_lotes(root: Path, pipeline: dict | None = None) -> list[dict]:
+    """Os lotes de entrada do pipeline (labelled.jsonl ou labelled-silver.jsonl), resumidos."""
+    base, _ = pasta_de_lotes(root, pipeline)
     saida: list[dict] = []
     if not base.is_dir():
         return saida

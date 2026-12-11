@@ -279,6 +279,25 @@ class LotesTest(unittest.TestCase):
     def test_sem_pasta_input(self):
         self.assertEqual(metrics.load_lotes(self.root), [])
 
+    def test_load_lotes_segue_entrada_do_pipeline(self):
+        for sub, nome, n in (("input", "silver-a", 2), ("input-humano", "lote-py", 1)):
+            pasta = self.root / sub / nome
+            pasta.mkdir(parents=True)
+            linhas = [self.item(i, "humanas", True) for i in range(n)]
+            (pasta / "labelled.jsonl").write_text("\n".join(json.dumps(x) for x in linhas), encoding="utf-8")
+        # Caminho relativo e caminho absoluto de outro host remapeiam para root/<subpasta>.
+        for entrada in ("data/input-humano", "/home/dev/Logbook-ML/data/input-humano"):
+            (lote,) = metrics.load_lotes(self.root, {"entrada": entrada})
+            self.assertEqual((lote["lote"], lote["itens"]), ("lote-py", 1))
+            _, rotulo = metrics.pasta_de_lotes(self.root, {"entrada": entrada})
+            self.assertEqual(rotulo, "data/input-humano/")
+        # Quando o pipeline apontou para data/input, respeita data/input.
+        (lote_s,) = metrics.load_lotes(self.root, {"entrada": "data/input"})
+        self.assertEqual((lote_s["lote"], lote_s["itens"]), ("silver-a", 2))
+        # Sem pipeline, prefere input-humano quando existe com lotes.
+        (lote_padrao,) = metrics.load_lotes(self.root)
+        self.assertEqual(lote_padrao["lote"], "lote-py")
+
     def test_andamento_da_rotulagem(self):
         pasta = self.root / "labeling" / "lote-x"
         pasta.mkdir(parents=True)
