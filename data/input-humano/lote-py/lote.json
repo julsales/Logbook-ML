@@ -1,0 +1,8 @@
+{
+  "nome": "Lote revisado por pessoas",
+  "descricao": "Questões derivadas geradas com o Qwen3 14B e revisadas segundo a rubrica do Inep, acompanhadas dos vereditos dos juízes locais.",
+  "gerador": "gerador em Python do projeto",
+  "modelo": "Qwen3 14B",
+  "filtro_previo": "revisão contra a rubrica do Inep (sem mistura com rótulos automáticos)",
+  "juiz": "revisão humana e juízes locais"
+}

@@ -119,7 +119,7 @@ ORIGEM_RAG = {
 
 
 def _rag(b: _Builder):
-    s, src = "RAG (RF08)", "rag-report.json"
+    s, src = "RAG", "rag-report.json"
     r = b.json(src) or {}
     enem, chat, human = r.get("enem") or {}, r.get("general_chat") or {}, r.get("human") or {}
     note = " · ".join(filter(None, (f"corpus {r['corpus_kind']}" if r.get("corpus_kind") else "",
@@ -144,7 +144,7 @@ def _rag(b: _Builder):
 
 
 def _generation(b: _Builder):
-    s = "Geração de questões derivadas (RF02)"
+    s = "Geração de questões derivadas"
     src = "derive-report.json"
     reports = b.json(src)
     if not reports:
@@ -158,11 +158,23 @@ def _generation(b: _Builder):
             note = _data_kind(not r.get("synthetic", True))
             b.add(s, f"Formato válido, {tag}", pct(r.get("formatRate")), "≥ 95% das gerações", r.get("meetsFormat"), src, note)
             b.add(s, f"Diversidade, {tag}", pct(r.get("diversityRate")), "≥ 90% das triplas", r.get("meetsDiversity"), src, note)
-            b.add(s, f"Latência mediana, {tag}", seconds(r.get("medianSeconds")),
-                  "≤ 30 s", r.get("meetsLatency"), src, note)
+            lat = r.get("medianSeconds")
+            meets_lat = r.get("meetsLatency")
+            if lat is None and meets_lat is None:
+                b.add(s, f"Latência mediana, {tag}", "—", "≤ 30 s (local)", INFO, src, "não medida na geração em nuvem")
+            else:
+                b.add(s, f"Latência mediana, {tag}", seconds(lat), "≤ 30 s", meets_lat, src, note)
 
     src = "labelled.jsonl"
     rows = _load_jsonl(b.root / src, b.board.errors)
+    if not rows:
+        base_lotes, rotulo_lotes = pasta_de_lotes(b.root, b.json("pipeline-run.json"))
+        if base_lotes.is_dir():
+            for pasta in sorted(p for p in base_lotes.iterdir() if p.is_dir()):
+                arq = pasta / "labelled.jsonl"
+                if arq.is_file():
+                    rows = (rows or []) + (_load_jsonl(arq, b.board.errors) or [])
+                    src = f"{rotulo_lotes}{pasta.name}/labelled.jsonl"
     if not rows:
         b.add(s, "Taxa de questões derivadas válidas por modelo", None, "comparar entre modelos", None, src)
         return
@@ -179,7 +191,7 @@ def _generation(b: _Builder):
 
 
 def _labelling(b: _Builder):
-    s, src = "Rotulagem (RF03)", "label-agreement.json"
+    s, src = "Rotulagem", "label-agreement.json"
     r = b.json(src) or {}
     kappa = r.get("kappa")
     if not r:
@@ -193,7 +205,7 @@ def _labelling(b: _Builder):
 
 
 def _classifier(b: _Builder):
-    s, src = "Classificador questao_valida (RF04)", "validity-report.json"
+    s, src = "Classificador de validade", "validity-report.json"
     r = b.json(src) or {}
     results = r.get("results") or []
     selected = r.get("selected")
@@ -240,7 +252,7 @@ def _enem_eval(b: _Builder):
 
 
 def _socratic(b: _Builder):
-    s, src = "Modelo socrático: com e sem (RF10)", "socratic-eval.json"
+    s, src = "Modelo socrático: com e sem", "socratic-eval.json"
     r = b.json(src) or {}
     w, wo = r.get("withModel") or {}, r.get("withoutModel") or {}
     note = _data_kind(r.get("real")) if r else ""
@@ -265,8 +277,6 @@ def _socratic(b: _Builder):
         mw, mwo = sum(with_scores) / len(with_scores), sum(without_scores) / len(without_scores)
         b.add(s, "Nota pedagógica cega (1–5), com o modelo", f"{mw:.2f}", "não inferior ao baseline",
               mw >= mwo, "socratic-blind.csv", f"sem o modelo: {mwo:.2f}; {len(with_scores)} cenários avaliados")
-    else:
-        b.add(s, "Nota pedagógica cega (1–5)", None, "não inferior ao baseline", None, "socratic-blind.csv")
 
     human = b.json("socratic-human.json") or {}
     mean = (human.get("comModelo") or {}).get("media")
@@ -275,7 +285,7 @@ def _socratic(b: _Builder):
           "socratic-human.json",
           f"{human.get('avaliadores', 0)} pessoas, {human.get('cenarios', 0)} cenários, sem o modelo "
           f"{(human.get('semModelo') or {}).get('media', 0):.2f}" if human
-          else "rode src/socratic/nota_cega.py com as duas planilhas preenchidas")
+          else "avaliação humana cega pendente (src/socratic/nota_cega.py)")
 
 
 def blind_scores(sheet: Optional[list[dict]], key: Optional[list[dict]]) -> tuple[list[float], list[float]]:
@@ -301,7 +311,7 @@ def blind_scores(sheet: Optional[list[dict]], key: Optional[list[dict]]) -> tupl
 
 
 def _bench(b: _Builder):
-    s, src = "Execução local (LOG-24)", "bench.json"
+    s, src = "Execução local", "bench.json"
     r = b.json(src) or {}
     d, t, m = r.get("derive") or {}, r.get("tutor") or {}, r.get("machine") or {}
     machine = (f"{r.get('model')} em {m.get('os')}/{m.get('arch')}, {m.get('cpus')} CPUs, "
@@ -497,9 +507,57 @@ def somar_lotes(lotes: list[dict]) -> dict:
             "invalidos": sum(v["invalidos"] for v in por_area.values()), "porArea": por_area}
 
 
-def load_lotes(root: Path) -> list[dict]:
-    """Os lotes de entrada do pipeline (root/input/<lote>/labelled.jsonl ou labelled-silver.jsonl), resumidos."""
-    base = Path(root) / "input"
+def _tem_lotes(pasta: Path) -> bool:
+    if not pasta.is_dir():
+        return False
+    return any(
+        (sub / n).is_file()
+        for sub in pasta.iterdir()
+        if sub.is_dir()
+        for n in ("labelled.jsonl", "labelled-silver.jsonl")
+    )
+
+
+def pasta_de_lotes(root: Path, pipeline: dict | None = None) -> tuple[Path, str]:
+    """Resolve a pasta de lotes usada pelo pipeline dentro de root (com fallback para input-humano / input).
+
+    Retorna (caminho_em_disco, rotulo_para_tela). Como o dashboard monta ./data em /data, caminhos
+    gravados em pipeline-run.json (ex.: "data/input-humano" ou "/repo/data/input-humano") são
+    remapeados para a subpasta equivalente em root quando ela existe.
+    """
+    raiz = Path(root)
+    entrada = str((pipeline or {}).get("entrada") or "").strip()
+    if entrada:
+        partes = [p for p in Path(entrada.replace("\\", "/")).parts if p not in ("", "/", ".")]
+        candidatos: list[Path] = []
+        if "data" in partes:
+            idx = len(partes) - 1 - partes[::-1].index("data")
+            rel = partes[idx + 1:]
+            if rel:
+                candidatos.append(raiz.joinpath(*rel))
+        elif partes:
+            candidatos.append(raiz.joinpath(*partes))
+            candidatos.append(raiz / partes[-1])
+        direto = Path(entrada)
+        if direto.is_absolute():
+            candidatos.append(direto)
+        for cand in candidatos:
+            if _tem_lotes(cand):
+                try:
+                    rotulo = f"data/{cand.relative_to(raiz).as_posix()}/"
+                except ValueError:
+                    rotulo = entrada.rstrip("/") + "/"
+                return cand, rotulo
+    for sub in ("input-humano", "input"):
+        cand = raiz / sub
+        if _tem_lotes(cand):
+            return cand, f"data/{sub}/"
+    return raiz / "input-humano", "data/input-humano/"
+
+
+def load_lotes(root: Path, pipeline: dict | None = None) -> list[dict]:
+    """Os lotes de entrada do pipeline (labelled.jsonl ou labelled-silver.jsonl), resumidos."""
+    base, _ = pasta_de_lotes(root, pipeline)
     saida: list[dict] = []
     if not base.is_dir():
         return saida
@@ -552,18 +610,22 @@ def grade_de_hiperparametros(relatorio: Optional[dict]) -> list[dict]:
 
 
 def comparacao_de_modelos(relatorio: Optional[dict]) -> list[dict]:
-    """A tabela baseline × modelos: F1 da classe inválida em CV, LOGO, CV aninhada e teste 2024."""
+    """A tabela baseline × modelos: métricas da classe inválida em CV, LOGO, CV aninhada e teste 2024."""
     out = []
     selecionado = (relatorio or {}).get("selected")
     for r in (relatorio or {}).get("results") or []:
+        cv = r.get("cv") or {}
         teste = r.get("test") or {}
         out.append({
             "familia": r["family"], "baseline": bool(r.get("baseline")),
             "escolhido": (not r.get("baseline")) and r["family"] == selecionado,
             "params": r.get("params", ""), "cv": r.get("cvF1Mean"), "cvDesvio": r.get("cvF1Std"),
+            "cvRocAuc": cv.get("rocAuc") if cv.get("rocAuc") is not None else r.get("cvRocAucMean"),
+            "cvPrecisao": cv.get("precision"), "cvRecall": cv.get("recall"), "cvBrier": cv.get("brier"),
             "logo": (r.get("logo") or {}).get("f1"), "aninhada": (r.get("nestedCv") or {}).get("f1Mean"),
             "teste": teste.get("f1"), "recall": teste.get("recall"), "precisao": teste.get("precision"),
-            "prAuc": teste.get("prAuc"), "configuracoes": len(r.get("grid") or []),
+            "prAuc": teste.get("prAuc"), "testeRocAuc": teste.get("rocAuc"), "testeBrier": teste.get("brier"),
+            "configuracoes": len(r.get("grid") or []),
         })
     return out
 
@@ -731,14 +793,27 @@ def leitura_do_ajuste(tv: Optional[dict]) -> list[str]:
 
 
 def ganho_principal(filtro: Optional[dict]) -> Optional[dict]:
-    """O número da aba Ganho: Best-of-N contra sorteio no escopo "all" de filtro-eval.json, em pontos
-    percentuais, com o intervalo de 95% quando houver. None sem o relatório."""
+    """Os números principais da aba Ganho no escopo "all" de filtro-eval.json: Best-of-N puro e com reserva
+    da questão original do ENEM, em pontos percentuais e com intervalos de 95% quando houver."""
     b = ((filtro or {}).get("bestOfN") or {}).get("all")
     if not b or b.get("bestPickGain") is None:
         return None
-    ic = (b.get("ci95") or {}).get("bestPickGain")
-    return {"pp": 100 * b["bestPickGain"], "ic95": [100 * x for x in ic] if ic and len(ic) == 2 else None,
-            "sorteio": b.get("randomPickValid"), "escolha": b.get("bestPickValid"), "bases": b.get("baseQuestions")}
+    ci = b.get("ci95") or {}
+    ic = ci.get("bestPickGain")
+    ic_fb = ci.get("withFallbackGain")
+    fb_gain = b.get("withFallbackGain")
+    return {
+        "pp": 100 * b["bestPickGain"],
+        "ic95": [100 * x for x in ic] if ic and len(ic) == 2 else None,
+        "sorteio": b.get("randomPickValid"),
+        "escolha": b.get("bestPickValid"),
+        "bases": b.get("baseQuestions"),
+        "comFallback": b.get("validWithFallback"),
+        "ganhoComFallbackPp": 100 * fb_gain if fb_gain is not None else None,
+        "ic95ComFallback": [100 * x for x in ic_fb] if ic_fb and len(ic_fb) == 2 else None,
+        "fallback": b.get("fallbackRate"),
+        "mediaCandidatas": b.get("meanCandidates"),
+    }
 
 
 def _tem_conteudo(path: Path) -> bool:
