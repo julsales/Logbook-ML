@@ -119,7 +119,7 @@ ORIGEM_RAG = {
 
 
 def _rag(b: _Builder):
-    s, src = "RAG (RF08)", "rag-report.json"
+    s, src = "RAG", "rag-report.json"
     r = b.json(src) or {}
     enem, chat, human = r.get("enem") or {}, r.get("general_chat") or {}, r.get("human") or {}
     note = " · ".join(filter(None, (f"corpus {r['corpus_kind']}" if r.get("corpus_kind") else "",
@@ -144,7 +144,7 @@ def _rag(b: _Builder):
 
 
 def _generation(b: _Builder):
-    s = "Geração de questões derivadas (RF02)"
+    s = "Geração de questões derivadas"
     src = "derive-report.json"
     reports = b.json(src)
     if not reports:
@@ -191,7 +191,7 @@ def _generation(b: _Builder):
 
 
 def _labelling(b: _Builder):
-    s, src = "Rotulagem (RF03)", "label-agreement.json"
+    s, src = "Rotulagem", "label-agreement.json"
     r = b.json(src) or {}
     kappa = r.get("kappa")
     if not r:
@@ -205,7 +205,7 @@ def _labelling(b: _Builder):
 
 
 def _classifier(b: _Builder):
-    s, src = "Classificador questao_valida (RF04)", "validity-report.json"
+    s, src = "Classificador de validade", "validity-report.json"
     r = b.json(src) or {}
     results = r.get("results") or []
     selected = r.get("selected")
@@ -252,7 +252,7 @@ def _enem_eval(b: _Builder):
 
 
 def _socratic(b: _Builder):
-    s, src = "Modelo socrático: com e sem (RF10)", "socratic-eval.json"
+    s, src = "Modelo socrático: com e sem", "socratic-eval.json"
     r = b.json(src) or {}
     w, wo = r.get("withModel") or {}, r.get("withoutModel") or {}
     note = _data_kind(r.get("real")) if r else ""
@@ -311,7 +311,7 @@ def blind_scores(sheet: Optional[list[dict]], key: Optional[list[dict]]) -> tupl
 
 
 def _bench(b: _Builder):
-    s, src = "Execução local (LOG-24)", "bench.json"
+    s, src = "Execução local", "bench.json"
     r = b.json(src) or {}
     d, t, m = r.get("derive") or {}, r.get("tutor") or {}, r.get("machine") or {}
     machine = (f"{r.get('model')} em {m.get('os')}/{m.get('arch')}, {m.get('cpus')} CPUs, "
