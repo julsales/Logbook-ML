@@ -28,7 +28,7 @@
 \title{Logbook: um filtro de validade para questões\\ derivadas do ENEM, com MLOps e IA local}
 
 \author{Júlia Sales Novais\inst{1}, João Henrique de Oliveira\inst{1},\\
-Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius Ventura\inst{1}}
+Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius de Melo Ventura\inst{1}}
 
 \address{CESAR School -- Centro de Estudos e Sistemas Avançados do Recife\\
   Grupo 5 -- Projeto 6 -- Recife -- PE -- Brazil
@@ -71,7 +71,9 @@ da trilha de Machine Learning se apoia em três componentes locais integrados ao
 recuperação por similaridade (RAG)}, com \emph{embeddings} locais (\cod{nomic-embed-text}) tanto para localizar
 questões do ENEM aderentes ao conteúdo estudado (RF01) quanto para recuperar trechos das anotações no chat geral
 (RF08); (2) o \textbf{filtro do modelo ENEM} (Frente~A), um classificador binário que decide se uma questão derivada de
-uma questão do ENEM pode ser servida; e (3) o \textbf{modelo socrático} (Frente~B), um modelo de linguagem pequeno
+uma questão do ENEM pode ser servida, combinando sinais estruturais do item com o veredito cego de um segundo LLM local
+de família distinta da do gerador (para detectar erros semânticos sem o viés de o modelo aprovar a própria geração); e
+(3) o \textbf{modelo socrático} (Frente~B), um modelo de linguagem pequeno
 ajustado para conduzir o estudo por perguntas. A solução é dividida em dois repositórios complementares (ADR~0026): o \textbf{Logbook-ML}
 (\url{https://github.com/julsales/Logbook-ML}), em Python, concentra dados, geração de lotes, rotulagem, treino,
 avaliação, MLflow, Airflow, API de inferência e dashboard; já o \textbf{Logbook}
@@ -296,6 +298,19 @@ resposta no texto e área). Três grupos opcionais foram estudados:
   atributos base para os 6 com sinal real já compatíveis com o aplicativo em Go (área e três medidas de cópia do
   texto-base), totalizando 17 atributos por juiz para evitar diluir o sinal em 36 colunas ruidosas.
 \end{itemize}
+
+\textbf{Por que dois modelos de linguagem (gerador e juiz) mais um classificador leve?} Essa separação em três papéis
+decorre de três limitações observadas nos experimentos: (i)~atributos puramente textuais e de \emph{embedding} não
+enxergam erros de sentido, gabarito trocado ou dupla resposta (ROC-AUC $\approx 0{,}50$, Seção~\ref{sec:eda});
+(ii)~pedir ao próprio modelo gerador que revise a questão que acabou de escrever sofre de viés de auto-preferência e
+pontos cegos compartilhados~\cite{panickssery2024} --- o mesmo erro de cálculo ou interpretação cometido na geração
+tende a se repetir na autorrevisão ---, de modo que separar o gerador de um \textbf{juiz de outra família}, executado
+em \textbf{modo cego} (resolvendo o item sem ver o gabarito marcado pelo gerador), fornece uma segunda opinião
+independente; e (iii)~o veredito binário direto do juiz é rígido e descalibrado (Seção~\ref{sec:resultados},
+Tabela~\ref{tab:juizes}), ao passo que entregá-lo como atributo ao classificador leve (17 colunas) permite ponderar
+cada critério por área, gerar probabilidades calibradas para o ranqueamento \emph{Best-of-N} e fixar o limiar de
+aceite ($\approx 80\%$). No aplicativo desktop, gerador e juiz nunca ficam carregados ao mesmo tempo: o primeiro é
+descarregado da VRAM antes de chamar o segundo, preservando a execução local.
 
 \subsection{Modelos e baselines}
 
