@@ -62,14 +62,18 @@ O pipeline trabalha em `data/.work/` e só `publicar` troca os resultados de `da
 | Airflow | <http://127.0.0.1:8080> | DAGs `treino_enem` e `inferencia_enem`; detalhes em [`dags/README.md`](dags/README.md) |
 
 > [!WARNING]
-> **Uso de CPU/RAM:** `docker compose up --build` é pesado — reconstrói 4 imagens Docker, sobe Airflow, MLflow, API e Dashboard juntos e roda o treino completo com busca em grade (padrão: `data/input-humano` + juiz cego `gemma4-e4b`). Para apenas abrir o dashboard com a última rodada salva sem retreinar, use `docker compose up no-training`.
+> **Disco e RAM:** o primeiro `docker compose up --build` constrói 4 imagens Docker (~8,8 GB em disco no total) e mantém o Airflow *standalone*, MLflow, API e Dashboard em memória. O pipeline padrão **não sobe Ollama nem roda LLM** — os *embeddings* e vereditos do `gemma4-e4b` já vêm pré-computados no lote, e o treino tabular em CPU leva ~1 minuto. Para subir os serviços sem retreinar, use `docker compose up no-training`.
 
-**Atalhos úteis do Compose:**
+**Todos os comandos e serviços do Compose:**
 
 ```bash
-docker compose up --build no-training   # sobe dashboard, MLflow, API e Airflow SEM retreinar (ou TREINAR=0 docker compose up --build)
-docker compose run --rm pipeline        # roda só o pipeline, sem subir os serviços
-docker compose run --rm testes          # testes Python e execução dos notebooks
+docker compose up --build no-training                       # sobe dashboard, MLflow, API e Airflow SEM retreinar (ou TREINAR=0 docker compose up --build)
+docker compose run --rm pipeline                            # roda só o pipeline (e a API de que depende), sem manter os painéis abertos
+docker compose run --rm testes                              # testes Python e execução dos notebooks (src/testes.sh)
+docker compose --profile embeddings run --rm ollama-modelo  # opcional: sobe Ollama e baixa nomic-embed-text (~270 MB) para lotes novos sem features.jsonl
+docker compose run --rm avaliacao-filtro data               # avaliação com/sem filtro e Best-of-N congelada em data/evals/enem-filtro/
+docker compose run --rm avaliacao-socratica                 # avaliação do tutor socrático nos 60 cenários de 2024 (usa o Ollama rodando no host)
+docker compose --profile gpu run --rm treino-socratico      # treino QLoRA do modelo socrático em contêiner com GPU NVIDIA
 ```
 
 **Windows (PowerShell/cmd):** antes do primeiro `docker compose`, fixe o caminho do contêiner em `.env` (no Linux, macOS e WSL não defina esta variável):
@@ -110,7 +114,7 @@ Compara baselines (classe majoritária, regra de similaridade e prior por área/
 ```bash
 INPUT_DIR=data/input-humano ATRIBUTOS_JUIZ=gemma4-e4b python3 src/pipeline/run.py
 python3 src/enem/compara_juizes.py data/input-humano/lote-py --saida data/juizes-report.json
-src/enem/avaliar_filtro.sh data    # avaliação com e sem o modelo congelada em data/evals/enem-filtro/
+src/enem/avaliar_filtro.sh data    # ou via Docker: docker compose run --rm avaliacao-filtro data
 ```
 
 ### Modelo socrático (`src/socratic/`)
@@ -119,8 +123,8 @@ src/enem/avaliar_filtro.sh data    # avaliação com e sem o modelo congelada em
 > **Treinamento pesado:** `./src/socratic/reproduzir.sh` exige **GPU NVIDIA** (≥ 6 GB de VRAM; ~3,9 GB de pico em QLoRA 4-bit), leva **~1h45 numa RTX 5060 Ti** e usa **~10–12 GB de disco** (pede confirmação; `--yes` pula). Para apenas usar o modelo pronto, não precisa treinar: `ollama pull hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M`.
 
 ```bash
-./src/socratic/reproduzir.sh           # gera diálogos se faltarem -> QLoRA -> GGUF Q4_K_M -> Ollama (--docker usa GPU via Compose)
-src/socratic/avaliar.sh                # avaliação com e sem em 60 cenários de 2024 (aceita --busca, --idioma en, --nota outro)
+./src/socratic/reproduzir.sh           # gera diálogos se faltarem -> QLoRA -> GGUF Q4_K_M -> Ollama (--docker usa GPU via Compose; só treino: docker compose --profile gpu run --rm treino-socratico)
+src/socratic/avaliar.sh                # avaliação com e sem em 60 cenários de 2024 (ou via Docker: docker compose run --rm avaliacao-socratica; aceita --busca, --idioma en, --nota outro)
 python3 src/socratic/nota_cega.py --rodada <pasta> --planilha a.csv b.csv --nomes A B   # desembaralha a nota cega
 ```
 
