@@ -9,6 +9,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[brazil]{babel}
 \usepackage{amsmath}
+\usepackage{array}
 \usepackage{booktabs}
 \usepackage[section]{placeins}
 \usepackage[hidelinks]{hyperref}
@@ -105,28 +106,29 @@ trocou o SocraticChat~\cite{kong2024} em inglês por conversas geradas a partir 
 divulgada depois, trouxe de volta Airflow, API de inferência, Docker Compose e dashboard técnico. A
 Tabela~\ref{tab:requisitos} mostra onde cada exigência é tratada.
 
-\begin{table}[ht]
+\begin{table}[!htbp]
 \centering
 \caption{Atendimento à especificação da disciplina}\label{tab:requisitos}
 \footnotesize
-\begin{tabular}{p{0.36\textwidth}p{0.42\textwidth}p{0.12\textwidth}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}p{0.08\textwidth}}
 \toprule
 Exigência & Como foi atendida & Seção \\
 \midrule
 EDA, tratamento e $\geq$5 visualizações & Notebook de EDA e Figuras~\ref{fig:composicao} a~\ref{fig:auc-atributos} & \ref{sec:eda} \\
 Holdout, k-fold, \emph{leave-one-out} & Edição 2024; 5 \emph{folds} por questão base; \emph{leave-one-group-out} & \ref{sec:metodo} \\
 Busca de hiperparâmetros & \emph{Grid search}, com CV aninhada & \ref{sec:metodo}, \ref{sec:resultados} \\
-Baseline e $\geq$3 modelos da lista & Três baselines; Regressão Logística, KNN, Árvore, Random Forest, LightGBM, XGBoost & \ref{sec:resultados} \\
+Baseline e $\geq$3 modelos da lista & Três baselines; Regressão Logística, KNN, Árvore, Random Forest, LightGBM, \mbox{XGBoost} & \ref{sec:resultados} \\
 MLflow com experimentos separados & Baseline, comparação, hiperparâmetros e registro de modelos & \ref{sec:mlops} \\
 Airflow e API de inferência & Duas DAGs; API em FastAPI & \ref{sec:mlops} \\
 Dashboard integrado & Streamlit, lendo relatórios e a API & \ref{sec:mlops} \\
 Docker Compose em um comando & \cod{docker compose up -{}-build}; banco em arquivo (SQLite) & \ref{sec:mlops} \\
 Entrada de dados novos & API de inferência (HTTP) e caixa de entrada lida pelo Airflow & \ref{sec:mlops} \\
-Recuperação RAG (RF01 e RF08) & Submodelo de \emph{embeddings} locais (\cod{nomic-embed-text}), Hit@8 e MRR no ENEM e no chat & \ref{sec:rag} \\
+Recuperação RAG & Submodelo de \emph{embeddings} locais (\cod{nomic-embed-text}), Hit@8 e MRR no ENEM e no chat & \ref{sec:rag} \\
 
 \bottomrule
 \end{tabular}
 \end{table}
+\FloatBarrier
 
 \subsection{Trabalhos relacionados}
 
@@ -241,6 +243,7 @@ As letras do gabarito ficam entre 18{,}9\% e 21{,}2\%, e a alternativa certa é 
 uma proporção parecida com a de ser mais curta (Figura~\ref{fig:atalhos}). Nas questões do Inep, escolher pela letra
 ou pelo tamanho não funciona; um classificador das derivadas não deveria encontrar esse atalho herdado da base.
 
+\FloatBarrier
 \subsection{As questões derivadas rotuladas}
 
 \begin{figure}[ht]
