@@ -124,15 +124,18 @@ def sources() -> dict[str, Path]:
     return found
 
 
-def fig_base(fig: go.Figure, title: str, height: int = 320, pct: bool = False) -> go.Figure:
+def fig_base(fig: go.Figure, title: str, height: int = 360, pct: bool = False) -> go.Figure:
     fig.update_layout(
         title={"text": title, "x": 0, "font": {"family": "Newsreader, Georgia, serif", "size": 18, "color": INK}},
-        height=height, margin={"l": 8, "r": 8, "t": 48, "b": 8}, paper_bgcolor=CARD, plot_bgcolor=CARD,
+        height=height, margin={"l": 8, "r": 8, "t": 70, "b": 8}, paper_bgcolor=CARD, plot_bgcolor=CARD,
         font={"family": "Hanken Grotesk, system-ui, sans-serif", "color": INK2, "size": 13},
-        legend={"orientation": "h", "y": -0.18, "x": 0, "title": None}, barcornerradius=4, bargap=0.35,
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0, "xanchor": "left", "title": None},
+        barcornerradius=4, bargap=0.35,
         bargroupgap=0.08, hoverlabel={"bgcolor": CARD, "bordercolor": BORDER, "font": {"color": INK}},
     )
-    fig.update_xaxes(showgrid=False, linecolor=BORDER, tickfont={"color": INK2})
+    # automargin abre espaço para os rótulos rotacionados do eixo X em vez de deixá-los
+    # embaixo da legenda ou cortados pelo cartão.
+    fig.update_xaxes(showgrid=False, linecolor=BORDER, tickfont={"color": INK2}, automargin=True)
     fig.update_yaxes(gridcolor=GRID, zeroline=True, zerolinecolor=BORDER, tickfont={"color": INK2},
                      tickformat=".0%" if pct else None, rangemode="tozero")
     return fig
@@ -415,7 +418,7 @@ def tab_juizes() -> None:
                              "arrayminus": [(x["teste"] or 0) - (x["icBaixo"] or x["teste"] or 0) for x in linhas],
                              "color": GRID})
         target(fig, base.get("testRocAuc") or 0.5, "só a área (teste)")
-        fig = fig_base(fig, "ROC-AUC com área + veredito do juiz")
+        fig = fig_base(fig, "ROC-AUC com área + veredito do juiz", height=440)
         fig.update_yaxes(range=[0, 1])
         show(fig)
     with c2:
@@ -424,7 +427,7 @@ def tab_juizes() -> None:
         fig.add_bar(x=nomes, y=[x["invalidasServidasDev"] or 0 for x in linhas], name="aceitas pelo juiz", marker_color=CAT[0])
         fig.add_bar(x=nomes, y=[x["invalidasEntreRejeitadasDev"] or 0 for x in linhas], name="rejeitadas pelo juiz",
                     marker_color=CAT[1])
-        fig = fig_base(fig, "% de inválidas no dev, usando só o veredito do juiz")
+        fig = fig_base(fig, "% de inválidas no dev, usando só o veredito do juiz", height=440)
         show(fig)
     st.caption("Um juiz útil reduz as inválidas entre as aceitas e concentra inválidas entre as rejeitadas. "
                "Juízes de API e o juiz sem raciocínio aparecem apenas para estudo: o app usa um juiz local com raciocínio.")
@@ -506,7 +509,7 @@ def grafico_pr(rep: dict) -> None:
     if pr["prevalencia"] is not None:
         fig.add_scatter(x=[0, 1], y=[pr["prevalencia"]] * 2, mode="lines", name=f"chute ({pr['prevalencia']:.0%} inválidas)",
                         line={"dash": "dash", "color": INK2, "width": 1.5}, hoverinfo="skip")
-    fig = fig_base(fig, "Precisão × recall no teste 2024", height=360)
+    fig = fig_base(fig, "Precisão × recall no teste 2024", height=380)
     fig.update_xaxes(title="recall (das inválidas, quantas o modelo pegou)", range=[0, 1.02])
     fig.update_yaxes(title="precisão (das barradas, quantas eram inválidas)", range=[0, 1.05])
     show(fig)
