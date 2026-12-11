@@ -24,7 +24,7 @@ Os dois modelos publicados no Hugging Face (o app baixa direto de lá; pesos nã
 | João Henrique de Oliveira | [@jhrvo0](https://github.com/jhrvo0) |
 | Luiz Felipe Andreto Nogueira | [@luizfnogueira](https://github.com/luizfnogueira) |
 | Thiago Costa Queiroz | [@tempzz7](https://github.com/tempzz7) |
-| Vinícius Ventura | [@vinivent](https://github.com/vinivent) |
+| Vinícius de Melo Ventura | [@vinivent](https://github.com/vinivent) |
 
 ## O que fica em cada repositório
 

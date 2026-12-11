@@ -9,6 +9,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[brazil]{babel}
 \usepackage{amsmath}
+\usepackage{array}
 \usepackage{booktabs}
 \usepackage[section]{placeins}
 \usepackage[hidelinks]{hyperref}
@@ -27,7 +28,7 @@
 \title{Logbook: um filtro de validade para questões\\ derivadas do ENEM, com MLOps e IA local}
 
 \author{Júlia Sales Novais\inst{1}, João Henrique de Oliveira\inst{1},\\
-Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius Ventura\inst{1}}
+Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius de Melo Ventura\inst{1}}
 
 \address{CESAR School -- Centro de Estudos e Sistemas Avançados do Recife\\
   Grupo 5 -- Projeto 6 -- Recife -- PE -- Brazil
@@ -70,7 +71,9 @@ da trilha de Machine Learning se apoia em três componentes locais integrados ao
 recuperação por similaridade (RAG)}, com \emph{embeddings} locais (\cod{nomic-embed-text}) tanto para localizar
 questões do ENEM aderentes ao conteúdo estudado (RF01) quanto para recuperar trechos das anotações no chat geral
 (RF08); (2) o \textbf{filtro do modelo ENEM} (Frente~A), um classificador binário que decide se uma questão derivada de
-uma questão do ENEM pode ser servida; e (3) o \textbf{modelo socrático} (Frente~B), um modelo de linguagem pequeno
+uma questão do ENEM pode ser servida, combinando sinais estruturais do item com o veredito cego de um segundo LLM local
+de família distinta da do gerador (para detectar erros semânticos sem o viés de o modelo aprovar a própria geração); e
+(3) o \textbf{modelo socrático} (Frente~B), um modelo de linguagem pequeno
 ajustado para conduzir o estudo por perguntas. A solução é dividida em dois repositórios complementares (ADR~0026): o \textbf{Logbook-ML}
 (\url{https://github.com/julsales/Logbook-ML}), em Python, concentra dados, geração de lotes, rotulagem, treino,
 avaliação, MLflow, Airflow, API de inferência e dashboard; já o \textbf{Logbook}
@@ -100,33 +103,41 @@ julgamento humano de fidelidade e citações, sem usar LLM como juiz do RAG) e r
 desenvolvimento, as seguintes mudanças foram registradas como decisões de arquitetura (ADRs) no repositório: as questões
 derivadas passaram de pergunta e resposta para múltipla escolha de A a E; a base do ENEM passou de 393 questões
 (2022--2024) para \nTexto{} questões só de texto (2009--2017 e 2022--2025); LightGBM e XGBoost entraram na comparação;
-os rótulos não vieram de duas pessoas em todos os itens (Seção~\ref{sec:rotulos}); e o treino do modelo socrático
-trocou o SocraticChat~\cite{kong2024} em inglês por conversas geradas a partir do ENEM. A especificação da disciplina,
-divulgada depois, trouxe de volta Airflow, API de inferência, Docker Compose e dashboard técnico. A
-Tabela~\ref{tab:requisitos} mostra onde cada exigência é tratada.
+os rótulos não vieram de duas pessoas em todos os itens (Seção~\ref{sec:rotulos}); o treino do modelo socrático
+trocou o SocraticChat~\cite{kong2024} em inglês por conversas geradas a partir do ENEM; e o filtro ENEM evoluiu de
+atributos apenas textuais para uma arquitetura com \textbf{dois LLMs separados (um gerador e um juiz de outra família)}
+mais um classificador leve. Essa mudança foi necessária porque atributos de texto e \emph{embeddings} sozinhos não
+captam erros semânticos (como gabarito trocado ou dupla resposta), e pedir ao próprio gerador que revise a questão que
+acabou de escrever falha por auto-viés (o mesmo modelo tende a repetir e aprovar o próprio erro). Por isso, um segundo
+LLM distinto atua como \textbf{juiz em modo cego} --- resolvendo o item sem receber o gabarito do gerador --- e entrega
+seu veredito estruturado ao classificador calibrado (17 atributos), executando os dois modelos sequencialmente com
+descarregamento de VRAM para continuar cabendo no computador do estudante (detalhes na Seção~\ref{sec:metodo}). A
+especificação da disciplina, divulgada depois, trouxe de volta Airflow, API de inferência, Docker Compose e dashboard
+técnico. A Tabela~\ref{tab:requisitos} mostra onde cada exigência é tratada.
 
-\begin{table}[ht]
+\begin{table}[!htbp]
 \centering
 \caption{Atendimento à especificação da disciplina}\label{tab:requisitos}
 \footnotesize
-\begin{tabular}{p{0.36\textwidth}p{0.42\textwidth}p{0.12\textwidth}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}p{0.08\textwidth}}
 \toprule
 Exigência & Como foi atendida & Seção \\
 \midrule
 EDA, tratamento e $\geq$5 visualizações & Notebook de EDA e Figuras~\ref{fig:composicao} a~\ref{fig:auc-atributos} & \ref{sec:eda} \\
 Holdout, k-fold, \emph{leave-one-out} & Edição 2024; 5 \emph{folds} por questão base; \emph{leave-one-group-out} & \ref{sec:metodo} \\
 Busca de hiperparâmetros & \emph{Grid search}, com CV aninhada & \ref{sec:metodo}, \ref{sec:resultados} \\
-Baseline e $\geq$3 modelos da lista & Três baselines; Regressão Logística, KNN, Árvore, Random Forest, LightGBM, XGBoost & \ref{sec:resultados} \\
+Baseline e $\geq$3 modelos da lista & Três baselines; Regressão Logística, KNN, Árvore, Random Forest, LightGBM, \mbox{XGBoost} & \ref{sec:resultados} \\
 MLflow com experimentos separados & Baseline, comparação, hiperparâmetros e registro de modelos & \ref{sec:mlops} \\
 Airflow e API de inferência & Duas DAGs; API em FastAPI & \ref{sec:mlops} \\
 Dashboard integrado & Streamlit, lendo relatórios e a API & \ref{sec:mlops} \\
 Docker Compose em um comando & \cod{docker compose up -{}-build}; banco em arquivo (SQLite) & \ref{sec:mlops} \\
 Entrada de dados novos & API de inferência (HTTP) e caixa de entrada lida pelo Airflow & \ref{sec:mlops} \\
-Recuperação RAG (RF01 e RF08) & Submodelo de \emph{embeddings} locais (\cod{nomic-embed-text}), Hit@8 e MRR no ENEM e no chat & \ref{sec:rag} \\
+Recuperação RAG & Submodelo de \emph{embeddings} locais (\cod{nomic-embed-text}), Hit@8 e MRR no ENEM e no chat & \ref{sec:rag} \\
 
 \bottomrule
 \end{tabular}
 \end{table}
+\FloatBarrier
 
 \subsection{Trabalhos relacionados}
 
@@ -138,9 +149,10 @@ Gerar vários candidatos e escolher o melhor com um modelo (\emph{overgenerate-a
 geração de perguntas~\cite{heilman2010}; é o que o Logbook faz com $N=3$ candidatas. Para detectar falhas de redação,
 há comparações entre regras e modelos de linguagem~\cite{moore2023}. Usar um modelo como juiz de outro é
 prático~\cite{zheng2023}, painéis de modelos diversos tendem a ser mais estáveis que um juiz só~\cite{verga2024}, e
-avaliadores podem favorecer as próprias gerações~\cite{panickssery2024}. Por isso testamos juízes de famílias
-diferentes da do gerador. Para evitar vazamento, seguimos a recomendação de que nada derivado do alvo ou do conjunto
-de teste participe do treino~\cite{kaufman2012}.
+avaliadores tendem a favorecer e aprovar as próprias gerações por viés de auto-preferência e pontos cegos
+compartilhados~\cite{panickssery2024}. É exatamente por isso que não usamos um único LLM para gerar e julgar ao mesmo
+tempo: separamos o gerador de um juiz de família diferente, operando em modo cego. Para evitar vazamento, seguimos a
+recomendação de que nada derivado do alvo ou do conjunto de teste participe do treino~\cite{kaufman2012}.
 
 \section{Dados}\label{sec:dados}
 
@@ -241,6 +253,7 @@ As letras do gabarito ficam entre 18{,}9\% e 21{,}2\%, e a alternativa certa é 
 uma proporção parecida com a de ser mais curta (Figura~\ref{fig:atalhos}). Nas questões do Inep, escolher pela letra
 ou pelo tamanho não funciona; um classificador das derivadas não deveria encontrar esse atalho herdado da base.
 
+\FloatBarrier
 \subsection{As questões derivadas rotuladas}
 
 \begin{figure}[ht]
@@ -293,6 +306,14 @@ resposta no texto e área). Três grupos opcionais foram estudados:
   atributos base para os 6 com sinal real já compatíveis com o aplicativo em Go (área e três medidas de cópia do
   texto-base), totalizando 17 atributos por juiz para evitar diluir o sinal em 36 colunas ruidosas.
 \end{itemize}
+
+\textbf{Papel dos três estágios (gerador, juiz cego e classificador).} Conforme motivado na Seção~2, cada estágio
+cobre uma lacuna específica: (i)~os atributos puramente textuais não distinguem erros de sentido (ROC-AUC
+$\approx 0{,}50$, Seção~\ref{sec:eda}); (ii)~um segundo LLM de família diferente, em modo cego, evita o auto-viés do
+gerador~\cite{panickssery2024}; e (iii)~como o veredito binário bruto do juiz é rígido e descalibrado
+(Tabela~\ref{tab:juizes}), usá-lo como atributo no classificador leve (17 colunas) permite ponderar cada critério por
+área, calibrar probabilidades para o \emph{Best-of-N} e fixar o limiar de aceite ($\approx 80\%$), sem manter os dois
+LLMs simultaneamente na VRAM.
 
 \subsection{Modelos e baselines}
 
@@ -435,8 +456,11 @@ pedagógica cega dada por duas pessoas.
 \end{figure}
 
 \textbf{Um comando.} \cod{docker compose up -{}-build} sobe o pipeline, o MLflow~\cite{zaharia2018} (porta 5000), a API
-(8000), o Airflow (8080) e o dashboard (8501). Os \emph{embeddings} já vêm calculados com cada lote, então o Ollama é
-opcional e a subida não baixa modelo. No Windows há um passo prévio, uma variável no \cod{.env}, descrito no README.
+(8000), o Airflow (8080) e o dashboard (8501), treinando por padrão no lote humano (\cod{data/input-humano}) com os
+vereditos pré-computados do juiz local \cod{gemma4-e4b}. Como os \emph{embeddings} e vereditos já vêm versionados com o
+lote, o Ollama e chaves de API são opcionais na reprodução. Para apenas subir os serviços e inspecionar os relatórios
+salvos sem retreinar, usa-se \cod{docker compose up no-training}. No Windows há um passo prévio, uma variável no
+\cod{.env} (\cod{LOGBOOK\_ML\_CONTAINER\_DIR=/work}), descrito no README.
 
 \textbf{Pipeline.} Os passos são dados, atributos, treino e busca, avaliação do filtro, MLflow, registro, publicação e
 inferência. Cada execução trabalha em uma pasta própria e só o último passo de publicação troca os resultados em uso,
@@ -468,13 +492,40 @@ concorrente em escala; migrar para PostgreSQL exige trocar o armazenamento da AP
 
 \subsection{Dashboard, reprodutibilidade e entrega}
 
-O dashboard tem as abas Dados, Treino, Ganho e Produção, além das de RAG, socrático e desempenho quando há resultados;
-mostra o treino em andamento, a última execução completa, a saúde dos serviços e as inferências gravadas, e marca
-como exemplo qualquer dado fictício. As métricas de uso real do estudante (retenção do FSRS e acerto no quiz) são
-calculadas dentro do aplicativo e não chegam a este repositório. Versões de bibliotecas são fixadas, sementes são
-registradas e \cod{docker compose run -{}-rm testes} roda os testes e os notebooks. A integração contínua no GitHub
-Actions está configurada, mas ficou sem minutos no período final, e os testes foram rodados localmente. Para entrega ao aplicativo desktop, os dois modelos preditivos já tiveram suas versões \cod{v1} publicadas em
-repositórios públicos no Hugging Face, de onde o \textbf{Logbook} os baixa e serve localmente sem exigir autenticação:
+O dashboard tem as abas Dados, Treino, Ganho e Produção, além das de Juízes, Modelo socrático, RAG, Desempenho local e
+Planilhas quando há resultados; mostra o treino em andamento, a última execução completa, a saúde dos serviços e as
+inferências gravadas, e marca como exemplo qualquer dado fictício. As métricas de uso real do estudante (retenção do
+FSRS e acerto no quiz) são calculadas dentro do aplicativo e não chegam a este repositório. Versões de bibliotecas são
+fixadas (\cod{requirements.txt} travados a partir dos \cod{.in}), sementes são registradas e os testes e notebooks são
+validados em contêiner. A integração contínua no GitHub Actions está configurada, mas ficou sem minutos no período
+final, e os testes foram rodados localmente.
+
+\textbf{Como subir e reproduzir os resultados.} A partir do repositório público
+\url{https://github.com/julsales/Logbook-ML}, todo o ciclo pode ser reproduzido em quatro passos independentes:
+\begin{enumerate}
+\item \textbf{Pipeline ENEM e serviços (Docker):} rodar \cod{docker compose up -{}-build} reconstrói as imagens,
+  executa o pipeline completo no lote humano com \cod{gemma4-e4b} (consumindo CPU e RAM durante o treino) e sobe
+  Dashboard (\cod{:8501}), MLflow (\cod{:5000}), API (\cod{:8000}) e Airflow (\cod{:8080}). Para apenas abrir os
+  painéis sem retreinar, usa-se \cod{docker compose up no-training}; para validar testes e notebooks,
+  \cod{docker compose run -{}-rm testes}. A promoção de uma versão aprovada em \emph{Staging} para \emph{Production} é
+  feita explicitamente com \nolinkurl{src/mlflow/registry.py} (\cod{promover enem <versao> Production}).
+\item \textbf{Comparativo de juízes e artefatos deste relatório:} o comparativo dos sete juízes é regenerado rodando
+  \nolinkurl{src/enem/compara_juizes.py} sobre \nolinkurl{data/input-humano/lote-py} (saída em
+  \nolinkurl{data/juizes-report.json}). Todas as figuras, tabelas e macros numéricas (\cod{numeros.tex}) deste
+  documento são reconstruídas deterministicamente a partir dos JSONs congelados em
+  \nolinkurl{reports/relatorio-sbc/resultados/} executando \cod{python3 figuras.py} em
+  \nolinkurl{reports/relatorio-sbc/}.
+\item \textbf{Modelo socrático (QLoRA):} o ajuste fino completo em GPU NVIDIA local ($\geq 6$~GB de VRAM, cerca de
+  1h45) é reproduzido executando \nolinkurl{./src/socratic/reproduzir.sh} (geração do corpus bilíngue, treino LoRA e
+  exportação GGUF \cod{Q4\_K\_M}). Para apenas usar o modelo pronto sem treinar, basta executar \cod{ollama pull} em
+  \nolinkurl{hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4_K_M}.
+\item \textbf{Avaliação do RAG e uso no aplicativo:} as consultas do RAG (\cod{rag-eval}) e o consumo dos modelos em
+  produção ficam no repositório \url{https://github.com/julsales/Logbook}, que baixa os artefatos publicados sem exigir
+  autenticação.
+\end{enumerate}
+
+\textbf{Entrega dos modelos (\cod{v1} no Hugging Face).} Os dois modelos preditivos já tiveram suas versões \cod{v1}
+publicadas em repositórios públicos no Hugging Face, de onde o \textbf{Logbook} os baixa e serve localmente:
 \begin{itemize}
 \item \textbf{Modelo ENEM (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-enem-model} --- pacote
   \cod{enem-model.json.gz} (716~KB) com as \nTexto{} questões só de texto e os classificadores calibrados de
@@ -484,8 +535,7 @@ repositórios públicos no Hugging Face, de onde o \textbf{Logbook} os baixa e s
   publicadas automaticamente via GitHub Actions (\cod{publish-enem-model.yml}).
 \item \textbf{Modelo socrático (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b} ---
   modelo \cod{Qwen3-1.7B} ajustado com QLoRA e quantizado em GGUF \cod{Q4\_K\_M} (1,1~GB), baixado diretamente pelo
-  Ollama via \cod{hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4\_K\_M}. O treinamento completo pode ser reproduzido em
-  GPU local com um único comando (\cod{src/socratic/reproduzir.sh}).
+  Ollama via \cod{hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4\_K\_M}.
 \end{itemize}
 
 \section{Limitações e ameaças à validade}

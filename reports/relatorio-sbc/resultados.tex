@@ -35,7 +35,7 @@ barram; os mais lenientes (Qwen3 14B, Gemma 4 E4B cego e hy4-flash) deixam passa
 precisão; e o Gemma 3 12B cobre apenas parte do lote ($n=198$, 8 no teste). O veredito tem mais valor quando um
 classificador aprende a pesá-lo, o que é o uso da próxima subseção.
 
-\begin{table}[ht]
+\begin{table}[!htbp]
 \centering
 \caption{Veredito direto de cada juiz contra os rótulos (positivo = inválida)}\label{tab:juizes}
 \footnotesize
@@ -47,6 +47,7 @@ Juiz & $n$ & VP & FP & FN & VN & Precisão & Recall & Kappa & $n$ teste \\
 \bottomrule
 \end{tabular}
 \end{table}
+\FloatBarrier
 
 \subsection{O veredito do juiz como atributo}
 
@@ -116,6 +117,7 @@ limpos, modelos lineares regularizados e florestas rasas generalizam bem melhor 
 A reprodutibilidade determinística do pipeline foi conferida ao repetir o treino com a mesma semente sobre o mesmo lote,
 reproduzindo métricas idênticas.
 
+\FloatBarrier
 \subsection{Matriz de confusão e ponto de operação}
 
 \begin{figure}[ht]
