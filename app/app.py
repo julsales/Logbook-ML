@@ -193,52 +193,63 @@ def tab_dados() -> None:
         empty(f"nenhum lote em {rotulo_pasta} (coloque lá uma pasta com as questões rotuladas e base-questions.jsonl)")
     else:
         total = sum(l["itens"] for l in lotes)
+        dev_total = sum(l["dev"] for l in lotes)
+        teste_total = sum(l["teste"] for l in lotes)
+        bases_total = sum(l["bases"] for l in lotes)
+        bases_dev = sum(l["basesDev"] for l in lotes)
+        bases_teste = sum(l["basesTeste"] for l in lotes)
         invalidos = sum(l["invalidos"] for l in lotes)
-        origem_lotes = (f"{lotes[0]['nome']} <small>({lotes[0]['pasta']})</small>" if len(lotes) == 1
-                        else " · ".join(f"{l['nome']} <small>({l['pasta']})</small>" for l in lotes))
+        media_base = f" · {total / bases_total:.2f} derivadas/base" if bases_total else ""
         st.markdown(stat_html([
-            ("Questões derivadas", str(total), origem_lotes),
-            ("Questões-base do ENEM", str(sum(l["bases"] for l in lotes)), "de onde as derivadas saíram"),
+            ("Questões derivadas", str(total), f"{dev_total} desenvolvimento · {teste_total} teste 2024"),
+            ("Questões-base do ENEM", str(bases_total), f"{bases_dev} dev · {bases_teste} teste{media_base}"),
             ("Inválidas", f"{invalidos / total:.0%}" if total else "—",
              f"{invalidos} de {total}: é a classe que o modelo aprende a barrar"),
         ]), unsafe_allow_html=True)
-        regra = metrics.regra_do_rotulo(R["pipeline"], lotes)
-        if regra:
-            explicar(f"regra_do_rotulo_{regra}".lower())
-        explicar("lote", "questao_base", "questao_derivada", "questao_invalida")
-        st.markdown("#### O lote" if len(lotes) == 1 else ("#### Os dois lotes" if len(lotes) == 2 else "#### Os lotes"))
-        for l in lotes:
+        if len(lotes) == 1:
+            l = lotes[0]
+            areas_txt = " · ".join(f"{metrics.AREA_NOME.get(a, a)} {v['itens']}" for a, v in l["porArea"].items())
+            gerador = metrics.sem_silver(l["modelo"] or ", ".join(l["gerador"]) or "—")
             if l["descricao"]:
                 st.markdown(f"**{l['nome']}** <small>({l['pasta']})</small>: {metrics.sem_silver(l['descricao'])}",
                             unsafe_allow_html=True)
-        st.dataframe(pd.DataFrame([{
-            "Lote": l["nome"], "Pasta": l["pasta"], "Questões derivadas": l["itens"],
-            "Desenvolvimento": l["dev"], "Teste (2024)": l["teste"],
-            "Questões-base": f"{l['bases']} ({l['basesDev']} dev · {l['basesTeste']} teste)",
-            "Derivadas por base": round(l["itens"] / l["bases"], 2) if l["bases"] else None,
-            "Por área": " · ".join(f"{metrics.AREA_NOME.get(a, a)} {v['itens']}" for a, v in l["porArea"].items()),
-            "Gerador": metrics.sem_silver(l["modelo"] or ", ".join(l["gerador"]) or "—"),
-            "Filtro prévio": metrics.sem_silver(l["filtroPrevio"] or "—"),
-            "Juiz": ", ".join(l["juiz"]) or "—"} for l in lotes]),
-            hide_index=True, use_container_width=True)
-        contagem: dict[str, int] = {}
-        for l in lotes:
-            for b in l["idsBase"]:
-                contagem[b] = contagem.get(b, 0) + 1
-        comuns = sum(1 for n in contagem.values() if n > 1)
-        if len(lotes) == 1:
-            st.caption(f"O treino usa este lote: {total} questões derivadas, "
-                       f"{sum(l['dev'] for l in lotes)} de desenvolvimento e {sum(l['teste'] for l in lotes)} de teste.")
+            st.caption(f"Por área: {areas_txt} · Gerador: {gerador}.")
+            regra = metrics.regra_do_rotulo(R["pipeline"], lotes)
+            if regra:
+                explicar(f"regra_do_rotulo_{regra}".lower())
+            explicar("questao_base", "questao_derivada", "questao_invalida", "gerador", "juiz_ia")
         else:
-            st.caption(f"O treino usa os lotes juntos: {total} questões derivadas, "
-                       f"{sum(l['dev'] for l in lotes)} de desenvolvimento e {sum(l['teste'] for l in lotes)} de teste. "
-                       f"As questões-base quase não se repetem entre os lotes: {comuns} em comum, "
+            regra = metrics.regra_do_rotulo(R["pipeline"], lotes)
+            if regra:
+                explicar(f"regra_do_rotulo_{regra}".lower())
+            explicar("lote", "questao_base", "questao_derivada", "questao_invalida")
+            st.markdown("#### Os dois lotes" if len(lotes) == 2 else "#### Os lotes")
+            for l in lotes:
+                if l["descricao"]:
+                    st.markdown(f"**{l['nome']}** <small>({l['pasta']})</small>: {metrics.sem_silver(l['descricao'])}",
+                                unsafe_allow_html=True)
+            st.dataframe(pd.DataFrame([{
+                "Lote": l["nome"], "Pasta": l["pasta"], "Questões derivadas": l["itens"],
+                "Desenvolvimento": l["dev"], "Teste (2024)": l["teste"],
+                "Questões-base": f"{l['bases']} ({l['basesDev']} dev · {l['basesTeste']} teste)",
+                "Derivadas por base": round(l["itens"] / l["bases"], 2) if l["bases"] else None,
+                "Por área": " · ".join(f"{metrics.AREA_NOME.get(a, a)} {v['itens']}" for a, v in l["porArea"].items()),
+                "Gerador": metrics.sem_silver(l["modelo"] or ", ".join(l["gerador"]) or "—"),
+                "Filtro prévio": metrics.sem_silver(l["filtroPrevio"] or "—"),
+                "Juiz": ", ".join(l["juiz"]) or "—"} for l in lotes]),
+                hide_index=True, use_container_width=True)
+            contagem: dict[str, int] = {}
+            for l in lotes:
+                for b in l["idsBase"]:
+                    contagem[b] = contagem.get(b, 0) + 1
+            comuns = sum(1 for n in contagem.values() if n > 1)
+            st.caption(f"As questões-base quase não se repetem entre os lotes: {comuns} em comum, "
                        f"{len(contagem)} distintas no total. "
                        "A tabela mostra só tamanho e origem; os gráficos abaixo somam todos os lotes como um conjunto só.")
-        if {l["pasta"] for l in lotes} == {"go-sem-filtro", "python-filtrado"}:
-            explicar("lotes_do_repositorio", "lote", "gerador", "juiz_ia")
-        else:
-            explicar("lote", "gerador", "juiz_ia")
+            if {l["pasta"] for l in lotes} == {"go-sem-filtro", "python-filtrado"}:
+                explicar("lotes_do_repositorio", "gerador", "juiz_ia")
+            else:
+                explicar("gerador", "juiz_ia")
         todos = metrics.somar_lotes(lotes)
         juizados = metrics.somar_lotes([l for l in lotes if l["temJuiz"]])
         areas = list(todos["porArea"])

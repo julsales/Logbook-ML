@@ -83,9 +83,9 @@ GLOSSARIO: dict[str, dict[str, str]] = {
     # ------------------------------------------------------------ Dados
     "lote": {
         "titulo": "Lote",
-        "o_que_e": "Uma leva de questões geradas pela IA de uma vez, guardada numa pasta de `data/input/`. Cada "
-                   "lote traz as questões derivadas, as questões do ENEM de onde elas saíram e o veredito de cada "
-                   "uma. O pipeline lê todos os lotes da pasta juntos.",
+        "o_que_e": "Uma leva de questões geradas pela IA de uma vez, guardada na pasta de entrada do pipeline (por "
+                   "padrão `data/input-humano/`). Cada lote traz as questões derivadas, as questões do ENEM de onde "
+                   "elas saíram e o veredito de cada uma.",
         "como_ler": "A tabela de lotes diz só quantas questões cada lote tem e quem as gerou e julgou. Os números "
                     "de um lote não servem para comparar com outro: cada lote mistura gerador, modelo, filtro "
                     "prévio e tamanho de amostra diferentes.",
@@ -132,8 +132,8 @@ GLOSSARIO: dict[str, dict[str, str]] = {
                    "confiar no gabarito que o gerador marcou. Também confere se o comando combina com as "
                    "alternativas, se as alternativas copiam o texto-base e, em exatas, se a questão ainda exige a "
                    "matéria, e dá uma nota de qualidade de 1 a 3.",
-        "como_ler": "Cada critério reprovado aponta um tipo de defeito. O juiz é uma IA e também erra; quando "
-                    "as planilhas das pessoas voltarem, o painel vai mostrar o quanto ele concorda com elas.",
+        "como_ler": "Cada critério reprovado aponta um tipo de defeito. O juiz é uma IA e também erra; a aba "
+                    "Juízes mostra o quanto cada juiz local ajuda a prever os rótulos revisados humanos.",
     },
     "crit_consistente_gabarito": {
         "titulo": "Critério: gabarito consistente (consistente_gabarito)",
