@@ -1,0 +1,17 @@
+resp_apoio_no_texto
+resp_apoio_diferenca
+resp_maior_trecho_do_texto
+area_matematica
+area_natureza
+area_humanas
+juiz_consistente_gabarito
+juiz_mesmo_conteudo
+juiz_independente
+juiz_resposta_unica
+juiz_concorda_comando
+juiz_mantem_area
+juiz_copia_texto
+juiz_qualidade
+juiz_n_corretas
+juiz_chave_correta
+juiz_sem_veredito

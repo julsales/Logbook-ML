@@ -1,0 +1,68 @@
+{
+  "rodada": "2026-12-10-212615",
+  "situacao": "ok",
+  "passoAtual": null,
+  "inicio": "2026-12-10T21:26:15+00:00",
+  "fim": "2026-12-10T21:27:17+00:00",
+  "passos": [
+    {
+      "passo": "dados",
+      "situacao": "ok",
+      "segundos": 0.0,
+      "erro": "",
+      "motivo": ""
+    },
+    {
+      "passo": "atributos",
+      "situacao": "ok",
+      "segundos": 0.4,
+      "erro": "",
+      "motivo": ""
+    },
+    {
+      "passo": "treino",
+      "situacao": "ok",
+      "segundos": 40.5,
+      "erro": "",
+      "motivo": ""
+    },
+    {
+      "passo": "filtro",
+      "situacao": "ok",
+      "segundos": 7.4,
+      "erro": "",
+      "motivo": ""
+    },
+    {
+      "passo": "mlflow",
+      "situacao": "ok",
+      "segundos": 11.5,
+      "erro": "",
+      "motivo": ""
+    },
+    {
+      "passo": "registro",
+      "situacao": "ok",
+      "segundos": 1.8,
+      "erro": "",
+      "motivo": ""
+    },
+    {
+      "passo": "publicar",
+      "situacao": "ok",
+      "segundos": 0.0,
+      "erro": "",
+      "motivo": ""
+    },
+    {
+      "passo": "inferencia",
+      "situacao": "ok",
+      "segundos": 0.8,
+      "erro": "",
+      "motivo": ""
+    }
+  ],
+  "erro": "",
+  "entrada": "data/input-humano",
+  "atualizadoEm": "2026-12-10T21:27:17+00:00"
+}

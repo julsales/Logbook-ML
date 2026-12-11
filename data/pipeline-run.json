@@ -1,0 +1,100 @@
+{
+  "rodada": "2026-12-10-212615",
+  "inicio": "2026-12-10T21:26:15+00:00",
+  "commit": "ef715dc8499f8a92d7fa34fa3f5dcc3d41e68e42",
+  "passos": {
+    "dados": {
+      "ok": true,
+      "segundos": 0.0,
+      "fim": "2026-12-10T21:26:15+00:00"
+    },
+    "atributos": {
+      "ok": true,
+      "segundos": 0.4,
+      "fim": "2026-12-10T21:26:15+00:00"
+    },
+    "treino": {
+      "ok": true,
+      "segundos": 40.5,
+      "fim": "2026-12-10T21:26:55+00:00"
+    },
+    "filtro": {
+      "ok": true,
+      "segundos": 7.4,
+      "fim": "2026-12-10T21:27:03+00:00"
+    },
+    "mlflow": {
+      "ok": true,
+      "segundos": 11.5,
+      "fim": "2026-12-10T21:27:14+00:00"
+    },
+    "registro": {
+      "ok": true,
+      "segundos": 1.8,
+      "fim": "2026-12-10T21:27:16+00:00"
+    },
+    "publicar": {
+      "ok": true,
+      "segundos": 0.0,
+      "fim": "2026-12-10T21:27:16+00:00"
+    },
+    "inferencia": {
+      "ok": true,
+      "segundos": 0.8,
+      "fim": "2026-12-10T21:27:17+00:00"
+    }
+  },
+  "lotes": [
+    {
+      "lote": "lote-py",
+      "itens": 363,
+      "invalidos": 142,
+      "regraDoRotulo": "completa",
+      "labelsSha256": "71e219e4ac2a0d24",
+      "baseSha256": "2bc7b601ac66b38e"
+    }
+  ],
+  "labelSource": "human",
+  "itens": 363,
+  "regraDoRotulo": "completa",
+  "entrada": "data/input-humano",
+  "fim": "2026-12-10T21:27:17+00:00",
+  "atributos": {
+    "itens": 363,
+    "colunas": 17,
+    "flagsDeErro": false,
+    "resolvedor": false,
+    "juizes": [
+      "gemma4-e4b"
+    ],
+    "juizRaciocinio": {
+      "gemma4-e4b": true
+    },
+    "juizCego": {
+      "gemma4-e4b": true
+    },
+    "embeddingCalculados": 0,
+    "featuresSha256": "b5aec66567dfa332621e26e097ca814da4355846868ac5668e0f3f23c56596a1"
+  },
+  "treino": {
+    "selecionado": "random_forest",
+    "labelSource": "human",
+    "regraDoRotulo": "completa",
+    "modeloSha256": "4e14b19f38b3f97bb6749b7c3ca6de12fabcf7ba699b062237052c3981e3c350"
+  },
+  "mlflow": {
+    "runId": "34bbcfdbf29e4c34b3e5fd2589b7d806",
+    "nome": "2026-12-10-212615-pipeline"
+  },
+  "registro": {
+    "versao": 8,
+    "estagio": "Production",
+    "regra": "ok",
+    "reutilizada": false
+  },
+  "inferencia": {
+    "inferencias": 70,
+    "modelSource": "file:validity-model.json",
+    "modelVersion": ""
+  }
+}

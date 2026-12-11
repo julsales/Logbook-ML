@@ -1,0 +1,20 @@
+{
+  "split": "test",
+  "classifier": "random_forest n_estimators=50,max_depth=3,min_leaf=3",
+  "questions": 70,
+  "invalid": 24,
+  "withoutModel": {
+    "served": 70,
+    "invalidServed": 24,
+    "invalidRate": 0.34285714285714286
+  },
+  "withModel": {
+    "served": 53,
+    "invalidServed": 16,
+    "invalidRate": 0.3018867924528302
+  },
+  "validKept": 0.8043478260869565,
+  "invalidBlocked": 0.3333333333333333,
+  "real": false,
+  "labelSource": "human"
+}

@@ -1,0 +1,365 @@
+{
+  "split": "test",
+  "threshold": 0.4521852995967356,
+  "family": "random_forest",
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 20261124,
+    "unit": "base question"
+  },
+  "scopes": {
+    "all": {
+      "generated": 70,
+      "invalidServedWithout": 0.34285714285714286,
+      "validServedWithout": 0.6571428571428571,
+      "served": 53,
+      "validServedWith": 0.6981132075471698,
+      "rejectionRate": 0.24285714285714285,
+      "validKept": 0.8043478260869565,
+      "invalidBlocked": 0.3333333333333333,
+      "gain": 0.04097035040431263,
+      "rocAuc": 0.6259057971014493,
+      "ci95": {
+        "validServedWith": [
+          0.5471269296740995,
+          0.8261078595317726
+        ],
+        "gain": [
+          -0.028695923821270796,
+          0.11481499430420329
+        ],
+        "rejectionRate": [
+          0.15381944444444448,
+          0.33848214285714284
+        ],
+        "rocAuc": [
+          0.4665330171923842,
+          0.7703255208333333
+        ]
+      },
+      "baseQuestions": 36
+    },
+    "linguagens": {
+      "generated": 14,
+      "invalidServedWithout": 0.35714285714285715,
+      "validServedWithout": 0.6428571428571429,
+      "served": 11,
+      "validServedWith": 0.5454545454545454,
+      "rejectionRate": 0.21428571428571427,
+      "validKept": 0.6666666666666666,
+      "invalidBlocked": 0.0,
+      "gain": -0.09740259740259749,
+      "rocAuc": 0.31111111111111117,
+      "ci95": {
+        "validServedWith": [
+          0.25,
+          0.8333333333333334
+        ],
+        "gain": [
+          -0.23809523809523808,
+          0.0
+        ],
+        "rejectionRate": [
+          0.0,
+          0.4166666666666667
+        ],
+        "rocAuc": [
+          0.0,
+          0.5925925925925926
+        ]
+      },
+      "baseQuestions": 8
+    },
+    "humanas": {
+      "generated": 18,
+      "invalidServedWithout": 0.2777777777777778,
+      "validServedWithout": 0.7222222222222222,
+      "served": 14,
+      "validServedWith": 0.7857142857142857,
+      "rejectionRate": 0.2222222222222222,
+      "validKept": 0.8461538461538461,
+      "invalidBlocked": 0.4,
+      "gain": 0.06349206349206349,
+      "rocAuc": 0.49230769230769234,
+      "ci95": {
+        "validServedWith": [
+          0.49903846153846243,
+          1.0
+        ],
+        "gain": [
+          -0.05555555555555558,
+          0.19406828465651985
+        ],
+        "rejectionRate": [
+          0.058823529411764705,
+          0.38916666666666644
+        ],
+        "rocAuc": [
+          0.08333333333333337,
+          0.8704999999999905
+        ]
+      },
+      "baseQuestions": 10
+    },
+    "natureza": {
+      "generated": 20,
+      "invalidServedWithout": 0.45,
+      "validServedWithout": 0.55,
+      "served": 11,
+      "validServedWith": 0.6363636363636364,
+      "rejectionRate": 0.45,
+      "validKept": 0.6363636363636364,
+      "invalidBlocked": 0.5555555555555556,
+      "gain": 0.08636363636363631,
+      "rocAuc": 0.7121212121212122,
+      "ci95": {
+        "validServedWith": [
+          0.3333333333333333,
+          1.0
+        ],
+        "gain": [
+          -0.13375668449197858,
+          0.3478605935127674
+        ],
+        "rejectionRate": [
+          0.2915178571428573,
+          0.625
+        ],
+        "rocAuc": [
+          0.3557863145258104,
+          0.9697104978354979
+        ]
+      },
+      "baseQuestions": 10
+    },
+    "matematica": {
+      "generated": 18,
+      "invalidServedWithout": 0.2777777777777778,
+      "validServedWithout": 0.7222222222222222,
+      "served": 17,
+      "validServedWith": 0.7647058823529411,
+      "rejectionRate": 0.05555555555555555,
+      "validKept": 1.0,
+      "invalidBlocked": 0.2,
+      "gain": 0.042483660130718914,
+      "rocAuc": 0.7923076923076924,
+      "ci95": {
+        "validServedWith": [
+          0.47058823529411764,
+          0.9523809523809523
+        ],
+        "gain": [
+          0.0,
+          0.13333333333333341
+        ],
+        "rejectionRate": [
+          0.0,
+          0.15789473684210525
+        ],
+        "rocAuc": [
+          0.5909090909090909,
+          1.0
+        ]
+      },
+      "baseQuestions": 8
+    },
+    "batch-lote-py": {
+      "generated": 70,
+      "invalidServedWithout": 0.34285714285714286,
+      "validServedWithout": 0.6571428571428571,
+      "served": 53,
+      "validServedWith": 0.6981132075471698,
+      "rejectionRate": 0.24285714285714285,
+      "validKept": 0.8043478260869565,
+      "invalidBlocked": 0.3333333333333333,
+      "gain": 0.04097035040431263,
+      "rocAuc": 0.6259057971014493,
+      "ci95": {
+        "validServedWith": [
+          0.5636079545454545,
+          0.8269230769230769
+        ],
+        "gain": [
+          -0.027102675516854597,
+          0.11727145162219796
+        ],
+        "rejectionRate": [
+          0.15274621212121217,
+          0.3380281690140845
+        ],
+        "rocAuc": [
+          0.4654210497479729,
+          0.7770821543233389
+        ]
+      },
+      "baseQuestions": 36
+    }
+  },
+  "bestOfN": {
+    "all": {
+      "baseQuestions": 36,
+      "meanCandidates": 1.9444444444444444,
+      "randomPickValid": 0.6388888888888888,
+      "bestPickValid": 0.6388888888888888,
+      "bestPickGain": 0.0,
+      "fallbackRate": 0.1111111111111111,
+      "validAmongServedGenerated": 0.6875,
+      "validWithFallback": 0.7222222222222222,
+      "withFallbackGain": 0.08333333333333337,
+      "anyCandidateValid": 0.8055555555555556,
+      "ci95": {
+        "bestPickGain": [
+          -0.09259259259259256,
+          0.08333333333333337
+        ],
+        "withFallbackGain": [
+          -0.023148148148148143,
+          0.19456018518518517
+        ],
+        "fallbackRate": [
+          0.027777777777777776,
+          0.2222222222222222
+        ]
+      }
+    },
+    "linguagens": {
+      "baseQuestions": 8,
+      "meanCandidates": 1.75,
+      "randomPickValid": 0.6875,
+      "bestPickValid": 0.625,
+      "bestPickGain": -0.0625,
+      "fallbackRate": 0.125,
+      "validAmongServedGenerated": 0.5714285714285714,
+      "validWithFallback": 0.625,
+      "withFallbackGain": -0.0625,
+      "anyCandidateValid": 0.875,
+      "ci95": {
+        "bestPickGain": [
+          -0.25,
+          0.12656249999999858
+        ],
+        "withFallbackGain": [
+          -0.25,
+          0.12656249999999858
+        ],
+        "fallbackRate": [
+          0.0,
+          0.375
+        ]
+      }
+    },
+    "humanas": {
+      "baseQuestions": 10,
+      "meanCandidates": 1.8,
+      "randomPickValid": 0.65,
+      "bestPickValid": 0.6,
+      "bestPickGain": -0.050000000000000044,
+      "fallbackRate": 0.1,
+      "validAmongServedGenerated": 0.6666666666666667,
+      "validWithFallback": 0.7,
+      "withFallbackGain": 0.04999999999999993,
+      "anyCandidateValid": 0.7,
+      "ci95": {
+        "bestPickGain": [
+          -0.15000000000000002,
+          0.0
+        ],
+        "withFallbackGain": [
+          -0.15000000000000002,
+          0.30000000000000004
+        ],
+        "fallbackRate": [
+          0.0,
+          0.3
+        ]
+      }
+    },
+    "natureza": {
+      "baseQuestions": 10,
+      "meanCandidates": 2.0,
+      "randomPickValid": 0.5333333333333334,
+      "bestPickValid": 0.5,
+      "bestPickGain": -0.03333333333333344,
+      "fallbackRate": 0.2,
+      "validAmongServedGenerated": 0.625,
+      "validWithFallback": 0.7,
+      "withFallbackGain": 0.16666666666666652,
+      "anyCandidateValid": 0.8,
+      "ci95": {
+        "bestPickGain": [
+          -0.21666666666666667,
+          0.1499999999999999
+        ],
+        "withFallbackGain": [
+          -0.050416666666666325,
+          0.4170833333333329
+        ],
+        "fallbackRate": [
+          0.0,
+          0.5
+        ]
+      }
+    },
+    "matematica": {
+      "baseQuestions": 8,
+      "meanCandidates": 2.25,
+      "randomPickValid": 0.7083333333333334,
+      "bestPickValid": 0.875,
+      "bestPickGain": 0.16666666666666663,
+      "fallbackRate": 0.0,
+      "validAmongServedGenerated": 0.875,
+      "validWithFallback": 0.875,
+      "withFallbackGain": 0.16666666666666663,
+      "anyCandidateValid": 0.875,
+      "ci95": {
+        "bestPickGain": [
+          0.04166666666666663,
+          0.31302083333333286
+        ],
+        "withFallbackGain": [
+          0.04166666666666663,
+          0.31302083333333286
+        ],
+        "fallbackRate": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "batch-lote-py": {
+      "baseQuestions": 36,
+      "meanCandidates": 1.9444444444444444,
+      "randomPickValid": 0.6388888888888888,
+      "bestPickValid": 0.6388888888888888,
+      "bestPickGain": 0.0,
+      "fallbackRate": 0.1111111111111111,
+      "validAmongServedGenerated": 0.6875,
+      "validWithFallback": 0.7222222222222222,
+      "withFallbackGain": 0.08333333333333337,
+      "anyCandidateValid": 0.8055555555555556,
+      "ci95": {
+        "bestPickGain": [
+          -0.0834490740740741,
+          0.08333333333333348
+        ],
+        "withFallbackGain": [
+          -0.027777777777777683,
+          0.19907407407407396
+        ],
+        "fallbackRate": [
+          0.027777777777777776,
+          0.2222222222222222
+        ]
+      }
+    }
+  },
+  "labelSource": "human",
+  "finalResult": true,
+  "real": false,
+  "manifest": {
+    "featuresSha256": "b5aec66567dfa332621e26e097ca814da4355846868ac5668e0f3f23c56596a1",
+    "modelSha256": "4e14b19f38b3f97bb6749b7c3ca6de12fabcf7ba699b062237052c3981e3c350",
+    "commit": "ef715dc8499f8a92d7fa34fa3f5dcc3d41e68e42",
+    "seed": 20261124
+  }
+}
