@@ -92,8 +92,6 @@ Rodada & Atrib. & Escolhido & AUC CV & AUC teste [IC] & AUC $-$ prior [IC] & F1 
 \caption{ROC-AUC no teste: rodadas registradas em ADR (losangos) e rodadas salvas}\label{fig:auc-configs}
 \end{figure}
 
-Três leituras, em ordem de importância.
-
 \textbf{Referência para o F1.} Barrar \emph{todas} as questões dá F1 de \trivialFCv{} no desenvolvimento e
 \trivialFTeste{} no teste. Sob a regra antiga de recall $\geq 0{,}80$ (\cod{juiz-qwen}), o limiar acaba rejeitando
 quase todas as questões para alcançar esse piso; já sob a regra de aceite de 80\% (Tabela~\ref{tab:familias}), as
@@ -147,7 +145,7 @@ execução do dashboard), o filtro serve \gemmaFiltroServidas{} de \nTeste{} que
 \filtroSem{} para \gemmaFiltroCom{} (+\gemmaFiltroGanhoPp{}~p.p. de válidas), mantendo \gemmaFiltroValidasMantidas{} das
 válidas e bloqueando \gemmaFiltroBloqueadas{} das inválidas.
 
-\textbf{Ganho em \emph{Best-of-N} (uso no aplicativo).} No aplicativo, o filtro não atua apenas item a item: ele ranqueia
+\textbf{Ganho em \emph{Best-of-N} (uso no aplicativo).} No aplicativo, o filtro ranqueia
 as candidatas geradas para cada questão base (menor $P(\text{inválida})$) e recorre à questão original do ENEM quando
 nenhuma passa do limiar (ADR~0016). A Tabela~\ref{tab:bestofn} resume essa avaliação na rodada \cod{juiz-gemma4} sobre as
 \bonBases{} questões base do teste de 2024 (média de \bonMediaCand{} candidatas por base). Como muitas bases de teste
@@ -181,9 +179,9 @@ Escopo & Bases & Cand./base & Sorteio & Escolha & Ganho (p.p.) & Reserva & Com r
 \end{figure}
 
 \textbf{Sobreajuste.} Aplicado aos próprios dados de treino, o modelo escolhido (Random Forest rasa) marca de
-\devMin{} a \devMax{} de ROC-AUC, contra \cvMin{} a \cvMax{} na validação cruzada (Figura~\ref{fig:sobreajuste}a) ---
-um recuo expressivo de sobreajuste frente às rodadas anteriores com 53 atributos e seleção por F1 (que chegavam a
-0{,}91 no treino com árvores profundas/LightGBM). A informação disponível nos juízes locais limita a generalização; não
+\devMin{} a \devMax{} de ROC-AUC, contra \cvMin{} a \cvMax{} na validação cruzada (Figura~\ref{fig:sobreajuste}a),
+reduzindo o sobreajuste frente às rodadas anteriores com 53 atributos e seleção por F1 (que chegavam a
+0{,}91 no treino com árvores profundas ou LightGBM). A informação disponível nos juízes locais limita a generalização; não
 há indício de subajuste. As curvas treino $\times$ validação por hiperparâmetro também são geradas e registradas pelo
 pipeline.
 

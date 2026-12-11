@@ -60,27 +60,27 @@ Luiz Felipe Andreto Nogueira\inst{1}, Thiago Costa Queiroz\inst{1}, Vinícius de
 
 \section{Introdução}
 
-\noindent\textbf{Aviso.} Este relatório refere-se exclusivamente à disciplina de \textbf{Aprendizado de Máquina} do Projeto~6; \textbf{Sistemas Embarcados} (bem como coleta por \emph{hardware} ou protocolo MQTT) \textbf{não foram utilizados} no projeto: é o \textbf{Logbook-ML} que comunica novos itens via HTTP pela API de inferência e pelo Airflow (ADR~0005), enquanto o aplicativo \textbf{Logbook} apenas baixa os modelos publicados e executa a inferência localmente.
+Este relatório refere-se exclusivamente à disciplina de Aprendizado de Máquina do Projeto~6. Sistemas embarcados (bem como coleta por \emph{hardware} ou protocolo MQTT) não foram utilizados no projeto: o Logbook-ML recebe e comunica novos itens via HTTP pela API de inferência e pelo Airflow (ADR~0005), enquanto o aplicativo Logbook baixa os modelos publicados e executa a inferência localmente.
 
 Gerar questões é um jeito barato de transformar o material de estudo em prática de recuperação. Com um modelo de
 linguagem pequeno rodando no próprio computador, porém, a questão gerada pode ter o gabarito errado, duas
 alternativas defensáveis ou um comando que não depende do texto. Por isso é preciso filtrar o item antes de entregá-lo ao estudante.
 
-O \textbf{Logbook} é um ambiente pessoal de aprendizagem \emph{local-first}: um aplicativo de mesa, escrito em Go,
+O Logbook é um ambiente pessoal de aprendizagem \emph{local-first}: um aplicativo de mesa, escrito em Go,
 que organiza anotações e materiais, conversa sobre eles com busca por similaridade (RAG, \emph{retrieval-augmented
 generation}), agenda \emph{flashcards} com o algoritmo FSRS e aplica \emph{quizzes}, usando modelos locais. A proposta
-da trilha de Machine Learning se apoia em três componentes locais integrados ao aplicativo: (1) o \textbf{submodelo de
-recuperação por similaridade (RAG)}, com \emph{embeddings} locais (\cod{nomic-embed-text}) tanto para localizar
+da trilha de Machine Learning se apoia em três componentes locais integrados ao aplicativo: (1) o submodelo de
+recuperação por similaridade (RAG), com \emph{embeddings} locais (\cod{nomic-embed-text}) tanto para localizar
 questões do ENEM aderentes ao conteúdo estudado (RF01) quanto para recuperar trechos das anotações no chat geral
-(RF08); (2) o \textbf{filtro do modelo ENEM} (Frente~A), um classificador binário que decide se uma questão derivada de
+(RF08); (2) o filtro do modelo ENEM (Frente~A), um classificador binário que decide se uma questão derivada de
 uma questão do ENEM pode ser servida, combinando sinais estruturais do item com o veredito cego de um segundo LLM local
 de família distinta da do gerador (para detectar erros semânticos sem o viés de o modelo aprovar a própria geração); e
-(3) o \textbf{modelo socrático} (Frente~B), um modelo de linguagem pequeno
-ajustado para conduzir o estudo por perguntas. A solução é dividida em dois repositórios complementares (ADR~0026): o \textbf{Logbook-ML}
+(3) o modelo socrático (Frente~B), um modelo de linguagem pequeno
+ajustado para conduzir o estudo por perguntas. A solução é dividida em dois repositórios complementares (ADR~0026): o Logbook-ML
 (\url{https://github.com/julsales/Logbook-ML}), em Python, concentra dados, geração de lotes, rotulagem, treino,
-avaliação, MLflow, Airflow, API de inferência e dashboard; já o \textbf{Logbook}
+avaliação, MLflow, Airflow, API de inferência e dashboard; já o Logbook
 (\url{https://github.com/julsales/Logbook}), em Go e TypeScript, é o aplicativo desktop que não importa código Python
-nem embarca \emph{datasets} --- ele baixa os modelos publicados no Hugging Face
+nem embarca \emph{datasets}. Ele baixa os modelos publicados no Hugging Face
 (\url{https://huggingface.co/julsales/logbook-enem-model} e
 \url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b}) e executa toda a inferência localmente (em Go e pelo
 Ollama). Site do projeto: \url{https://sites.google.com/cesar.school/p6-logbook/home}.
@@ -90,7 +90,7 @@ edições anteriores, precisa receber para separar as inválidas de uma edição
 reprodutível por um único comando, do dado à inferência; (ii) um conjunto de \nItens{} questões derivadas rotuladas
 com uma rubrica ancorada nos documentos do Inep, com a origem de cada rótulo registrada; (iii) uma avaliação que
 compara atributos de texto com o veredito de um juiz (outro modelo de linguagem) usado como atributo, com as ameaças
-que isso traz; e (iv) a avaliação da recuperação do RAG e do tutor socrático, culminando na publicação da versão
+que isso traz; e (iv) a avaliação da recuperação do RAG e do tutor socrático, junto com a publicação da versão
 \cod{v1} dos dois modelos no Hugging Face para uso direto no aplicativo.
 
 \section{Escopo, requisitos e trabalhos relacionados}
@@ -107,12 +107,12 @@ derivadas passaram de pergunta e resposta para múltipla escolha de A a E; a bas
 (2022--2024) para \nTexto{} questões só de texto (2009--2017 e 2022--2025); LightGBM e XGBoost entraram na comparação;
 os rótulos não vieram de duas pessoas em todos os itens (Seção~\ref{sec:rotulos}); o treino do modelo socrático
 trocou o SocraticChat~\cite{kong2024} em inglês por conversas geradas a partir do ENEM; e o filtro ENEM evoluiu de
-atributos apenas textuais para uma arquitetura com \textbf{dois LLMs separados (um gerador e um juiz de outra família)}
+atributos apenas textuais para uma arquitetura com dois LLMs separados (um gerador e um juiz de outra família)
 mais um classificador leve. Essa mudança foi necessária porque atributos de texto e \emph{embeddings} sozinhos não
 captam erros semânticos (como gabarito trocado ou dupla resposta), e pedir ao próprio gerador que revise a questão que
 acabou de escrever falha por auto-viés (o mesmo modelo tende a repetir e aprovar o próprio erro). Por isso, um segundo
-LLM distinto atua como \textbf{juiz em modo cego} --- resolvendo o item sem receber o gabarito do gerador --- e entrega
-seu veredito estruturado ao classificador calibrado (17 atributos), executando os dois modelos sequencialmente com
+LLM distinto atua como juiz em modo cego, resolvendo o item sem receber o gabarito do gerador, e entrega
+seu veredito estruturado ao classificador calibrado (17 atributos). Os dois modelos rodam sequencialmente com
 descarregamento de VRAM para continuar cabendo no computador do estudante (detalhes na Seção~\ref{sec:metodo}). A
 especificação da disciplina, divulgada depois, trouxe de volta Airflow, API de inferência, Docker Compose e dashboard
 técnico. A Tabela~\ref{tab:requisitos} mostra onde cada exigência é tratada.
@@ -153,8 +153,8 @@ geração de perguntas~\cite{heilman2010}; é o que o Logbook faz com $N=3$ cand
 há comparações entre regras e modelos de linguagem~\cite{moore2023}. Usar um modelo como juiz de outro é
 prático~\cite{zheng2023}, painéis de modelos diversos tendem a ser mais estáveis que um juiz só~\cite{verga2024}, e
 avaliadores tendem a favorecer e aprovar as próprias gerações por viés de auto-preferência e pontos cegos
-compartilhados~\cite{panickssery2024}. É exatamente por isso que não usamos um único LLM para gerar e julgar ao mesmo
-tempo: separamos o gerador de um juiz de família diferente, operando em modo cego. Para evitar vazamento, seguimos a
+compartilhados~\cite{panickssery2024}. Por isso, separamos o gerador de um juiz de família diferente, que avalia o item
+em modo cego. Para evitar vazamento, seguimos a
 recomendação de que nada derivado do alvo ou do conjunto de teste participe do treino~\cite{kaufman2012}.
 
 \section{Dados}\label{sec:dados}
@@ -186,25 +186,25 @@ mesmo conteúdo, independente e com resposta única), em três verificações ad
 comando, não copiam o texto e mantêm a área) e recebe nota de qualidade 2 ou 3, numa escala de 1 a 3. A rubrica
 ancora cada critério no guia e na matriz do Inep~\cite{inepGuia,inepMatriz}.
 
-É importante distinguir três papéis diferentes no projeto, para não confundir o que define o rótulo com o que alimenta o
+O projeto separa três usos de modelos e rótulos, para não confundir o que define a verdade-terreno com o que alimenta o
 classificador:
 
 \begin{itemize}
 \item \textbf{Lotes \emph{silver} (somente teste técnico do pipeline):} antes da rotulagem do grupo, usamos um
   verificador externo (DeepSeek V4.1 Flash) para gerar rótulos automáticos em \cod{data/input/}. Esses lotes
   \emph{silver} servem apenas para testar o pipeline de ponta a ponta (ADR~0015), nunca entram em \emph{Production} e
-  \textbf{não} são usados nos resultados deste relatório.
+  não são usados nos resultados deste relatório.
 \item \textbf{Rótulos revisados (\cod{questao\_valida}, verdade-terreno dos \nItens{} itens):} construídos em três
   etapas: (1)~\emph{piloto humano}, em que dois integrantes rotularam às cegas \nPiloto{} itens (kappa de
-  Cohen~\cite{cohen1960} de \textbf{\kappaPiloto{}}, abaixo da meta de 0{,}60 porque um avaliador foi mais estrito em
+  Cohen~\cite{cohen1960} de \kappaPiloto{}, abaixo da meta de 0{,}60 porque um avaliador foi mais estrito em
   cópia do texto e resposta única); (2)~\emph{pré-rotulagem assistida por IA}, em que um assistente sugeriu rótulos e
   justificativas para o restante do lote, revisados e aceitos por uma integrante após auditoria independente de escopo;
   e (3)~\emph{limpeza pela rubrica}, com releitura cega dos \nTeste{} itens de teste (acordo de \concordaRubrica{},
   kappa \kappaRubrica{}) e arbitragem humana de todas as divergências. Ao final, \viesMudaram{} rótulos mudaram
   (\viesMudaramTeste{} no teste), resultando em \nValidos{} válidos e \nInvalidos{} inválidos (\pctInvalidos{}), com
   \origemPiloto{} mantidos do piloto, \origemPre{} de pré-rótulos revisados, \origemCorrigido{} corrigidos na revisão e
-  \origemEscopo{} marcados fora do escopo do ENEM. Por transparência: trata-se de rótulos \textbf{assistidos por IA e
-  arbitrados por uma pessoa}, não de duplo-cego humano completo.
+  \origemEscopo{} marcados fora do escopo do ENEM. Trata-se, portanto, de rótulos assistidos por IA e arbitrados por uma
+  pessoa, e não de duplo-cego humano completo.
 \item \textbf{Juízes locais como atributos de entrada (Seção~\ref{sec:metodo}):} modelos abertos compatíveis com execução local no Ollama (\cod{gemma4:e4b}, rodado localmente, além de
   \cod{qwen3:14b} e \cod{llama3.1:8b}, executados por API no comparativo) avaliam cada questão para produzir os 11 atributos \cod{juiz\_*} que
   alimentam o classificador; eles nunca definem o rótulo de verdade-terreno.
@@ -310,13 +310,12 @@ resposta no texto e área). Três grupos opcionais foram estudados:
   texto-base), totalizando 17 atributos por juiz para evitar diluir o sinal em 36 colunas ruidosas.
 \end{itemize}
 
-\textbf{Papel dos três estágios (gerador, juiz cego e classificador).} Conforme motivado na Seção~2, cada estágio
-cobre uma lacuna específica: (i)~os atributos puramente textuais não distinguem erros de sentido (ROC-AUC
-$\approx 0{,}50$, Seção~\ref{sec:eda}); (ii)~um segundo LLM de família diferente, em modo cego, evita o auto-viés do
-gerador~\cite{panickssery2024}; e (iii)~como o veredito binário bruto do juiz é rígido e descalibrado
-(Tabela~\ref{tab:juizes}), usá-lo como atributo no classificador leve (17 colunas) permite ponderar cada critério por
-área, calibrar probabilidades para o \emph{Best-of-N} e fixar o limiar de aceite ($\approx 80\%$), sem manter os dois
-LLMs simultaneamente na VRAM.
+\textbf{Papel dos três estágios (gerador, juiz cego e classificador).} Os atributos de texto sozinhos não distinguem
+erros de sentido (ROC-AUC $\approx 0{,}50$, Seção~\ref{sec:eda}). Um segundo LLM de família diferente, em modo cego,
+reduz o auto-viés do gerador~\cite{panickssery2024}, mas seu veredito binário direto é rígido e descalibrado
+(Tabela~\ref{tab:juizes}). Passar esse veredito para o classificador leve (17 colunas) permite ponderar cada critério
+por área, calibrar probabilidades para o \emph{Best-of-N} e fixar o limiar de aceite ($\approx 80\%$), sem manter os
+dois LLMs juntos na VRAM.
 
 \subsection{Modelos e baselines}
 
@@ -366,19 +365,19 @@ mínimo (meta de 30~s para três questões) ainda não foi medida.
 
 Antes dos rótulos revisados, uma avaliação pré-registrada mediu o uso \emph{Best-of-N}: gerar cinco candidatas novas
 por questão base de 2024 e servir a de menor probabilidade de ser inválida. A parcela de válidas subiu \realEfeito{}
-(IC de 95\%: \realIcMin{} a \realIcMax{}) em relação à média das candidatas. \textbf{Esse número não mede qualidade humana}: o
+(IC de 95\%: \realIcMin{} a \realIcMax{}) em relação à média das candidatas. Esse número não mede qualidade humana: o
 modelo foi treinado com rótulos de um juiz de IA e a avaliação usou o mesmo tipo de juiz; ele só mostra que o
 mecanismo de seleção reproduz o juiz. A própria checagem do juiz mostra o quanto o rótulo depende de quem julga: em 40
 candidatas, um segundo modelo (GLM) concordou com o principal com kappa \realKappaOutro{} e foi substituído por outro (DeepSeek),
 que chegou a \realKappaDeepseek{}; o principal, repetido em 30, chegou a \realKappaRepetido{}. A avaliação atualizada do
 \emph{Best-of-N} sobre os rótulos revisados do teste de 2024 está na Seção~\ref{sec:op} (Tabela~\ref{tab:bestofn}); o
-aplicativo \textbf{Logbook} já implementa essa escolha entre $N$ candidatas com reserva da questão original do ENEM
+aplicativo Logbook já implementa essa escolha entre $N$ candidatas com reserva da questão original do ENEM
 (ADR~0016).
 
 \subsection{Recuperação do RAG}\label{sec:rag}
 
 Cada consulta foi escrita por um modelo local a partir de um item sorteado, que é o único relevante
-(Tabela~\ref{tab:rag}). O recuperador do ENEM ficou \textbf{abaixo das duas metas}; o pior caso foi Linguagens
+(Tabela~\ref{tab:rag}). O recuperador do ENEM ficou abaixo das duas metas; o pior caso foi Linguagens
 (Hit@8 0{,}60 e MRR 0{,}20); uma hipótese, ainda não testada, é que os textos de apoio longos e de temas variados
 dominem o vetor do item. O número do
 chat geral não é comparável: o corpus tem só \ragChatTrechos{} trechos de três notas, e os oito resultados já cobrem cerca de 12\%
@@ -463,7 +462,7 @@ pedagógica cega dada por duas pessoas.
 \textbf{Um comando.} \cod{docker compose up -{}-build} sobe o pipeline, o MLflow~\cite{zaharia2018} (porta 5000), a API
 (8000), o Airflow (8080) e o dashboard (8501), treinando por padrão no lote humano (\cod{data/input-humano}) com os
 vereditos pré-computados do juiz local \cod{gemma4-e4b}. Como os \emph{embeddings} e vereditos já vêm versionados com o
-lote, o Ollama \textbf{não sobe por padrão} e nenhum LLM é executado nesse comando (o treino tabular em CPU leva cerca
+lote, o Ollama não sobe por padrão e nenhum LLM é executado nesse comando (o treino tabular em CPU leva cerca
 de 1 minuto; o custo principal está no primeiro \emph{build} das 4 imagens, $\approx 8{,}8$~GB em disco, e na RAM do
 Airflow). Para apenas subir os serviços e inspecionar os relatórios salvos sem retreinar, usa-se
 \cod{docker compose up no-training} (ou \cod{TREINAR=0 docker compose up -{}-build}). No Windows há um passo prévio, uma
@@ -542,17 +541,17 @@ final, e os testes foram rodados localmente.
   autenticação.
 \end{enumerate}
 
-\textbf{Entrega dos modelos (\cod{v1} no Hugging Face).} Os dois modelos preditivos já tiveram suas versões \cod{v1}
-publicadas em repositórios públicos no Hugging Face, de onde o \textbf{Logbook} os baixa e serve localmente:
+\textbf{Entrega dos modelos (\cod{v1} no Hugging Face).} As versões \cod{v1} dos dois modelos preditivos estão
+publicadas em repositórios públicos no Hugging Face, de onde o Logbook os baixa e serve localmente:
 \begin{itemize}
-\item \textbf{Modelo ENEM (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-enem-model} --- pacote
-  \cod{enem-model.json.gz} (716~KB) com as \nTexto{} questões só de texto e os classificadores calibrados de
+\item \textbf{Modelo ENEM (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-enem-model}, com o pacote
+  \cod{enem-model.json.gz} (716~KB) contendo as \nTexto{} questões só de texto e os classificadores calibrados de
   \cod{gemma4:e4b} (modo cego com rubrica Inep explícita) e \cod{qwen3:14b}, fixado pela tag \cod{v1} e verificado por
   SHA-256 antes da instalação, com inferência em Go conferida contra o scikit-learn por arquivos de paridade e
   descarregamento sequencial de memória entre gerador e juiz. Novas versões podem ser treinadas, empacotadas e
   publicadas automaticamente via GitHub Actions (\cod{publish-enem-model.yml}).
-\item \textbf{Modelo socrático (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b} ---
-  modelo \cod{Qwen3-1.7B} ajustado com QLoRA e quantizado em GGUF \cod{Q4\_K\_M} (1,1~GB), baixado diretamente pelo
+\item \textbf{Modelo socrático (\cod{v1}):} \url{https://huggingface.co/julsales/logbook-socratic-qwen3-1.7b}, modelo
+  \cod{Qwen3-1.7B} ajustado com QLoRA e quantizado em GGUF \cod{Q4\_K\_M} (1,1~GB), baixado diretamente pelo
   Ollama via \cod{hf.co/julsales/logbook-socratic-qwen3-1.7b:Q4\_K\_M}.
 \end{itemize}
 
@@ -563,7 +562,7 @@ baixa (kappa \kappaPiloto{}, para uma meta de 0{,}60), e os rótulos finais são
 atributos vêm de um modelo de linguagem e os rótulos foram revisados com ajuda de outro, parte do acordo pode ser
 \emph{IA concordando com IA}. A Tabela~\ref{tab:vies} dá um indício: a concordância dos juízes com os rótulos subiu
 depois da limpeza e é menor com os rótulos que um integrante deu sozinho no piloto. A estimativa interna é que essa
-inflação possa chegar a 0{,}05 a 0{,}10 de ROC-AUC; ela \textbf{não foi medida}, e só rótulos humanos independentes a
+inflação possa chegar a 0{,}05 a 0{,}10 de ROC-AUC; ela não foi medida, e só rótulos humanos independentes a
 resolvem.
 
 \begin{table}[ht]

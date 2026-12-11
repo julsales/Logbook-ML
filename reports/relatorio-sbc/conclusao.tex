@@ -1,15 +1,15 @@
-A pergunta central tem duas partes na resposta. Atributos de texto sozinhos trazem pouca informação sobre o erro
-dominante, que é de sentido. O veredito de um modelo de linguagem de porte médio, de família diferente da do gerador,
-usado como atributo, traz informação que falta ao texto: nos ablativos o ROC-AUC de teste vai de
-\adrMinistralTeste{} a \adrPainelTeste{} com juízes locais e, nas rodadas salvas, a Regressão Logística chega a
-\aucTesteLrMax{}. No modelo escolhido pela validação cruzada (Random Forest sobre a base enxuta de 17 atributos), o
-ROC-AUC de teste fica entre \selTesteMin{} e \selTesteMax{} (e a CV chega a \aucCvSelGemmaQuatro{} com o Gemma 4 E4B
-local em modo cego com rubrica Inep explícita), contra \priorTeste{} do prior por área. Embora o ganho no teste de
-\nTeste{} itens ainda esteja dentro do intervalo de confiança, a versão com rótulos humanos revisados e regra de aceite
-reduziu a taxa de inválidas servidas (\filtroSem{} $\to$ \filtroCom{}), foi promovida manualmente a \emph{Production}
-no \emph{Model Registry} e publicada como versão \cod{v1} no Hugging Face ao lado do modelo socrático. Um teste maior e
-rótulos duplo-cego de duas pessoas permitirão confirmar o efeito com intervalos mais estreitos.
+Atributos de texto sozinhos trazem pouca informação sobre o erro dominante, que é de sentido. O veredito de um modelo de
+linguagem de porte médio, de família diferente da do gerador, usado como atributo, traz informação que falta ao texto:
+nos ablativos o ROC-AUC de teste vai de \adrMinistralTeste{} a \adrPainelTeste{} com juízes locais e, nas rodadas
+salvas, a Regressão Logística chega a \aucTesteLrMax{}. No modelo escolhido pela validação cruzada (Random Forest sobre
+a base enxuta de 17 atributos), o ROC-AUC de teste fica entre \selTesteMin{} e \selTesteMax{} (e a CV chega a
+\aucCvSelGemmaQuatro{} com o Gemma 4 E4B local em modo cego com rubrica Inep explícita), contra \priorTeste{} do prior
+por área. Embora o ganho no teste de \nTeste{} itens ainda esteja dentro do intervalo de confiança, a versão com rótulos
+humanos revisados e regra de aceite reduziu a taxa de inválidas servidas (\filtroSem{} $\to$ \filtroCom{}), foi
+promovida manualmente a \emph{Production} no \emph{Model Registry} e publicada como versão \cod{v1} no Hugging Face ao
+lado do modelo socrático. Um teste maior e rótulos duplo-cego de duas pessoas permitirão confirmar o efeito com
+intervalos mais estreitos.
 
-O que o projeto entrega é um pipeline que reproduz o caminho do dado à inferência com um comando, uma forma de medir
-que explicita as referências (o prior por área, o F1 de barrar tudo, a seleção no teste) e um diagnóstico do gargalo:
-a qualidade e o tamanho dos rótulos e a natureza semântica do erro.
+O projeto entrega um pipeline que reproduz o caminho do dado à inferência com um comando, medições com referências
+explícitas (prior por área, F1 de barrar tudo e seleção no teste) e um diagnóstico do gargalo: a qualidade e o tamanho
+dos rótulos e a natureza semântica do erro.
