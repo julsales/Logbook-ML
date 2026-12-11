@@ -1,0 +1,13 @@
+# O Streamlit Cloud usa a raiz do repositório como diretório de trabalho mesmo
+# quando o arquivo principal está em app/. Por isso o tema precisa estar aqui;
+# app/.streamlit/config.toml é a cópia usada pela imagem Docker.
+[theme]
+base = "light"
+primaryColor = "#1F5F68"
+backgroundColor = "#F4F6F6"
+secondaryBackgroundColor = "#ECEFEF"
+textColor = "#1B2527"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false

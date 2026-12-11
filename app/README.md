@@ -6,6 +6,8 @@ docker compose up --build dashboard   # da raiz do repositório; abre em http://
 
 Sem Docker: `pip install -r requirements.txt && streamlit run app.py` (lê `../data`, ou `DATA_ROOT`).
 
+No Streamlit Community Cloud, use o arquivo principal `app/app.py`, a branch `main` e Python 3.12; as dependências do dashboard estão em `app/requirements.txt`. O snapshot da última execução fica versionado em `data/`, então o app público abre com dados. A API e o MLflow não existem nesse ambiente e aparecem como fora do ar na aba Produção.
+
 - Quatro abas, cada uma abrindo com a pergunta que responde:
   - **Dados**: de onde vêm as questões e o que o juiz rejeitou (os lotes de `data/input/` com o nome legível do `lote.json`, tamanho e origem de cada um; questões inválidas por área, comando × alternativas e critérios reprovados somando todos os lotes, sem pôr um lote contra outro; a regra que define uma questão inválida; rotulagem humana).
   - **Treino**: como o modelo foi escolhido (baselines × modelos, busca de hiperparâmetros, modelo escolhido e registro).

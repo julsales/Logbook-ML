@@ -14,15 +14,9 @@
 /data/enem/.completo
 
 # Saídas do pipeline principal (src/pipeline/run.py): refeitas a cada execução.
-/data/features.jsonl
-/data/feature-names.txt
-/data/validity-report.json
+# O snapshot da última execução é versionado na raiz de data/ para o dashboard
+# público (Streamlit Cloud) abrir com dados: relatórios, status e o log.
 /data/validity-model.json
-/data/enem-eval.json
-/data/filtro-eval.json
-/data/pipeline-run.json
-/data/pipeline-status.json
-/data/pipeline-run.log
 /data/.work/
 /data/.*.novo
 /data/.*.tmp
